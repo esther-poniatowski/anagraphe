@@ -92,12 +92,14 @@ several nodes of the key path declare `x-target-contract`, the record satisfies 
 The keyword `x-identifier` holds a dotted path of property names, as the definition `property-path`
 admits, a field path as the [field-path specification](field-paths.md) states. Followed from the key
 path of its node, the path names a property that the schema of the contract declares. The keyword is
-read on two kinds of node, outside `anyOf` and `oneOf`:
+read on three kinds of node, outside `anyOf` and `oneOf`:
 
 - on the root of the schema of a contract, read through `allOf` and `$ref`, it names the field of
   the identifier of the record; the first declaration in the order of the walk applies;
 - on a definition reached as the items of an array, it names the field of the identifier of each
-  item, and makes each item a unit of the record.
+  item, and makes each item a unit of the record;
+- on a definition reached as the value of a property, through `properties`, it names the field of
+  the identifier of that object, and makes the object a single unit of the record.
 
 Without a declaration at the root, the identifier of a record is the key `id` of the metadata
 source that the section `metadata` of `anagraphe.yml` declares for its file, the same source from
@@ -113,31 +115,46 @@ are those of the first path in the declared order. A later path holding another 
 path. Under the built-in source, a YAML document holding `id: a` and `metadata: {id: b}` is thus
 identified as `a`, with a finding at `/metadata/id`.
 
-The units of a record are the identifiers of its declared items, each a `unit-id`, and, in a
-Markdown record, the names of its block anchors, each a caret token `^name` closing a line of the
-body after a space or a line break, whose name is a `unit-id`. A declared item identifier other
-than null that lies outside the pattern `unit-id` is no unit; it is a finding `invalid-identifier`,
-located at the field of the item, as for a record identifier. A heading is not a unit. The units of
-one record share one namespace, so a unit declared twice is ambiguous. The items of a mapping keyed
-by identifier are not units in this version.
+The units of a record are the identifiers of its declared items and of its declared single objects,
+each a `unit-id`, and, in a Markdown record, the names of its block anchors, each a caret token
+`^name` closing a line of the body after a space or a line break, whose name is a `unit-id`. A
+declared identifier of an item or of a single object, other than null, that lies outside the
+pattern `unit-id` is no unit; it is a finding `invalid-identifier`, located at the field of the
+identifier, as for a record identifier. A single object absent from the record, or whose identifier
+is null, holds no unit. A heading is not a unit. The units of one record share one namespace, so a
+unit declared twice is ambiguous. The items of a mapping keyed by identifier, reached through
+`additionalProperties`, are not units in this version.
 
 ## References to units of the same record
 
 The keyword `x-units` declares a field whose values name units of the same record. It holds a
 non-empty list of field paths, each read as the [field-path specification](field-paths.md) states,
-from the root of the record. Each field path names an array whose items are units of the record:
-a key of the path steps into a property, a position steps into the items of an array, and the
-definition of the items of the named array declares `x-identifier`. A list that is empty, an entry
-that is no field path, and an entry naming no such array make the declaration invalid, a finding
-`invalid-units-declaration` located at the keyword, and the field is then not checked.
+from the root of the record. A key of a path steps into a property, and a position steps into the
+items of an array. Each field path names units of the record in one of two forms, tried in this
+order:
+
+1. an array whose items are units: the definition of the items of the named array declares
+   `x-identifier`;
+2. a single object that is a unit: the last segment of the path is a key, and the definition
+   reached by the path declares `x-identifier`.
+
+In both forms, `x-identifier` is read outside `anyOf` and `oneOf`, as the section "Identifiers and
+units" states: on the definition of the items of the named array, or on the definition reached by
+the path. The identifier of a single object must match the pattern `unit-id`, as the identifier of
+an item must; an identifier outside that pattern is no unit. A list that is empty, an entry that is
+no field path, and an entry naming neither form make the declaration invalid, a finding
+`invalid-units-declaration` located at the keyword, and the field is then not checked. An entry
+whose last segment is a position thus names no single object, even when the items of its array
+declare `x-identifier`. One declaration may mix the two forms.
 
 The keyword is read on every node of the schema of a contract that has a key path, as
 `x-target-contract` is read. A value of the field is a string, or an array whose strings are each a
-value. Each such string is the identifier of a unit held by one of the named arrays of the record.
-A string naming no unit of those arrays, such as a unit of another array of the record, is a finding
-`unknown-unit-reference`, located at the string. A value of another type names no unit, and the
-validation of the record against its schema judges it. When several nodes of the key path of a
-field declare `x-units`, each string names a unit of the arrays of each declaration.
+value. Each such string is the identifier of a unit named by one of the entries: an item of a named
+array, or a named single object. A string naming no such unit, such as a unit of an array or of an
+object that the declaration does not name, is a finding `unknown-unit-reference`, located at the
+string. A value of another type names no unit, and the validation of the record against its schema
+judges it. When several nodes of the key path of a field declare `x-units`, each string names a unit
+named by each declaration.
 
 The identifier of a unit stays its own value: a reference to a unit of the same record names no
 record and no repository, so it is no logical target, and a rename of the record leaves it valid.

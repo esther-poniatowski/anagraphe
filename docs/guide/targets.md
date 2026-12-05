@@ -97,18 +97,26 @@ A unit is a place inside a record that a target can name:
 
 - in a YAML record, an item of an array, whose definition carries `x-identifier` naming the field
   of the identifier of each item;
+- in a YAML record, an object held by a property, whose definition carries `x-identifier` naming
+  the field of its identifier, which makes the object a single unit;
 - in a Markdown note, a block anchor, named without its caret: `{id: mixture-input, unit:
   definition}` names the block `^definition` of the note declaring `id: mixture-input`.
 
-A heading is not a unit. The units of one record share one namespace. An item identifier outside
-the pattern of a unit identifier, such as `eta.rep`, is no unit, and the check reports it as
-`invalid-identifier` at the field of the item.
+A heading is not a unit. The units of one record share one namespace. An identifier of an item or
+of a single object outside the pattern of a unit identifier, such as `eta.rep`, is no unit, and the
+check reports it as `invalid-identifier` at the field of the identifier. The keyword `x-identifier`
+is not read inside a branch of `anyOf` or `oneOf`.
 
 ```yaml
 properties:
   ideas:
     type: array
     items: {$ref: '#/$defs/idea'}
+  sought:
+    x-identifier: id
+    type: [object, 'null']
+    properties:
+      id: {type: string}
 $defs:
   idea:
     x-identifier: id
@@ -118,14 +126,19 @@ $defs:
 
 ## Declare a reference to a unit of the same record
 
-A field whose value names a unit of the same record declares `x-units`, the list of the arrays of
-units that it admits. Each entry is a field path from the root of the record, as the
-[field-path specification](../specification/field-paths.md) states, and names an array whose items
-declare `x-identifier`. The value of the field is the identifier of a unit of one of these arrays,
-or an array of such identifiers:
+A field whose value names a unit of the same record declares `x-units`, the list of the units that
+it admits. Each entry is a field path from the root of the record, as the
+[field-path specification](../specification/field-paths.md) states, and names either an array whose
+items declare `x-identifier`, or an object that declares `x-identifier` as a single unit; an entry
+naming a single object ends on a key. The value of the field is the identifier of a unit named by
+one of these entries, or an array of such identifiers:
 
 ```yaml
 properties:
+  sought:
+    x-identifier: id
+    properties:
+      id: {type: string}
   moves:
     type: array
     items: {$ref: '#/$defs/move'}
@@ -141,15 +154,18 @@ $defs:
         x-units: [moves, posits]
         type: array
         items: {type: string}
+      determines:
+        x-units: [sought, moves]
+        type: string
   posit:
     x-identifier: id
     properties:
       id: {type: string}
 ```
 
-In a record of this schema, each entry of `inputs` names a move or a posit of the same record. The
-check of the targets reports each identifier that names no unit of the admitted arrays, as the
-section "Check the targets" below lists. The [logical targets
+In a record of this schema, each entry of `inputs` names a move or a posit of the same record, and
+`determines` names the single sought or a move. The check of the targets reports each identifier
+that names no admitted unit, as the section "Check the targets" below lists. The [logical targets
 specification](../specification/logical-targets.md) states the reading of the keyword.
 
 ## Declare a target field
@@ -203,9 +219,9 @@ reports the identifiers and the targets of the selected files:
 | `invalid-target` | error | a target field holds a value that is not a mapping, holds another key, names neither a record nor a repository, holds a unit without a record, or holds a component outside its pattern |
 | `invalid-identifier-declaration` | error | `x-identifier` is not a dotted path of property names, or names no property of its schema |
 | `invalid-target-contract` | error | `x-target-contract` is not a non-empty list of contract identifiers |
-| `invalid-units-declaration` | error | `x-units` is not a non-empty list of field paths, each naming an array of the record whose items declare `x-identifier`; the field is not checked |
+| `invalid-units-declaration` | error | `x-units` is not a non-empty list of field paths, each naming an array of the record whose items declare `x-identifier` or an object that declares it; the field is not checked |
 | `missing-identifier` | error | a record of a contract whose schema declares `x-identifier` holds no value there |
-| `invalid-identifier` | error | an identifier lies outside the pattern of a record identifier, an item identifier lies outside the pattern of a unit identifier, or a later key path of the metadata source holds another identifier; reported at the field |
+| `invalid-identifier` | error | an identifier lies outside the pattern of a record identifier, the identifier of an item or of a single object lies outside the pattern of a unit identifier, or a later key path of the metadata source holds another identifier; reported at the field |
 | `duplicate-identifier` | error | two records of the repository hold one identifier; reported at each record |
 | `identity-disagreement` | warning | no override is declared, and the remote and the folder name two different identifiers; reported at the configuration file |
 | `retired-repository-manifest` | warning | a `repository.yml` is left at the root |
@@ -215,7 +231,7 @@ reports the identifiers and the targets of the selected files:
 | `retired-target` | error | the target names an identifier retired without a successor, or whose successors reach no record |
 | `unknown-unit` | error | the record of a target holds no unit of its identifier |
 | `ambiguous-unit` | error | two units of the record of a target hold its identifier |
-| `unknown-unit-reference` | error | a value of a field declaring `x-units` names no unit of the arrays that the field admits; reported at the value |
+| `unknown-unit-reference` | error | a value of a field declaring `x-units` names no unit that the field admits; reported at the value |
 | `target-contract-mismatch` | error | the contract of the record of a target matches no entry of `x-target-contract` |
 | `unbound-target` | error | the field declares `x-target-contract`, and the record of its target declares no contract |
 | `unreadable-record` | error | the frontmatter or the document of a record cannot be parsed |
