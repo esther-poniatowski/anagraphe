@@ -673,6 +673,19 @@ cases:
         - {id: a, inputs: [p, ghost, a]}
   issues:
   - [derivations/d.yml, unknown-unit-reference, /moves/0/inputs/1]
+- id: unit-reference-to-an-invalid-identifier
+  note: >-
+    A declared item identifier outside the pattern unit-id is no unit, so a string naming it names
+    no unit of the admitted arrays.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: eta.rep}]
+      root: eta.rep
+  issues:
+  - [derivations/d.yml, invalid-identifier, /posits/0/name]
+  - [derivations/d.yml, unknown-unit-reference, /root]
 - id: unit-reference-of-another-type
   note: >-
     A value other than a string, and an item other than a string of an array, name no unit, and

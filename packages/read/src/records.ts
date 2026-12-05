@@ -263,7 +263,10 @@ function unitsOf(data: unknown, reference: UnitReference): Set<string> {
   return new Set(reference.lists.flatMap((list) => identifiers(data, list)));
 }
 
-/** Returns the identifier of each item of the array at the field path of a list of units. */
+/**
+ * Returns the identifier of each item of the array at the field path of a list of units; an
+ * identifier outside the pattern `unit-id` is no unit.
+ */
 function identifiers(data: unknown, list: UnitList): string[] {
   let node: unknown = data;
   for (const segment of list.path) {
@@ -278,5 +281,5 @@ function identifiers(data: unknown, list: UnitList): string[] {
   }
   return (Array.isArray(node) ? (node as unknown[]) : [])
     .map((item) => valueAt(item, list.identifier))
-    .filter((name): name is string => typeof name === "string");
+    .filter((name): name is string => matches("unit-id", name));
 }

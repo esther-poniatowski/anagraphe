@@ -212,6 +212,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A string of a field declaring `x-units` that names a declared item identifier outside the pattern
+  `unit-id` is reported as `unknown-unit-reference`, since such an identifier is no unit. Both
+  read sides admitted it. The distribution `anagraphe-read` raises its version to `0.8.1`.
 - A target that the process may not examine, such as a path below a folder of another user named
   by a target opening on `/`, names no file. `anagraphe refs check` stopped there with a
   `PermissionError`.

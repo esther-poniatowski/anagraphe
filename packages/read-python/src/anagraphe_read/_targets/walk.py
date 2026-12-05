@@ -260,7 +260,8 @@ def _units_of(record: Record, reference: UnitReference) -> frozenset[str]:
 
 
 def _identifiers(data: Any, units: UnitList) -> list[str]:
-    """Return the identifier of each item of the array at the field path of ``units``."""
+    """Return the identifier of each item of the array at the field path of ``units``; an
+    identifier outside the pattern ``unit-id`` is no unit."""
     node = data
     for part in units.path:
         if isinstance(part, int):
@@ -272,6 +273,6 @@ def _identifiers(data: Any, units: UnitList) -> list[str]:
         value = item
         for key in units.identifier:
             value = value.get(key) if isinstance(value, dict) else None
-        if isinstance(value, str):
+        if matches("unit-id", value):
             identifiers.append(value)
     return identifiers
