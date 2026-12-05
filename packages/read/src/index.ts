@@ -65,13 +65,17 @@ export {
 export {
   INVALID_IDENTIFIER_DECLARATION,
   INVALID_TARGET_CONTRACT,
+  INVALID_UNITS_DECLARATION,
   readDeclarations,
   type Declarations,
   type TargetField,
   type UnitDeclaration,
+  type UnitList,
+  type UnitReference,
 } from "./schema/declarations.js";
 export { UNRESOLVED_REFERENCE, type SchemaProblem } from "./schema/walk.js";
 export {
+  UNKNOWN_UNIT_REFERENCE,
   formatOf,
   parseRecord,
   readRecord,

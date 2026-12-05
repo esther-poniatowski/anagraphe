@@ -106,7 +106,10 @@ async function schemaFindings(files: MemoryFiles, registry: string): Promise<Fin
   return findings;
 }
 
-/** Returns the findings of one record: its reading, its identifier, then its targets. */
+/**
+ * Returns the findings of one record: its reading, its identifier, its references to its own
+ * units, then its targets.
+ */
 function recordFindings(index: RepositoryIndex, record: RecordReading): Finding[] {
   if (record.problem !== null) return [[record.path, "unreadable-record", ""]];
   const issues: Finding[] = [];
@@ -118,6 +121,9 @@ function recordFindings(index: RepositoryIndex, record: RecordReading): Finding[
   }
   for (const { pointer: at } of [...record.conflicts, ...record.invalidUnits]) {
     issues.push([record.path, "invalid-identifier", at]);
+  }
+  for (const { pointer: at } of record.unknownUnitReferences) {
+    issues.push([record.path, "unknown-unit-reference", at]);
   }
   for (const field of record.declarations?.targets ?? []) {
     for (const { keys, value } of valuesAt(record.data, field.path)) {

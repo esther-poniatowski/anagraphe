@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `invalid-units-declaration` for a declaration that is no non-empty list of field paths, each
   naming an array whose items declare `x-identifier`. The logical targets specification states
   the keyword. The distribution `anagraphe-read` raises its version to `0.7.0`.
+- `@anagraphe/read` reads the keyword `x-units` as `anagraphe-read` reads it. `readDeclarations`
+  lists each valid declaration under `references`, and reports an invalid declaration as
+  `invalid-units-declaration`. `readRecord` lists under `unknownUnitReferences` each string naming
+  no unit of the admitted arrays, the finding `unknown-unit-reference`. The package exports
+  `INVALID_UNITS_DECLARATION`, `UNKNOWN_UNIT_REFERENCE` and the types `UnitList` and
+  `UnitReference`. The cases of `x-units` in `specs/conformance/targets.yml` hold both read sides
+  to one reading.
 - The key `config` of an entry of `resolution.repositories` names the configuration of Anagraphe
   inside the selected state of that repository, by its path relative to the root of the
   repository, such as `settings/anagraphe.yml`. The record resolver then reads the identity and

@@ -156,7 +156,15 @@ The functions, the class and the constants are grouped by reading:
 | key paths and YAML | `valuesAt`, `pointer`, `readYaml` |
 | field paths | `parseFieldPath`, `parseFieldPathPattern`, `printFieldPath`, `isFieldPath`, `isFieldPathPattern`, `toPointer`, `fromPointer`, `pointerTokens`, `matchNodes`, `expand`, `ANY_ITEM`, `ANY_KEY`, `FieldPathError`, `PointerError` |
 | resources | `ADDRESSING_ID`, `TARGET_REFERENCE`, `REPOSITORY_CONTRACT`, `REGISTRY_CONTRACT`, `REGISTRY_ID`, `matches`, `IMPLEMENTED_SPECIFICATION` |
-| kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
+| kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `UNKNOWN_UNIT_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
+
+The schema keyword `x-units` declares a field whose values name units of the same record, as the
+[logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record)
+states. The declarations returned by `readDeclarations` list each valid declaration under
+`references`, and record each invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`,
+located at the keyword. The reading returned by `readRecord` lists under `unknownUnitReferences`
+each string of such a field that names no unit of the arrays admitted by the field, the finding
+`UNKNOWN_UNIT_REFERENCE`, located at the string.
 
 The [logical targets specification](../../docs/specification/logical-targets.md), the
 [record registry specification](../../docs/specification/record-registry.md) and the

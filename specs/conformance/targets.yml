@@ -172,6 +172,7 @@ files:
       test:member@1: schemas/member.schema.yml
       test:argument@1: schemas/argument.schema.yml
       test:citing@1: schemas/citing.schema.yml
+      test:derivation@1: schemas/derivation.schema.yml
     exports: []
     resources:
       https://example.org/person.base.schema.yml: schemas/person.base.schema.yml
@@ -228,6 +229,45 @@ files:
         oneOf:
           - type: string
           - $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
+  schemas/derivation.schema.yml: |
+    properties:
+      _schema: {const: test:derivation@1}
+      posits:
+        type: array
+        items:
+          x-identifier: name
+          properties:
+            name: {type: string}
+      moves:
+        type: array
+        items: {$ref: '#/$defs/move'}
+      stages:
+        type: array
+        items:
+          properties:
+            steps:
+              type: array
+              items:
+                x-identifier: id
+                properties:
+                  id: {type: string}
+      root:
+        x-units: [posits]
+      first:
+        x-units: ['stages[0].steps']
+      last:
+        allOf:
+          - x-units: [moves]
+          - x-units: [moves, posits]
+    $defs:
+      move:
+        x-identifier: id
+        properties:
+          id: {type: string}
+          inputs:
+            x-units: [moves, posits]
+            type: array
+            items: {type: string}
   people/ada.yml: |
     _schema: test:person@1
     identity: {id: ada}
@@ -586,6 +626,136 @@ cases:
   issues:
   - [cite.yml, ambiguous-unit, /cites/0]
   - [cite.yml, ambiguous-unit, /source]
+- id: unit-reference
+  note: >-
+    A string and each string of an array name a unit of an admitted array, and a position of a
+    field path names one item of an array.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      moves:
+        - {id: a, inputs: [p]}
+        - {id: b, inputs: [a, p]}
+      stages:
+        - steps: [{id: s1}]
+      root: p
+      first: s1
+      last: b
+  issues: []
+- id: unknown-unit-reference
+  note: >-
+    A unit of an array that the field does not admit names no admitted unit, and so does a unit of
+    another item of an array named by a position.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      moves: [{id: a}]
+      stages:
+        - steps: [{id: s1}]
+        - steps: [{id: s2}]
+      root: a
+      first: s2
+  issues:
+  - [derivations/d.yml, unknown-unit-reference, /first]
+  - [derivations/d.yml, unknown-unit-reference, /root]
+- id: unknown-unit-reference-in-an-array
+  note: Each string of an array is a reference, located at its position.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      moves:
+        - {id: a, inputs: [p, ghost, a]}
+  issues:
+  - [derivations/d.yml, unknown-unit-reference, /moves/0/inputs/1]
+- id: unit-reference-of-another-type
+  note: >-
+    A value other than a string, and an item other than a string of an array, name no unit, and
+    the validation of the record against its schema judges them.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      moves:
+        - {id: a, inputs: [3, null, {name: ghost}, [ghost]]}
+      root: {name: ghost}
+      first: 3
+  issues: []
+- id: several-units-declarations
+  note: >-
+    Each string names a unit of the arrays of each declaration of its field, so a posit satisfies
+    one declaration of last and not the other; a string satisfying no declaration is one finding.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      moves: [{id: a}]
+      last: p
+    derivations/e.yml: |
+      _schema: test:derivation@1
+      id: e
+      posits: [{name: p}]
+      moves: [{id: a}]
+      last: a
+    derivations/f.yml: |
+      _schema: test:derivation@1
+      id: f
+      moves: [{id: a}]
+      last: ghost
+  issues:
+  - [derivations/d.yml, unknown-unit-reference, /last]
+  - [derivations/f.yml, unknown-unit-reference, /last]
+- id: invalid-units-declaration
+  note: >-
+    A list that is empty, a value that is no list, an entry that is no field path, an entry naming
+    an array whose items declare no x-identifier, and an entry naming no array; each field is then
+    not checked.
+  files:
+    schemas/derivation.schema.yml: |
+      properties:
+        _schema: {const: test:derivation@1}
+        posits:
+          type: array
+          items:
+            x-identifier: name
+            properties:
+              name: {type: string}
+        remarks:
+          type: array
+          items:
+            properties:
+              id: {type: string}
+        empty: {x-units: []}
+        scalar: {x-units: posits}
+        unparsed: {x-units: ['posits[']}
+        number: {x-units: [3]}
+        anonymous: {x-units: [remarks]}
+        absent: {x-units: [posits, missing]}
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      remarks: [{id: r}]
+      empty: ghost
+      scalar: ghost
+      unparsed: ghost
+      number: ghost
+      anonymous: r
+      absent: ghost
+  issues:
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/absent/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/anonymous/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/empty/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/number/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/scalar/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/unparsed/x-units]
 - id: target-contract-mismatch
   note: Another contract, and another version than a pinned entry admits.
   files:

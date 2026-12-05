@@ -10,13 +10,16 @@
  * - a `$ref` equal to the URI of the definition `target` makes its value a target field, and
  *   `x-target-contract` on a node of the same key path lists the contracts that its record must
  *   satisfy;
- * - `x-implements` on a node of the root names the contracts that the records also implement.
+ * - `x-implements` on a node of the root names the contracts that the records also implement;
+ * - `x-units` on a node lists the field paths, from the root of the record, of the arrays whose
+ *   units its values name, each array holding items that `x-identifier` declares as units.
  *
  * A node reached through `anyOf` or `oneOf` describes only the values matching its branch, so its
  * `x-identifier` is not read, and a value of its target field is a target only when it is a
  * mapping.
  */
-import { pathKey, pointer, properties, type KeyPath } from "../key-path.js";
+import { FieldPathError, parseFieldPath, type Segment } from "../field-path.js";
+import { pathKey, pointer, properties, type KeyPath, type Step } from "../key-path.js";
 import type { LoadedSchema } from "../ports.js";
 import { ADDRESSING_ID, PROPERTY_PATH, TARGET_REFERENCE } from "../resources.js";
 import { readContracts } from "../target.js";
@@ -28,10 +31,14 @@ export const IDENTIFIER = "x-identifier";
 export const TARGET_CONTRACT = "x-target-contract";
 /** The keyword naming the contracts that a root schema implements. */
 export const IMPLEMENTS = "x-implements";
+/** The keyword naming the arrays of units of the same record that the values of a field name. */
+export const UNITS = "x-units";
 /** The kind of problem of an invalid `x-identifier`. */
 export const INVALID_IDENTIFIER_DECLARATION = "invalid-identifier-declaration";
 /** The kind of problem of an invalid `x-target-contract`. */
 export const INVALID_TARGET_CONTRACT = "invalid-target-contract";
+/** The kind of problem of an invalid `x-units`. */
+export const INVALID_UNITS_DECLARATION = "invalid-units-declaration";
 
 /** A field of a record whose values are logical targets. */
 export interface TargetField {
@@ -52,6 +59,24 @@ export interface UnitDeclaration {
   readonly identifier: readonly string[];
 }
 
+/** An array of units of a record, named by an entry of `x-units`. */
+export interface UnitList {
+  /** The entry as written, a field path from the root of the record. */
+  readonly text: string;
+  readonly path: readonly Segment[];
+  /** The field of the identifier of each item, from its declaration of units. */
+  readonly identifier: readonly string[];
+}
+
+/**
+ * A field of a record whose values name units of the same record, in the arrays of one declaration
+ * of `x-units`.
+ */
+export interface UnitReference {
+  readonly path: KeyPath;
+  readonly lists: readonly UnitList[];
+}
+
 /** What the schema of one contract declares for the targets. */
 export interface Declarations {
   /** The field of the identifier of a record; `null` when the default applies. */
@@ -60,6 +85,11 @@ export interface Declarations {
   readonly targets: readonly TargetField[];
   /** The contracts named by `x-implements` at the root. */
   readonly implements: readonly string[];
+  /**
+   * The fields declaring `x-units`, one entry per valid declaration; a value of the field names a
+   * unit of the arrays of each of its declarations.
+   */
+  readonly references: readonly UnitReference[];
   /** The invalid declarations and the unresolved references met, each once. */
   readonly problems: readonly SchemaProblem[];
 }
@@ -76,6 +106,7 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
   const targets = new Map<string, { path: KeyPath; conditional: boolean }>();
   const contracts = new Map<string, (readonly string[])[]>();
   const implemented = new Set<string>();
+  const referencing: (SchemaNode & { readonly path: KeyPath })[] = [];
   for (const node of nodes) {
     const { value, path } = node;
     const last = path[path.length - 1];
@@ -107,6 +138,17 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
     if (IMPLEMENTS in value && last === undefined && !node.conditional) {
       for (const name of names(value[IMPLEMENTS])) implemented.add(name);
     }
+    if (UNITS in value) referencing.push(node);
+  }
+  const arrays = new Map(
+    [...units.values()].map((unit) => [pathKey(unit.path), unit.identifier] as const),
+  );
+  const references = new Map<string, UnitReference>();
+  for (const node of referencing) {
+    const lists = unitLists(node, arrays, problems);
+    if (lists === null) continue;
+    const key = JSON.stringify([pathKey(node.path), lists.map((list) => list.text)]);
+    if (!references.has(key)) references.set(key, { path: node.path, lists });
   }
   return {
     identifier,
@@ -116,6 +158,7 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
       contracts: contracts.get(key) ?? [],
     })),
     implements: [...implemented],
+    references: [...references.values()],
     problems,
   };
 }
@@ -165,6 +208,56 @@ function identifierField(
     return null;
   }
   return segments;
+}
+
+/**
+ * Returns the arrays of units named by the `x-units` of a node, `null` after recording why the
+ * declaration is invalid: it is no non-empty list, an entry is no field path, or an entry names no
+ * array whose items declare `x-identifier`. A key of a field path steps into a property, and a
+ * position into the items of an array.
+ *
+ * @param arrays The field of the identifier of the items of each array of units, by the key of
+ *   the key path of its items.
+ */
+function unitLists(
+  node: SchemaNode & { readonly path: KeyPath },
+  arrays: ReadonlyMap<string, readonly string[]>,
+  problems: SchemaProblem[],
+): UnitList[] | null {
+  const value = node.value[UNITS];
+  const invalid = (detail: string): null => {
+    problem(problems, INVALID_UNITS_DECLARATION, node, UNITS, detail);
+    return null;
+  };
+  if (!Array.isArray(value) || value.length === 0) {
+    const written = JSON.stringify(value) ?? String(value);
+    return invalid(`${UNITS} must be a non-empty list of field paths, not ${written}`);
+  }
+  const lists: UnitList[] = [];
+  for (const entry of value as unknown[]) {
+    const written = JSON.stringify(entry) ?? String(entry);
+    if (typeof entry !== "string") return invalid(`${UNITS} entry ${written} is not a field path`);
+    let path: Segment[];
+    try {
+      path = parseFieldPath(entry);
+    } catch (error) {
+      if (!(error instanceof FieldPathError)) throw error;
+      return invalid(`${UNITS} entry ${written}: ${error.message}`);
+    }
+    const steps: Step[] = path.map((segment) =>
+      typeof segment === "number"
+        ? { kind: "items", start: 0 }
+        : { kind: "property", name: segment },
+    );
+    const identifier = arrays.get(pathKey([...steps, { kind: "items", start: 0 }]));
+    if (identifier === undefined) {
+      return invalid(
+        `${UNITS} entry ${entry} names no array of the record whose items declare ${IDENTIFIER}`,
+      );
+    }
+    lists.push({ text: entry, path, identifier });
+  }
+  return lists;
 }
 
 /** Returns the contracts named by `x-implements`: a string, or a list of strings. */
