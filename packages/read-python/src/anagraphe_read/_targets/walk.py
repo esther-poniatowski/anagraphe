@@ -206,7 +206,7 @@ def identifier_issues(record: Record, table: dict[str, list[Record]]) -> list[Is
 
 
 def unit_issues(record: Record) -> list[Issue]:
-    """Return the issue of each declared item identifier of a record outside ``unit-id``."""
+    """Return the issue of each declared unit identifier of a record outside ``unit-id``."""
     return [
         Issue(
             record.rel,
@@ -220,8 +220,8 @@ def unit_issues(record: Record) -> list[Issue]:
 
 
 def unit_reference_issues(record: Record) -> list[Issue]:
-    """Return the issue of each value of a field declaring ``x-units`` that names no unit of the
-    arrays of a declaration of the field.
+    """Return the issue of each value of a field declaring ``x-units`` that names no unit named by a
+    declaration of the field.
 
     A value is a string, or an array whose strings are each a value; any other value names no unit,
     and the validation of the record against its schema judges it.
@@ -255,21 +255,22 @@ def unit_reference_issues(record: Record) -> list[Issue]:
 
 
 def _units_of(record: Record, reference: UnitReference) -> frozenset[str]:
-    """Return the identifiers of the items of the arrays that a declaration of ``x-units`` names."""
+    """Return the identifiers of the units that a declaration of ``x-units`` names."""
     return frozenset(unit for units in reference.lists for unit in _identifiers(record.data, units))
 
 
 def _identifiers(data: Any, units: UnitList) -> list[str]:
-    """Return the identifier of each item of the array at the field path of ``units``; an
-    identifier outside the pattern ``unit-id`` is no unit."""
+    """Return the identifier of each unit at the field path of ``units``: each item of an array,
+    or a single object; an identifier outside the pattern ``unit-id`` is no unit."""
     node = data
     for part in units.path:
         if isinstance(part, int):
             node = node[part] if isinstance(node, list) and part < len(node) else None
         else:
             node = node.get(part) if isinstance(node, dict) else None
+    held = [node] if units.single else node if isinstance(node, list) else []
     identifiers: list[str] = []
-    for item in node if isinstance(node, list) else ():
+    for item in held:
         value = item
         for key in units.identifier:
             value = value.get(key) if isinstance(value, dict) else None

@@ -27,7 +27,7 @@ INVALID_IDENTIFIER_DECLARATION = "invalid-identifier-declaration"
 #: A keyword ``x-target-contract`` that is not a non-empty list of contract identifiers.
 INVALID_TARGET_CONTRACT = "invalid-target-contract"
 #: A keyword ``x-units`` that is not a non-empty list of field paths, each naming an array of the
-#: record whose items are units.
+#: record whose items are units, or an object of the record that is a unit.
 INVALID_UNITS_DECLARATION = "invalid-units-declaration"
 #: A record of a contract declaring ``x-identifier``, holding no value there.
 MISSING_IDENTIFIER = "missing-identifier"
@@ -52,7 +52,7 @@ RETIRED_TARGET = "retired-target"
 UNKNOWN_UNIT = "unknown-unit"
 #: A target naming a unit that two units of its record hold.
 AMBIGUOUS_UNIT = "ambiguous-unit"
-#: A value of a field declaring ``x-units`` naming no unit of the arrays that the field admits.
+#: A value of a field declaring ``x-units`` naming no unit that the field admits.
 UNKNOWN_UNIT_REFERENCE = "unknown-unit-reference"
 #: A target whose record follows no contract that the field admits.
 TARGET_CONTRACT_MISMATCH = "target-contract-mismatch"
@@ -102,7 +102,7 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(
         INVALID_UNITS_DECLARATION,
         "x-units is not a non-empty list of field paths, each naming an array of the record whose "
-        "items declare x-identifier.",
+        "items declare x-identifier, or an object that declares it.",
     ),
     IssueKind(
         MISSING_IDENTIFIER, "A record holds no value at the identifier field of its contract."
@@ -141,7 +141,7 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(AMBIGUOUS_UNIT, "Two units of the record of a target hold its identifier."),
     IssueKind(
         UNKNOWN_UNIT_REFERENCE,
-        "A value of a field declaring x-units names no unit of the arrays that the field admits.",
+        "A value of a field declaring x-units names no unit that the field admits.",
     ),
     IssueKind(
         TARGET_CONTRACT_MISMATCH,

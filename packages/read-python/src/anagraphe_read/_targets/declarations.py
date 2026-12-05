@@ -8,13 +8,16 @@ taken with the key path of the values that it describes:
   holding the identifier of the record, as a dotted path of property names;
 - ``x-identifier`` on a definition reached as the items of an array names the field holding the
   identifier of each item, and makes each item a unit of the record;
+- ``x-identifier`` on a definition reached as the value of a property names the field holding the
+  identifier of that object, and makes the object a single unit of the record;
 - a ``$ref`` equal to the URI of the definition ``target`` makes its value a target field, and
   ``x-target-contract`` on a node of the same key path lists the contracts that its record must
   satisfy;
 - ``x-implements`` on a node of the root names the contracts that the records of the contract also
   implement;
-- ``x-units`` on a node lists the field paths, from the root of the record, of the arrays whose
-  units its values name, each array holding items that ``x-identifier`` declares as units.
+- ``x-units`` on a node lists the field paths, from the root of the record, of the units that its
+  values name: each path names an array whose items ``x-identifier`` declares as units, or an
+  object that ``x-identifier`` declares as a single unit.
 
 A node reached through ``anyOf`` or ``oneOf`` describes only the values matching its branch. Its
 ``x-identifier`` is therefore not read, and a value of its target field is read as a target only
@@ -69,27 +72,32 @@ class TargetField:
 
 @dataclass(frozen=True)
 class UnitDeclaration:
-    """The items of an array of a record that form its units, with the field of their identifier."""
+    """The items of an array of a record that form its units, or an object of a record that forms a
+    single unit, with the field of their identifier."""
 
-    #: The key path of the items, its last step naming every item.
+    #: The key path of the units: its last step names every item of an array, or the property
+    #: holding a single object.
     path: tuple[Step, ...]
     identifier: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class UnitList:
-    """An array of units of a record, named by an entry of ``x-units``."""
+    """The units of a record named by an entry of ``x-units``: the items of an array, or a single
+    object."""
 
     #: The entry as written, a field path from the root of the record.
     text: str
     path: FieldPath
-    #: The field of the identifier of each item, from its declaration of units.
+    #: The field of the identifier of each unit, from its declaration of units.
     identifier: tuple[str, ...]
+    #: Whether the entry names a single object, rather than an array whose items are units.
+    single: bool = False
 
 
 @dataclass(frozen=True)
 class UnitReference:
-    """A field of a record whose values name units of the same record, in the arrays of one
+    """A field of a record whose values name units of the same record, among the units named by one
     declaration of ``x-units``."""
 
     path: tuple[Step, ...]
@@ -109,7 +117,7 @@ class ContractSchema:
     #: The contracts named by ``x-implements`` at the root.
     implements: tuple[str, ...] = ()
     #: The fields declaring ``x-units``, one entry per valid declaration; a value of the field
-    #: names a unit of the arrays of each of its declarations.
+    #: names a unit named by each of its declarations.
     references: tuple[UnitReference, ...] = ()
 
 
@@ -150,7 +158,7 @@ class Declarations:
             assert node.path is not None
             value = node.value
             if IDENTIFIER in value and not node.conditional:
-                if not node.path or isinstance(node.path[-1], Items):
+                if not node.path or isinstance(node.path[-1], (Items, Property)):
                     segments = self._identifier(node, paths)
                     if segments is not None and not node.path:
                         identifier = identifier or segments
@@ -215,12 +223,13 @@ class Declarations:
     def _unit_lists(
         self, node: SchemaNode, units: dict[tuple[Step, ...], tuple[str, ...]]
     ) -> tuple[UnitList, ...] | None:
-        """Return the arrays of units named by the ``x-units`` of a node, None after recording why
-        the declaration is invalid.
+        """Return the units named by the ``x-units`` of a node, None after recording why the
+        declaration is invalid.
 
         Each entry is a field path from the root of the record. A key of the path steps into a
-        property, and a position into the items of an array, so the path names the array whose
-        items a declaration of units covers.
+        property, and a position into the items of an array. The path names an array whose items a
+        declaration of units covers, else, when its last segment is a key, an object that a
+        declaration of units makes a single unit.
         """
         value: Any = node.value[UNITS]
         at = node.at + pointer(UNITS)
@@ -251,16 +260,19 @@ class Declarations:
                 return None
             steps = tuple(Items() if isinstance(part, int) else Property(part) for part in path)
             identifier = units.get((*steps, Items()))
+            single = identifier is None and bool(path) and isinstance(path[-1], str)
+            if single:
+                identifier = units.get(steps)
             if identifier is None:
                 self._problem(
                     INVALID_UNITS_DECLARATION,
                     node,
                     at,
-                    f"{UNITS} entry {entry} names no array of the record whose items declare "
-                    f"{IDENTIFIER}",
+                    f"{UNITS} entry {entry} names neither an array of the record whose items "
+                    f"declare {IDENTIFIER} nor an object that declares it",
                 )
                 return None
-            lists.append(UnitList(entry, path, identifier))
+            lists.append(UnitList(entry, path, identifier, single))
         return tuple(lists)
 
     def _contracts(self, node: SchemaNode) -> tuple[str, ...] | None:

@@ -160,11 +160,13 @@ The functions, the class and the constants are grouped by reading:
 
 The schema keyword `x-units` declares a field whose values name units of the same record, as the
 [logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record)
-states. The declarations returned by `readDeclarations` list each valid declaration under
-`references`, and record each invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`,
-located at the keyword. The reading returned by `readRecord` lists under `unknownUnitReferences`
-each string of such a field that names no unit of the arrays admitted by the field, the finding
-`UNKNOWN_UNIT_REFERENCE`, located at the string.
+states. Each entry names an array whose items declare `x-identifier`, or an object that declares
+`x-identifier` and forms a single unit. The declarations returned by `readDeclarations` list each
+valid declaration under `references`, each entry with `single` set for an object, and record each
+invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`, located at the keyword. The
+reading returned by `readRecord` lists under `unknownUnitReferences` each string of such a field
+that names no unit admitted by the field, the finding `UNKNOWN_UNIT_REFERENCE`, located at the
+string.
 
 The [logical targets specification](../../docs/specification/logical-targets.md), the
 [record registry specification](../../docs/specification/record-registry.md) and the

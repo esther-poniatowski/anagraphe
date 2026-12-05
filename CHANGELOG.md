@@ -42,6 +42,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `INVALID_UNITS_DECLARATION`, `UNKNOWN_UNIT_REFERENCE` and the types `UnitList` and
   `UnitReference`. The cases of `x-units` in `specs/conformance/targets.yml` hold both read sides
   to one reading.
+- An entry of `x-units` names either an array whose items declare `x-identifier`, or an object
+  whose definition, reached by the field path through properties, declares `x-identifier`. The
+  object is then a single unit of the record, whose identifier must match the pattern `unit-id`, as
+  the identifier of an item must; a target from another record names it as any other unit. An entry
+  whose last segment is a position names no single object. One declaration may mix both forms,
+  such as `x-units: [sought, subordinate]`. `invalid-units-declaration` reports an entry that names
+  neither form. Both read sides read the new form: `UnitList` gains the field `single` in
+  `anagraphe-read` and in `@anagraphe/read`. The logical targets specification, the targets guide,
+  the description of the keyword in `config/kleisis.yml` and the cases of
+  `specs/conformance/targets.yml` state the reading. The distribution `anagraphe-read` raises its
+  version to `0.9.0`.
 - The key `config` of an entry of `resolution.repositories` names the configuration of Anagraphe
   inside the selected state of that repository, by its path relative to the root of the
   repository, such as `settings/anagraphe.yml`. The record resolver then reads the identity and
@@ -107,6 +118,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking**: `x-identifier` on a definition reached as the value of a property is read, where it
+  was ignored. It declares a single unit, so the check validates the declaration as
+  `invalid-identifier-declaration`, reports an identifier outside `unit-id` as `invalid-identifier`,
+  and counts the unit in the namespace of the record, where a repeated identifier is ambiguous.
 - **Breaking:** Hodegos locates the root of a command and the file `anagraphe.yml`, as its
   [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md)
   states, in the command line, in `open_repository`, and in each state of another repository that

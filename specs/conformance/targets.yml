@@ -259,6 +259,15 @@ files:
         allOf:
           - x-units: [moves]
           - x-units: [moves, posits]
+      sought:
+        x-identifier: id
+        type: [object, 'null']
+        properties:
+          id: {type: [string, 'null']}
+      determines:
+        x-units: [sought]
+      answers:
+        x-units: [sought, posits]
     $defs:
       move:
         x-identifier: id
@@ -769,6 +778,108 @@ cases:
   - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/number/x-units]
   - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/scalar/x-units]
   - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/unparsed/x-units]
+- id: single-unit-reference
+  note: >-
+    A field path whose last segment is a key names an object whose definition declares
+    x-identifier, which makes the object a single unit of the record; a target from another record
+    names that unit too.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      sought: {id: delay}
+      determines: delay
+    cite.yml: |
+      _schema: test:citing@1
+      source: {id: d, unit: delay}
+  issues: []
+- id: unknown-single-unit-reference
+  note: >-
+    A string other than the identifier of the single object names no admitted unit, and so does
+    every string when the record holds no object there.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      sought: {id: delay}
+      determines: scale
+    derivations/e.yml: |
+      _schema: test:derivation@1
+      id: e
+      sought: null
+      determines: delay
+  issues:
+  - [derivations/d.yml, unknown-unit-reference, /determines]
+  - [derivations/e.yml, unknown-unit-reference, /determines]
+- id: single-unit-with-an-invalid-identifier
+  note: >-
+    The identifier of a single object outside the pattern unit-id is no unit, as for an item, so a
+    string naming it names no admitted unit.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      sought: {id: eta.rep}
+      determines: eta.rep
+  issues:
+  - [derivations/d.yml, invalid-identifier, /sought/id]
+  - [derivations/d.yml, unknown-unit-reference, /determines]
+- id: units-declaration-mixing-an-array-and-an-object
+  note: >-
+    One declaration admits the items of an array and a single object; a field admitting the object
+    alone admits no item of the array.
+  files:
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      sought: {id: delay}
+      answers: [delay, p, ghost]
+      determines: p
+  issues:
+  - [derivations/d.yml, unknown-unit-reference, /answers/2]
+  - [derivations/d.yml, unknown-unit-reference, /determines]
+- id: units-declaration-naming-an-object-without-identifier
+  note: >-
+    An entry naming an object whose definition declares no x-identifier, an object declaring it
+    only inside a branch of oneOf, and an entry closing on a position, which names an item and not
+    a single object, make the declaration invalid; each field is then not checked.
+  files:
+    schemas/derivation.schema.yml: |
+      properties:
+        _schema: {const: test:derivation@1}
+        posits:
+          type: array
+          items:
+            x-identifier: name
+            properties:
+              name: {type: string}
+        sought:
+          type: object
+          properties:
+            id: {type: string}
+        branched:
+          oneOf:
+            - type: 'null'
+            - x-identifier: id
+              properties:
+                id: {type: string}
+        bare: {x-units: [sought]}
+        branch: {x-units: [branched]}
+        item: {x-units: ['posits[0]']}
+    derivations/d.yml: |
+      _schema: test:derivation@1
+      id: d
+      posits: [{name: p}]
+      sought: {id: s}
+      branched: {id: b}
+      bare: ghost
+      branch: ghost
+      item: ghost
+  issues:
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/bare/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/branch/x-units]
+  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/item/x-units]
 - id: target-contract-mismatch
   note: Another contract, and another version than a pinned entry admits.
   files:

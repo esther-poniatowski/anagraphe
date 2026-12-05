@@ -11,9 +11,10 @@ the frontmatter of a note and, by default, the top level of a YAML document, the
 unless a rule of the section ``metadata`` declares one.
 
 The units of a record are the items declared by ``x-identifier`` on the definition of the items of
-an array, and, in a note, the block anchors of its body. The units of one record share one
-namespace, so a repeated identifier is kept twice. A declared item identifier outside the pattern
-``unit-id`` is no unit, and the record keeps it apart for the check to report.
+an array, the objects declared by ``x-identifier`` on the definition of the value of a property,
+and, in a note, the block anchors of its body. The units of one record share one namespace, so a
+repeated identifier is kept twice. A declared unit identifier outside the pattern ``unit-id`` is no
+unit, and the record keeps it apart for the check to report.
 """
 
 from __future__ import annotations
@@ -85,7 +86,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
     #: The JSON Pointer and the value of each later key path of the metadata source holding
     #: another identifier than the one of the record.
     conflicts: tuple[tuple[str, Any], ...] = ()
-    #: The JSON Pointer and the value of each declared item identifier outside ``unit-id``.
+    #: The JSON Pointer and the value of each declared unit identifier outside ``unit-id``.
     invalid_units: tuple[tuple[str, Any], ...] = ()
 
 

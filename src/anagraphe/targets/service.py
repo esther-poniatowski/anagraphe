@@ -16,9 +16,9 @@ each selected record, the check reports its identifier, then each value of its t
 3. a target of the same repository names a record of the repository, then a unit of that record,
    and its record satisfies each ``x-target-contract`` of the field.
 
-Before its targets, each value of a field declaring ``x-units`` must name a unit of the same record,
-held by an array that each declaration of the field admits; otherwise it is reported as
-``unknown-unit-reference``.
+Before its targets, each value of a field declaring ``x-units`` must name a unit of the same record
+that each declaration of the field admits, an item of an admitted array or an admitted single
+object; otherwise it is reported as ``unknown-unit-reference``.
 
 When the section ``records`` is declared, the check also reads the retired identifiers of the
 record registry. A target naming an identifier retired with a successor is reported as

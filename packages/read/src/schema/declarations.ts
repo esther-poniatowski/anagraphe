@@ -7,12 +7,15 @@
  *   declaration in the order of the walk applies;
  * - `x-identifier` on a definition reached as the items of an array names the field holding the
  *   identifier of each item, and makes each item a unit of the record;
+ * - `x-identifier` on a definition reached as the value of a property names the field holding the
+ *   identifier of that object, and makes the object a single unit of the record;
  * - a `$ref` equal to the URI of the definition `target` makes its value a target field, and
  *   `x-target-contract` on a node of the same key path lists the contracts that its record must
  *   satisfy;
  * - `x-implements` on a node of the root names the contracts that the records also implement;
- * - `x-units` on a node lists the field paths, from the root of the record, of the arrays whose
- *   units its values name, each array holding items that `x-identifier` declares as units.
+ * - `x-units` on a node lists the field paths, from the root of the record, of the units that its
+ *   values name: each path names an array whose items `x-identifier` declares as units, or an
+ *   object that `x-identifier` declares as a single unit.
  *
  * A node reached through `anyOf` or `oneOf` describes only the values matching its branch, so its
  * `x-identifier` is not read, and a value of its target field is a target only when it is a
@@ -52,25 +55,35 @@ export interface TargetField {
   readonly contracts: readonly (readonly string[])[];
 }
 
-/** The items of an array of a record that form its units, with the field of their identifier. */
+/**
+ * The items of an array of a record that form its units, or an object of a record that forms a
+ * single unit, with the field of their identifier.
+ */
 export interface UnitDeclaration {
-  /** The key path of the items, its last step naming every item. */
+  /**
+   * The key path of the units: its last step names every item of an array, or the property holding
+   * a single object.
+   */
   readonly path: KeyPath;
   readonly identifier: readonly string[];
 }
 
-/** An array of units of a record, named by an entry of `x-units`. */
+/**
+ * The units of a record named by an entry of `x-units`: the items of an array, or a single object.
+ */
 export interface UnitList {
   /** The entry as written, a field path from the root of the record. */
   readonly text: string;
   readonly path: readonly Segment[];
-  /** The field of the identifier of each item, from its declaration of units. */
+  /** The field of the identifier of each unit, from its declaration of units. */
   readonly identifier: readonly string[];
+  /** Whether the entry names a single object, rather than an array whose items are units. */
+  readonly single: boolean;
 }
 
 /**
- * A field of a record whose values name units of the same record, in the arrays of one declaration
- * of `x-units`.
+ * A field of a record whose values name units of the same record, among the units named by one
+ * declaration of `x-units`.
  */
 export interface UnitReference {
   readonly path: KeyPath;
@@ -87,7 +100,7 @@ export interface Declarations {
   readonly implements: readonly string[];
   /**
    * The fields declaring `x-units`, one entry per valid declaration; a value of the field names a
-   * unit of the arrays of each of its declarations.
+   * unit named by each of its declarations.
    */
   readonly references: readonly UnitReference[];
   /** The invalid declarations and the unresolved references met, each once. */
@@ -110,7 +123,11 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
   for (const node of nodes) {
     const { value, path } = node;
     const last = path[path.length - 1];
-    if (IDENTIFIER in value && !node.conditional && (last === undefined || last.kind === "items")) {
+    if (
+      IDENTIFIER in value &&
+      !node.conditional &&
+      (last === undefined || last.kind === "items" || last.kind === "property")
+    ) {
       const segments = identifierField(node, paths, problems);
       if (segments !== null && last === undefined) identifier ??= segments;
       else if (segments !== null) {
@@ -140,12 +157,12 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
     }
     if (UNITS in value) referencing.push(node);
   }
-  const arrays = new Map(
+  const declared = new Map(
     [...units.values()].map((unit) => [pathKey(unit.path), unit.identifier] as const),
   );
   const references = new Map<string, UnitReference>();
   for (const node of referencing) {
-    const lists = unitLists(node, arrays, problems);
+    const lists = unitLists(node, declared, problems);
     if (lists === null) continue;
     const key = JSON.stringify([pathKey(node.path), lists.map((list) => list.text)]);
     if (!references.has(key)) references.set(key, { path: node.path, lists });
@@ -211,17 +228,18 @@ function identifierField(
 }
 
 /**
- * Returns the arrays of units named by the `x-units` of a node, `null` after recording why the
- * declaration is invalid: it is no non-empty list, an entry is no field path, or an entry names no
- * array whose items declare `x-identifier`. A key of a field path steps into a property, and a
- * position into the items of an array.
+ * Returns the units named by the `x-units` of a node, `null` after recording why the declaration is
+ * invalid: it is no non-empty list, an entry is no field path, or an entry names neither an array
+ * whose items declare `x-identifier` nor an object that declares it. A key of a field path steps
+ * into a property, and a position into the items of an array; only a path whose last segment is a
+ * key names a single object.
  *
- * @param arrays The field of the identifier of the items of each array of units, by the key of
- *   the key path of its items.
+ * @param declared The field of the identifier of each declaration of units, by the key of its key
+ *   path: the key path of the items of an array, or of a single object.
  */
 function unitLists(
   node: SchemaNode & { readonly path: KeyPath },
-  arrays: ReadonlyMap<string, readonly string[]>,
+  declared: ReadonlyMap<string, readonly string[]>,
   problems: SchemaProblem[],
 ): UnitList[] | null {
   const value = node.value[UNITS];
@@ -249,13 +267,16 @@ function unitLists(
         ? { kind: "items", start: 0 }
         : { kind: "property", name: segment },
     );
-    const identifier = arrays.get(pathKey([...steps, { kind: "items", start: 0 }]));
+    let identifier = declared.get(pathKey([...steps, { kind: "items", start: 0 }]));
+    const single = identifier === undefined && typeof path[path.length - 1] === "string";
+    if (single) identifier = declared.get(pathKey(steps));
     if (identifier === undefined) {
       return invalid(
-        `${UNITS} entry ${entry} names no array of the record whose items declare ${IDENTIFIER}`,
+        `${UNITS} entry ${entry} names neither an array of the record whose items declare ` +
+          `${IDENTIFIER} nor an object that declares it`,
       );
     }
-    lists.push({ text: entry, path, identifier });
+    lists.push({ text: entry, path, identifier, single });
   }
   return lists;
 }

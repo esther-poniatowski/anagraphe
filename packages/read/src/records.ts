@@ -9,12 +9,13 @@
  * YAML or JSON document, then its block `metadata`.
  *
  * The units of a record are the items declared by `x-identifier` on the definition of the items of
- * an array, then, in a note, the block anchors of its body. The units of one record share one
- * namespace, so a repeated identifier is kept twice. A declared item identifier outside the pattern
- * `unit-id` is no unit, and the reading keeps it apart.
+ * an array, the objects declared by `x-identifier` on the definition of the value of a property,
+ * then, in a note, the block anchors of its body. The units of one record share one namespace, so a
+ * repeated identifier is kept twice. A declared unit identifier outside the pattern `unit-id` is no
+ * unit, and the reading keeps it apart.
  *
  * A field whose schema declares `x-units` names units of the same record. Each string of its value,
- * or of an array as its value, names a unit of the arrays of each declaration of the field; the
+ * or of an array as its value, names a unit named by each declaration of the field; the
  * reading keeps apart each string that names none, as {@link UNKNOWN_UNIT_REFERENCE}. A value of
  * another type names no unit, and the validation of the record against its schema judges it.
  */
@@ -162,11 +163,11 @@ export interface RecordReading {
   /** Each later key path of the metadata source holding another identifier. */
   readonly conflicts: readonly LocatedValue[];
   readonly units: readonly string[];
-  /** Each declared item identifier outside the pattern `unit-id`. */
+  /** Each declared unit identifier outside the pattern `unit-id`. */
   readonly invalidUnits: readonly LocatedValue[];
   /**
-   * Each string of a field declaring `x-units` that names no unit of the arrays of one declaration
-   * of the field, once, in the order of the declarations.
+   * Each string of a field declaring `x-units` that names no unit named by one declaration of the
+   * field, once, in the order of the declarations.
    */
   readonly unknownUnitReferences: readonly LocatedValue[];
   /** Why the record cannot be read; `null` when it can. */
@@ -230,8 +231,8 @@ export function readRecord(
 }
 
 /**
- * Returns each string of a field declaring `x-units` that names no unit of the arrays of one of
- * its declarations, once: a string value, or a string item of an array value.
+ * Returns each string of a field declaring `x-units` that names no unit named by one of its
+ * declarations, once: a string value, or a string item of an array value.
  */
 function unknownReferences(
   data: Readonly<Record<string, unknown>>,
@@ -258,14 +259,14 @@ function unknownReferences(
   return [...unknown.values()];
 }
 
-/** Returns the identifiers of the items of the arrays that a declaration of `x-units` names. */
+/** Returns the identifiers of the units that a declaration of `x-units` names. */
 function unitsOf(data: unknown, reference: UnitReference): Set<string> {
   return new Set(reference.lists.flatMap((list) => identifiers(data, list)));
 }
 
 /**
- * Returns the identifier of each item of the array at the field path of a list of units; an
- * identifier outside the pattern `unit-id` is no unit.
+ * Returns the identifier of each unit at the field path of a list of units: each item of an array,
+ * or a single object; an identifier outside the pattern `unit-id` is no unit.
  */
 function identifiers(data: unknown, list: UnitList): string[] {
   let node: unknown = data;
@@ -279,7 +280,8 @@ function identifiers(data: unknown, list: UnitList): string[] {
           ? node[segment]
           : undefined;
   }
-  return (Array.isArray(node) ? (node as unknown[]) : [])
+  const held: unknown[] = list.single ? [node] : Array.isArray(node) ? (node as unknown[]) : [];
+  return held
     .map((item) => valueAt(item, list.identifier))
     .filter((name): name is string => matches("unit-id", name));
 }
