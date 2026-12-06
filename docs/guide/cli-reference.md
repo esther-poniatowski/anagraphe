@@ -40,7 +40,7 @@ anagraphe repository rename OLD NEW [--repository PATH] [--dry-run] [--yes] [--f
 | `anagraphe check` | runs the check of every declared section, and changes no file |
 | `anagraphe indexes check` | reports the generated regions that differ from their rendering, and changes no file |
 | `anagraphe indexes write` | replaces the generated regions, only once every selected index validates |
-| `anagraphe refs check` | reports the references that name no file or anchor, or break a convention |
+| `anagraphe refs check` | reports the references that name no file or anchor, or break a convention, and the block anchor tokens written in the prose |
 | `anagraphe bindings check` | reports the required texts bound to no value, and the invalid declarations and marks |
 | `anagraphe bindings show` | prints the values bound to a file for each role, with the declarations supplying them |
 | `anagraphe targets check` | reports the logical targets that do not resolve, within the repository or at the selected state of another repository, the defects of the identifiers and of their declarations, and the warnings of the identity of the repository |
@@ -106,10 +106,11 @@ result:
 | `message.text` | the detail of the issue |
 | physical location | the file relative to the root, with the line of an issue that has one; an issue of the whole file or of a key of the metadata holds no region |
 | logical location | `path:<file>`, followed by `#<locus>` when the issue has a locus |
-| `partialFingerprints["discriminator/v1"]` | the entry of a list that the issue concerns, when the locus does not suffice |
+| `partialFingerprints["discriminator/v1"]` | the entry of a list, or the raw anchor token, that the issue concerns, when the locus does not suffice |
 
 The locus is `link:<target as written>` for a reference, the JSON Pointer of a key for an issue of
-the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file. The run
+the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file and for a
+raw anchor, which its token discriminates. The run
 declares itself failed in two cases. In the first, an invalid configuration or target stopped it,
 and it holds the results of the sections that ran, none when no section ran. In the second, a file
 could not be parsed, as `unreadable-file`, `unreadable-metadata`, `unreadable-binding-source` and

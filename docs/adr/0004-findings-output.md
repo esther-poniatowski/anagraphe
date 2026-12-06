@@ -118,7 +118,8 @@ code can name the locus without reading the message.
 
    | Kinds | Locus | Discriminator |
    | --- | --- | --- |
-   | every kind of `references` but `unreadable-file` | `link:<target as written>` | — |
+   | every kind of `references` but `unreadable-file` and `raw-anchor` | `link:<target as written>` | — |
+   | `raw-anchor` | empty | the token as written |
    | `unreadable-file`, `unreadable-metadata`, `stale-block`, `ungenerated-index`, `malformed-block`, `index-prose`, `unmigrated-member`, `unplaced-member`, `unsequenced-member` | empty | — |
    | `missing-control-file` | empty | the required file |
    | `retired-key`, `migration-key` | `/<key>` | — |

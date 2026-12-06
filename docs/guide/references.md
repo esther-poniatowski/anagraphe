@@ -2,7 +2,7 @@
 
 Anagraphe keeps the pointers between the files of a repository valid. The command
 `anagraphe refs check` reports each pointer that names no file or anchor, or breaks a convention,
-and the command `anagraphe move` moves a file or a folder while rewriting every pointer to it. This
+and each block anchor token written in the prose in place of a link. The command `anagraphe move` moves a file or a folder while rewriting every pointer to it. This
 page assumes an installed Anagraphe and an `anagraphe.yml` of the format
 `anagraphe:configuration@3`, as the [configuration guide](configuration.md) describes.
 
@@ -182,6 +182,32 @@ the material from itself. A file that the section excludes by path, such as a te
 unlinkable, since its metadata belongs to the notes that it instantiates. A file excluded by its
 metadata, such as an archived note left unchecked, stays unlinkable.
 
+## Raw anchors
+
+A block anchor `^name` closing a line declares the anchor of its block, which a fragment `#^name`
+cites. The same token written elsewhere in the prose is a **raw anchor**: a reader sees the token,
+and no link leads to the block. The check reports a raw anchor as `raw-anchor` in each Markdown file
+that it reads:
+
+```markdown
+A bound holds for every input. ^bound-claim
+
+Use ^bound-claim for details.
+Use [the bound](#^bound-claim) for details.
+```
+
+The first paragraph declares the anchor. In the second paragraph, the first line holds a raw
+anchor, and the second line cites the block by a link. A token is a caret followed by a block anchor name, after the start of a line, a space, an
+opening parenthesis or the `#` of a fragment. A caret after a word or a closing bracket, as in
+`x^2` or `\mathbb{R}^d`, is a superscript, and a footnote `[^1]` opens on a bracket, so neither is
+a token. A token closing its line after a space declares an anchor, as the check of `broken-anchor`
+reads a declaration, so it is never reported.
+
+The check reads the prose through the regions of Merismos. A token inside a link, its text
+included, a code span, a code block, mathematics or the frontmatter lies outside the prose, so it
+is never reported. Each raw anchor is reported, several on one line included. The kind is listed
+under `ignore` to leave the prose unread.
+
 ## Move a file or a folder
 
 The command `anagraphe move OLD NEW` moves one file or one folder, and rewrites every pointer to it
@@ -208,6 +234,7 @@ the repair are as follows:
 | `broken-anchor` | the fragment `#^name` names no block anchor of the cited file | add the anchor `^name` at the end of the cited line, or correct the fragment |
 | `heading-fragment` | under `fragments: block`, a fragment opens on no caret, as the slug of a heading does | cite a block anchor `#^name`, since a slug changes with the heading |
 | `foreign-scheme` | the target carries a URL scheme outside `schemes`, such as an address written by an editor | replace the address by a path, or declare the scheme |
+| `raw-anchor` | a block anchor token `^name` is written in the prose, elsewhere than at the end of its line | cite the block by a link, such as `[text](#^name)`, or move the token to the end of the line that it declares |
 | `unlinkable-target` | the cited file is declared unlinkable under `unlinkable`, and the holding file is not | cite a linkable file, or change the status of the cited file |
 | `unreadable-file` | a document read by a syntax of keys cannot be parsed | correct the syntax of the document |
 
