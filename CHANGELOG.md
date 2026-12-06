@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The kind `raw-anchor` of the section `references`: `anagraphe refs check` reports a block anchor
+  token `^name` written in the prose of a Markdown file, where a link to its block is due. A token
+  closing its line after a space declares an anchor, and raises nothing. The check reads the prose
+  through the regions of Merismos, so a token inside a link, a code span, a code block, mathematics
+  or the frontmatter raises nothing. A caret after a word or a closing bracket, such as `x^2`, and
+  a footnote `[^1]` open no token. The issue blocks, and `references.ignore` silences the kind. Its
+  locus is empty, and its token is its discriminator. The references guide states the rule.
 - The command `anagraphe repository rename OLD NEW [--repository PATH] [--dry-run] [--yes]
   [--format text|json]`, which renames a repository identifier, as ADR 0012 decides. In the renamed
   repository, the identifier `OLD` joins the list `repository.retired`, and an override

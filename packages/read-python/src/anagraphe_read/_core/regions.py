@@ -3,8 +3,8 @@ The regions of a Markdown file, read from Merismos, the span library.
 
 Merismos segments a text into typed regions with exact offsets, under its Obsidian syntax. Both
 capabilities read the regions through this module, so that the constructs of a file are located
-once and alike: the references read its link destinations and its code spans, and the indexes read
-its fenced code blocks.
+once and alike: the references read its link destinations, its code spans and its prose, and the
+indexes read its fenced code blocks.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Iterator
 
-from merismos import Segmentation, Span, inline_regions, segment
+from merismos import Segmentation, Span, inline_regions, mask, segment
 
 #: The source type under which Merismos segments a Markdown file.
 MARKDOWN_SOURCE = "markdown"
@@ -25,6 +25,17 @@ FRONTMATTER_KIND, LINK_KIND, DESTINATION_KIND, CODE_KIND, FENCED_KIND, QUOTATION
     "inline-code",
     "fenced-code",
     "quotation",
+)
+#: The kinds of Merismos whose regions lie outside the prose: the metadata, the code, the
+#: mathematics, and each link with its text and its destination.
+NON_PROSE_KINDS = (
+    FRONTMATTER_KIND,
+    FENCED_KIND,
+    "indented-code",
+    CODE_KIND,
+    "display-math",
+    "inline-math",
+    LINK_KIND,
 )
 
 
@@ -100,6 +111,21 @@ def markdown_regions(text: str) -> tuple[MarkdownRegion, ...]:
                 regions.extend(_regions_of(inline_regions(text, lines)))
             position += len(line)
     return tuple(sorted(regions, key=lambda region: region.start))
+
+
+@lru_cache(maxsize=8)
+def prose(text: str) -> str:
+    """Return the prose of a Markdown text: the text with each region of :data:`NON_PROSE_KINDS`
+    replaced by spaces, of the length of the text and with its line breaks.
+
+    Each offset of the prose is therefore the offset of the same character in the text.
+
+    Examples
+    --------
+    >>> prose("---\\nup: ^a\\n---\\nSee ^b, `^c`, $^d$ and [^e](f.md#^g).\\n```\\n^h\\n```\\n")
+    '   \\n      \\n   \\nSee ^b,     ,      and              .\\n   \\n  \\n   \\n'
+    """
+    return mask(text, segmentation_of(text).select(NON_PROSE_KINDS))
 
 
 @dataclass(frozen=True)

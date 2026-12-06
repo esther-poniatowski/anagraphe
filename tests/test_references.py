@@ -80,7 +80,18 @@ PLANTED: dict[str, tuple[dict[str, str], dict[str, int]]] = {
                 '  absent:\n    label: absent\n    source: "b/blocks.md#^missing"\n'
             ),
         },
-        {"broken-anchor": 4},
+        # The token ^inline in the middle of a line of b/blocks.md is also a raw anchor.
+        {"broken-anchor": 4, "raw-anchor": 1},
+    ),
+    "raw-anchor": (
+        {
+            "a/raw.md": (
+                "# Raw\n\nUse ^block of the target, or [its link](../b/target.md#^block).\n"
+                "A closing declaration. ^raw-claim\n"
+                "`^in-code` and $^in-math$ stay silent.\n"
+            ),
+        },
+        {"raw-anchor": 1},
     ),
     "convention": (
         {
@@ -160,7 +171,7 @@ def test_base_repository_is_clean(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("case", sorted(PLANTED))
 def test_planted_case_reports_its_kind(tmp_path: Path, case: str) -> None:
-    """Each planted case reports exactly the issues of its kind, and nothing else."""
+    """Each planted case reports exactly the issues expected of each kind, and nothing else."""
     files, expected = PLANTED[case]
     _repository(tmp_path, files)
     assert Counter(issue.kind for issue in _check(tmp_path).issues) == Counter(expected)

@@ -2,7 +2,8 @@
 Command-line interface: one group of commands per subpackage, and one check of all of them.
 
 - ``anagraphe indexes check|write`` reports or writes the generated regions of the indexes;
-- ``anagraphe refs check`` reports the references that do not resolve or break a convention;
+- ``anagraphe refs check`` reports the references that do not resolve or break a convention,
+  and the block anchor tokens written in the prose;
 - ``anagraphe bindings check|show`` checks the bindings of the texts, or prints those of one file;
 - ``anagraphe targets check`` reports the logical targets that do not resolve within the
   repository, the defects of the identifiers, and the warnings of the identity of the repository;
@@ -505,7 +506,8 @@ def refs_check(
     output_format: Format = OutputFormat.TEXT,
     output: Output = None,
 ) -> None:
-    """Report the references that name no file or anchor, or break a convention."""
+    """Report the references that name no file or anchor, or break a convention, and the raw
+    anchors of the prose."""
     findings = Findings(output_format, output)
     resolved, repository = _load(root, config, findings)
     references = _section(repository.references, "references", findings)

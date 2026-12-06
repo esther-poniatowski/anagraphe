@@ -25,7 +25,7 @@ from anagraphe_read._core.issues import Issue, IssueKind, Report
 from anagraphe import __version__
 from anagraphe.cli import CATALOGUES, app
 from anagraphe.core.sarif import Section, logical_name, sarif_log
-from anagraphe.references.rules import RULES
+from anagraphe.references.rules import PROSE_RULES, RULES
 
 SOURCES = Path(__file__).resolve().parents[1] / "src" / "anagraphe"
 
@@ -161,7 +161,7 @@ def test_catalogues_list_every_kind_written_in_the_sources() -> None:
             for kind in _written_kinds(ast.parse(path.read_text(encoding="utf-8")))
         }
         if section == "references":
-            written |= {rule.kind for rule in RULES} | {"unreadable-file"}
+            written |= {rule.kind for rule in (*RULES, *PROSE_RULES)} | {"unreadable-file"}
         listed = {kind.kind for kind in CATALOGUES[section]}
         assert written == listed, (section, written ^ listed)
 

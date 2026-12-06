@@ -4,7 +4,8 @@ The check of the references of a repository: find, resolve, then apply every rul
 The check reads each selected file through the syntaxes that cover it, locates each candidate in
 the metadata or the content of its file, resolves it once, and applies the rules of
 :data:`~anagraphe.references.rules.RULES` in their order. A candidate naming no file is a pointer
-only when its syntax is strict there. The check writes no file.
+only when its syntax is strict there. The check then reads the prose of each selected Markdown file
+under the rules of :data:`~anagraphe.references.rules.PROSE_RULES`. The check writes no file.
 """
 
 from __future__ import annotations
@@ -15,20 +16,34 @@ from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.files import TextCache, select, walk
 from anagraphe_read._core.issues import Issue, IssueKind, Report, link
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._core.regions import prose
 
 from anagraphe_read._core.links import Target
 from anagraphe.references.configuration import ReferenceConfig
 from anagraphe_read._references.model import SHORTEST, WIKILINK, Reference
 from anagraphe_read._references.resolution import FileIndex, Resolver
-from anagraphe.references.rules import RULES, Rule, RuleContext, Subject
+from anagraphe.references.rules import (
+    PROSE_RULES,
+    RULES,
+    ProseRule,
+    Rule,
+    RuleContext,
+    Subject,
+)
 from anagraphe_read._references.syntaxes import ExtractionError, Found, references_of
 
 #: The kind of issue reported for a file whose syntax prevents the extraction of its references.
 UNREADABLE = "unreadable-file"
 
-#: Every kind of issue that the check can report: one per rule, then the unreadable file.
-KINDS: tuple[IssueKind, ...] = tuple(IssueKind(rule.kind, rule.description) for rule in RULES) + (
-    IssueKind(UNREADABLE, "A document read by a syntax of keys cannot be parsed."),
+#: The suffix of the Markdown files, whose prose the rules of the prose read.
+MARKDOWN_SUFFIX = ".md"
+
+#: Every kind of issue that the check can report: one per rule of a reference, one per rule of the
+#: prose, then the unreadable file.
+KINDS: tuple[IssueKind, ...] = (
+    tuple(IssueKind(rule.kind, rule.description) for rule in RULES)
+    + tuple(IssueKind(rule.kind, rule.description) for rule in PROSE_RULES)
+    + (IssueKind(UNREADABLE, "A document read by a syntax of keys cannot be parsed."),)
 )
 
 
@@ -36,11 +51,16 @@ class ReferenceChecker:
     """Check the references of one repository against its declaration."""
 
     def __init__(
-        self, root: Path, config: ReferenceConfig, rules: tuple[Rule, ...] = RULES
+        self,
+        root: Path,
+        config: ReferenceConfig,
+        rules: tuple[Rule, ...] = RULES,
+        prose_rules: tuple[ProseRule, ...] = PROSE_RULES,
     ) -> None:
         self.root = root.resolve()
         self.config = config
         self.rules = tuple(rule for rule in rules if rule.kind not in config.ignored)
+        self.prose_rules = tuple(rule for rule in prose_rules if rule.kind not in config.ignored)
         self.read = TextCache()
         self.resolver = Resolver(self.root, config.conventions.bases())
         self.metadata = config.metadata or MetadataReader(self.root)
@@ -79,7 +99,7 @@ class ReferenceChecker:
         return Report(len(files), tuple(issues))
 
     def check_file(self, rel: str) -> list[Issue]:
-        """Return the issues of the references written in one file."""
+        """Return the issues of the references written in one file, then those of its prose."""
         text = self.read(self.root / rel)
         regions = self._regions(rel, text)
         issues: list[Issue] = []
@@ -91,7 +111,30 @@ class ReferenceChecker:
                 continue
             for item in found:
                 issues.extend(self.check_reference(item.reference, item))
+        issues.extend(self.check_prose(rel, text))
         return issues
+
+    def check_prose(self, rel: str, text: str) -> list[Issue]:
+        """Return the issues of the prose of a Markdown file, one per passage breaking a rule.
+
+        The passage locates its issue at its line, and separates two issues of one kind in one
+        file as their discriminator.
+        """
+        if not self.prose_rules or not rel.endswith(MARKDOWN_SUFFIX):
+            return []
+        masked = prose(text)
+        return [
+            Issue(
+                rel,
+                text.count("\n", 0, passage.start) + 1,
+                rule.kind,
+                f"{passage.text}: {passage.breach.detail}",
+                blocking=passage.breach.blocking,
+                discriminator=passage.text,
+            )
+            for rule in self.prose_rules
+            for passage in rule.check(text, masked)
+        ]
 
     def check_reference(self, reference: Reference, found: Found | None = None) -> list[Issue]:
         """Return the issues of one reference, one per rule that it breaks.

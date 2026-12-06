@@ -31,7 +31,12 @@ from anagraphe_read._references.conventions import Conventions
 from anagraphe_read._references.model import Fragments
 from anagraphe_read._references.syntaxes import Syntaxes
 
-from anagraphe.references.rules import RULES, Unlinkable
+from anagraphe.references.rules import PROSE_RULES, RULES, Unlinkable
+
+#: The kinds of issue that ``ignore`` may name: one per rule of a reference or of the prose.
+KINDS: tuple[str, ...] = tuple(rule.kind for rule in RULES) + tuple(
+    rule.kind for rule in PROSE_RULES
+)
 
 #: The keys of one entry of ``unlinkable``.
 UNLINKABLE_KEYS = frozenset({"target", "unless", "blocking", "syntaxes"})
@@ -118,11 +123,11 @@ def parse_section(
     """
     read: ReadReferences = parse_read_section(root, raw, shared, metadata, field)
     ignored = strings(raw.get("ignore"), f"{field}.ignore")
-    unknown = sorted(ignored - {rule.kind for rule in RULES})
+    unknown = sorted(ignored - set(KINDS))
     if unknown:
         raise ConfigurationError(
             f"{field}.ignore names unknown kinds: {', '.join(unknown)}; "
-            f"admitted kinds: {', '.join(rule.kind for rule in RULES)}"
+            f"admitted kinds: {', '.join(KINDS)}"
         )
     return ReferenceConfig(
         exemptions=read.exemptions,

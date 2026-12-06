@@ -1,15 +1,18 @@
 """
-The rules that a reference obeys, each reporting one kind of issue.
+The rules that a reference obeys, and the rules that the prose of a Markdown file obeys about
+references, each reporting one kind of issue.
 
-A rule reads one evaluated reference, :class:`Subject`, and returns its :class:`Breach`, or None
-when the reference obeys it. The registry :data:`RULES` fixes the kinds and their order of
-report. A repository silences a kind under ``references.ignore``, and a new rule extends the check
-by joining the registry.
+A rule of :data:`RULES` reads one evaluated reference, :class:`Subject`, and returns its
+:class:`Breach`, or None when the reference obeys it. A rule of :data:`PROSE_RULES` reads the prose
+of one Markdown file, and yields each :class:`Passage` that breaks it. Both registries fix the kinds
+and their order of report. A repository silences a kind under ``references.ignore``, and a new rule
+extends the check by joining a registry.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -17,6 +20,7 @@ from typing import Any, Protocol
 from anagraphe_read._core.anchors import has_block_anchor
 from anagraphe_read._core.conditions import Condition
 from anagraphe_read._core.filters import scalars
+from anagraphe_read._core.published import body
 
 from anagraphe_read._core.links import Target
 from anagraphe_read._references.conventions import Convention
@@ -309,6 +313,84 @@ class UnlinkableTarget:
         return None
 
 
+@dataclass(frozen=True)
+class Passage:
+    """A passage of the prose of a file that breaks a rule: its offset, its text and its breach."""
+
+    #: The offset of the passage in the text of the file.
+    start: int
+    #: The passage as the file writes it.
+    text: str
+    breach: Breach
+
+
+class ProseRule(Protocol):
+    """One rule of the prose of a Markdown file, reporting one kind of issue."""
+
+    @property
+    def kind(self) -> str:
+        """Return the kind of issue reported by the rule."""
+        raise NotImplementedError
+
+    @property
+    def description(self) -> str:
+        """Return the one-sentence description of the kind, listed in a findings log."""
+        raise NotImplementedError
+
+    def check(self, text: str, prose: str) -> Iterator[Passage]:
+        """Yield each passage of the prose that breaks the rule.
+
+        ``prose`` is the text with each region outside the prose replaced by spaces, as
+        :func:`~anagraphe_read._core.regions.prose` returns it, so that each offset of the prose
+        is the offset of the same character in ``text``.
+        """
+        raise NotImplementedError
+
+
+#: A block anchor token: a caret followed by a unit identifier, the name of a block anchor. The
+#: caret follows the start of the text, a space, a line break, an opening parenthesis or the ``#``
+#: of a fragment, so that a superscript written outside mathematics, such as ``x^2`` or
+#: ``\mathbb{R}^d``, and a footnote ``[^1]`` are no tokens.
+ANCHOR_TOKEN = re.compile(rf"(?<![^\s(#])\^{body('unit-id')}")
+
+
+@dataclass(frozen=True)
+class RawAnchor:
+    """A block anchor token ``^name`` is written in the prose, where a link to its block is due.
+
+    A token declares its anchor when it closes its line after a space or a line break, as
+    :func:`~anagraphe_read._core.anchors.has_block_anchor` reads a declaration, so such a token
+    raises nothing. A token inside a link, a code span, a code block, mathematics or the
+    frontmatter lies outside the prose, so it raises nothing either.
+
+    Examples
+    --------
+    >>> from anagraphe_read._core.regions import prose
+    >>> text = "Use ^lemma-two here, [as linked](#^lemma-two). A claim. ^claim\\n"
+    >>> [passage.text for passage in RawAnchor().check(text, prose(text))]
+    ['^lemma-two']
+    """
+
+    kind: str = "raw-anchor"
+    description: str = "A block anchor token is written in the prose, where a link is due."
+
+    def check(self, text: str, prose: str) -> Iterator[Passage]:
+        for match in ANCHOR_TOKEN.finditer(prose):
+            start, end = match.span()
+            line_end = text.find("\n", end)
+            closes_line = not text[end : len(text) if line_end < 0 else line_end].strip()
+            if closes_line and (start == 0 or text[start - 1].isspace()):
+                continue
+            yield Passage(
+                start,
+                match.group(),
+                Breach(
+                    "a block anchor written in the prose; cite its block by a link, "
+                    f"such as [text](#{match.group()})"
+                ),
+            )
+
+
 #: The rules of the references, in their order of report for one reference.
 RULES: tuple[Rule, ...] = (
     ForeignScheme(),
@@ -321,3 +403,6 @@ RULES: tuple[Rule, ...] = (
     BrokenAnchor(),
     UnlinkableTarget(),
 )
+
+#: The rules of the prose of a Markdown file, in their order of report for one file.
+PROSE_RULES: tuple[ProseRule, ...] = (RawAnchor(),)
