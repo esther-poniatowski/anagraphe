@@ -26,27 +26,27 @@ resource: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.
 
 readings:
 - id: record-of-the-same-repository
-  value: {id: kriegeskorte_nikolaus}
+  value: {id: doe_jane}
   repository: lab
-  normalized: {repository: lab, id: kriegeskorte_nikolaus}
+  normalized: {repository: lab, id: doe_jane}
 - id: unit-of-the-same-repository
-  value: {id: mixture-input, unit: definition}
+  value: {id: sample-note, unit: definition}
   repository: lab
-  normalized: {repository: lab, id: mixture-input, unit: definition}
+  normalized: {repository: lab, id: sample-note, unit: definition}
 - id: record-of-another-repository
   value: {repository: lab, id: smith2024}
   repository: other-lab
   normalized: {repository: lab, id: smith2024}
 - id: unit-of-another-repository
   note: A dotted record identifier, and a unit holding capitals.
-  value: {repository: other-lab, id: ans.grokking.slow-structured-representation, unit: eta_rep}
+  value: {repository: other-lab, id: result.topic.slow-structured-answer, unit: rate_max}
   repository: lab
-  normalized: {repository: other-lab, id: ans.grokking.slow-structured-representation, unit: eta_rep}
+  normalized: {repository: other-lab, id: result.topic.slow-structured-answer, unit: rate_max}
 - id: explicit-own-repository
   note: An explicit own repository names the same record as an absent one.
-  value: {repository: lab, id: kriegeskorte_nikolaus}
+  value: {repository: lab, id: doe_jane}
   repository: lab
-  normalized: {repository: lab, id: kriegeskorte_nikolaus}
+  normalized: {repository: lab, id: doe_jane}
 - id: repository-itself
   note: A target without id names the repository, and thereby its project.
   value: {repository: other-lab}
@@ -54,19 +54,19 @@ readings:
   normalized: {repository: other-lab}
 - id: repository-without-identity
   note: A repository without identity leaves the repository of its targets absent.
-  value: {id: computational-modelers}
+  value: {id: general-readers}
   repository: null
-  normalized: {id: computational-modelers}
+  normalized: {id: general-readers}
 - id: units-compare-case-by-case
-  value: {id: model.mixture, unit: N}
+  value: {id: model.sample, unit: N}
   repository: lab
-  normalized: {repository: lab, id: model.mixture, unit: N}
+  normalized: {repository: lab, id: model.sample, unit: N}
 - id: scalar
-  value: lab:concept.population-coding
+  value: lab:concept.sample-topic
   repository: lab
   invalid: not-a-mapping
 - id: list
-  value: [kriegeskorte_nikolaus]
+  value: [doe_jane]
   repository: lab
   invalid: not-a-mapping
 - id: null-value
@@ -86,15 +86,15 @@ readings:
   repository: lab
   invalid: no-record-or-repository
 - id: unit-alone
-  value: {unit: eta_rep}
+  value: {unit: rate_max}
   repository: lab
   invalid: no-record-or-repository
 - id: repository-with-unit
-  value: {repository: lab, unit: eta_rep}
+  value: {repository: lab, unit: rate_max}
   repository: lab
   invalid: unit-without-record
 - id: repository-with-a-colon
-  value: {repository: 'lab:concept', id: population-coding}
+  value: {repository: 'lab:concept', id: sample-topic}
   repository: lab
   invalid: invalid-component
 - id: capital-in-a-record
@@ -102,11 +102,11 @@ readings:
   repository: lab
   invalid: invalid-component
 - id: dot-in-a-unit
-  value: {id: model.mixture, unit: eta.rep}
+  value: {id: model.sample, unit: rate.max}
   repository: lab
   invalid: invalid-component
 - id: caret-in-a-unit
-  value: {id: mixture-input, unit: ^definition}
+  value: {id: sample-note, unit: ^definition}
   repository: lab
   invalid: invalid-component
 - id: number-as-record
@@ -125,7 +125,7 @@ readings:
   repository: lab
   invalid: invalid-component
 - id: empty-unit
-  value: {id: mixture-input, unit: ''}
+  value: {id: sample-note, unit: ''}
   repository: lab
   invalid: invalid-component
 
@@ -426,7 +426,7 @@ cases:
       metadata: {id: arg.bad}
       ideas:
         - {id: claim}
-        - {id: eta.rep}
+        - {id: rate.max}
         - {id: 3}
         - {label: unnamed}
     cite.yml: |
@@ -690,8 +690,8 @@ cases:
     derivations/d.yml: |
       _schema: test:derivation@1
       id: d
-      posits: [{name: eta.rep}]
-      root: eta.rep
+      posits: [{name: rate.max}]
+      root: rate.max
   issues:
   - [derivations/d.yml, invalid-identifier, /posits/0/name]
   - [derivations/d.yml, unknown-unit-reference, /root]
@@ -819,8 +819,8 @@ cases:
     derivations/d.yml: |
       _schema: test:derivation@1
       id: d
-      sought: {id: eta.rep}
-      determines: eta.rep
+      sought: {id: rate.max}
+      determines: rate.max
   issues:
   - [derivations/d.yml, invalid-identifier, /sought/id]
   - [derivations/d.yml, unknown-unit-reference, /determines]

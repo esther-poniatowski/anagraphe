@@ -59,7 +59,7 @@ def pattern(definition: str) -> re.Pattern[str]:
     --------
     >>> bool(pattern("record-id").fullmatch("study.topic.explain-delay"))
     True
-    >>> bool(pattern("unit-id").fullmatch("eta.rep"))
+    >>> bool(pattern("unit-id").fullmatch("rate.max"))
     False
     >>> bool(pattern("contract-entry").fullmatch("lab:contact@17"))
     True

@@ -23,10 +23,10 @@ documents:
     _schema: anagraphe:record-registry@1
     repository: lab
     records:
-      andre_jean-baptiste: {path: contacts/andre_jean-baptiste.yml, format: yaml}
-      mixture-input: {path: notes/mixture-input.md, format: markdown}
+      roe_mary-ann: {path: contacts/roe_mary-ann.yml, format: yaml}
+      sample-note: {path: notes/sample-note.md, format: markdown}
     retired:
-      former-id: {date: 2026-11-20, replaced_by: mixture-input}
+      former-id: {date: 2026-11-20, replaced_by: sample-note}
       removed-id: {date: 2026-11-21}
   invalid: []
 - id: empty-mappings

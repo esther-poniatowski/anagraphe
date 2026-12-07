@@ -19,8 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   takes the repository identifiers `lab` and `other-lab` and the contract namespaces `lab` and
   `team`, in `specs/conformance/targets.yml`, `specs/conformance/identity.yml` and
   `specs/conformance/record-registry.yml`, and a note of `specs/conformance/field-paths.yml` names
-  no tool. Each case keeps its identifier and its verdict. A consumer that runs the cases at an
-  earlier tag keeps the former sample data.
+  no tool. The record identifiers, persons, units, topics and audiences that the cases had copied
+  from consumers become neutral values, such as `doe_jane`, `sample-note` and `rate_max`. Each case
+  keeps its identifier and its verdict. A consumer that runs the cases at an earlier tag keeps the
+  former sample data.
 - Two messages of the configuration name no tool: a role is exemplified as `lab.glossary`, and the
   retired configuration `anagraphe:configuration@2` states that `schema.frames` and `roles` are no
   longer read.

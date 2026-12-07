@@ -83,7 +83,7 @@ def test_a_date_is_read_as_the_string_that_it_writes(tmp_path: Path) -> None:
     registry = read_registry(tmp_path / REGISTRY, REGISTRY).registry
     assert registry is not None
     assert registry.retired == {
-        "former-id": Retirement("2026-11-20", "mixture-input"),
+        "former-id": Retirement("2026-11-20", "sample-note"),
         "removed-id": Retirement("2026-11-21"),
     }
 
