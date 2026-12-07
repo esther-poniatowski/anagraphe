@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   integrity hash. In the tests, a registry that Kleisis rejects now maps no contract, and a registry
   that declares `keywords` reads. The package itself reads no schema registry, so its runtime
   dependencies are unchanged.
+- The shared conformance cases name no tool and no repository that reads them. Their sample data
+  takes the repository identifiers `lab` and `other-lab` and the contract namespaces `lab` and
+  `team`, in `specs/conformance/targets.yml`, `specs/conformance/identity.yml` and
+  `specs/conformance/record-registry.yml`, and a note of `specs/conformance/field-paths.yml` names
+  no tool. Each case keeps its identifier and its verdict. A consumer that runs the cases at an
+  earlier tag keeps the former sample data.
+- Two messages of the configuration name no tool: a role is exemplified as `lab.glossary`, and the
+  retired configuration `anagraphe:configuration@2` states that `schema.frames` and `roles` are no
+  longer read.
 
 ## [0.11.0] - 2026-12-07
 

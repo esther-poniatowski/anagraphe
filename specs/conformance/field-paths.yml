@@ -240,7 +240,7 @@ invalid-paths:
   reason: invalid-index
   offset: 0
 - id: empty-brackets
-  note: The form of Gnomon for every item.
+  note: A form that names every item, which a field path does not admit.
   text: a[]
   reason: invalid-bracket
   offset: 1

@@ -27,31 +27,31 @@ resource: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.
 readings:
 - id: record-of-the-same-repository
   value: {id: kriegeskorte_nikolaus}
-  repository: geonexus
-  normalized: {repository: geonexus, id: kriegeskorte_nikolaus}
+  repository: lab
+  normalized: {repository: lab, id: kriegeskorte_nikolaus}
 - id: unit-of-the-same-repository
   value: {id: mixture-input, unit: definition}
-  repository: geonexus
-  normalized: {repository: geonexus, id: mixture-input, unit: definition}
+  repository: lab
+  normalized: {repository: lab, id: mixture-input, unit: definition}
 - id: record-of-another-repository
-  value: {repository: geonexus, id: smith2024}
-  repository: mixture-input-encoding
-  normalized: {repository: geonexus, id: smith2024}
+  value: {repository: lab, id: smith2024}
+  repository: other-lab
+  normalized: {repository: lab, id: smith2024}
 - id: unit-of-another-repository
-  note: A dotted record identifier of Gnomon, and a unit holding capitals.
-  value: {repository: mixture-input-encoding, id: ans.grokking.slow-structured-representation, unit: eta_rep}
-  repository: geonexus
-  normalized: {repository: mixture-input-encoding, id: ans.grokking.slow-structured-representation, unit: eta_rep}
+  note: A dotted record identifier, and a unit holding capitals.
+  value: {repository: other-lab, id: ans.grokking.slow-structured-representation, unit: eta_rep}
+  repository: lab
+  normalized: {repository: other-lab, id: ans.grokking.slow-structured-representation, unit: eta_rep}
 - id: explicit-own-repository
   note: An explicit own repository names the same record as an absent one.
-  value: {repository: geonexus, id: kriegeskorte_nikolaus}
-  repository: geonexus
-  normalized: {repository: geonexus, id: kriegeskorte_nikolaus}
+  value: {repository: lab, id: kriegeskorte_nikolaus}
+  repository: lab
+  normalized: {repository: lab, id: kriegeskorte_nikolaus}
 - id: repository-itself
   note: A target without id names the repository, and thereby its project.
-  value: {repository: mixture-input-encoding}
-  repository: geonexus
-  normalized: {repository: mixture-input-encoding}
+  value: {repository: other-lab}
+  repository: lab
+  normalized: {repository: other-lab}
 - id: repository-without-identity
   note: A repository without identity leaves the repository of its targets absent.
   value: {id: computational-modelers}
@@ -59,105 +59,105 @@ readings:
   normalized: {id: computational-modelers}
 - id: units-compare-case-by-case
   value: {id: model.mixture, unit: N}
-  repository: geonexus
-  normalized: {repository: geonexus, id: model.mixture, unit: N}
+  repository: lab
+  normalized: {repository: lab, id: model.mixture, unit: N}
 - id: scalar
-  value: gnomon:concept.population-coding
-  repository: geonexus
+  value: lab:concept.population-coding
+  repository: lab
   invalid: not-a-mapping
 - id: list
   value: [kriegeskorte_nikolaus]
-  repository: geonexus
+  repository: lab
   invalid: not-a-mapping
 - id: null-value
   value: null
-  repository: geonexus
+  repository: lab
   invalid: not-a-mapping
 - id: another-key
   value: {id: smith2024, title: Smith 2024}
-  repository: geonexus
+  repository: lab
   invalid: unknown-key
 - id: path-key
   value: {path: notes/smith2024.md}
-  repository: geonexus
+  repository: lab
   invalid: unknown-key
 - id: empty-mapping
   value: {}
-  repository: geonexus
+  repository: lab
   invalid: no-record-or-repository
 - id: unit-alone
   value: {unit: eta_rep}
-  repository: geonexus
+  repository: lab
   invalid: no-record-or-repository
 - id: repository-with-unit
-  value: {repository: geonexus, unit: eta_rep}
-  repository: geonexus
+  value: {repository: lab, unit: eta_rep}
+  repository: lab
   invalid: unit-without-record
 - id: repository-with-a-colon
-  value: {repository: 'gnomon:concept', id: population-coding}
-  repository: geonexus
+  value: {repository: 'lab:concept', id: population-coding}
+  repository: lab
   invalid: invalid-component
 - id: capital-in-a-record
   value: {id: Smith2024}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 - id: dot-in-a-unit
   value: {id: model.mixture, unit: eta.rep}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 - id: caret-in-a-unit
   value: {id: mixture-input, unit: ^definition}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 - id: number-as-record
   value: {id: 2024}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 - id: trailing-newline-in-a-record
   note: >-
     A pattern admits a whole string, so a final line break is no part of an identifier, under the
     reading of ECMA-262 that JSON Schema follows.
   value: {id: "ada\n"}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 - id: trailing-newline-in-a-repository
-  value: {repository: "geonexus\n", id: ada}
-  repository: geonexus
+  value: {repository: "lab\n", id: ada}
+  repository: lab
   invalid: invalid-component
 - id: empty-unit
   value: {id: mixture-input, unit: ''}
-  repository: geonexus
+  repository: lab
   invalid: invalid-component
 
 contracts:
 - id: unversioned-entry-admits-every-version
-  entries: ['geonexus:contact', 'homilia:contact']
-  contracts: ['geonexus:contact@16']
+  entries: ['lab:contact', 'team:contact']
+  contracts: ['lab:contact@16']
   admits: true
 - id: unversioned-entry-admits-a-later-version
-  entries: ['geonexus:contact']
-  contracts: ['geonexus:contact@17']
+  entries: ['lab:contact']
+  contracts: ['lab:contact@17']
   admits: true
 - id: versioned-entry-admits-its-version
-  entries: ['geonexus:contact@16']
-  contracts: ['geonexus:contact@16']
+  entries: ['lab:contact@16']
+  contracts: ['lab:contact@16']
   admits: true
 - id: versioned-entry-rejects-another-version
-  entries: ['geonexus:contact@16']
-  contracts: ['geonexus:contact@17']
+  entries: ['lab:contact@16']
+  contracts: ['lab:contact@17']
   admits: false
 - id: another-namespace
-  entries: ['geonexus:contact']
-  contracts: ['homilia:contact@1']
+  entries: ['lab:contact']
+  contracts: ['team:contact@1']
   admits: false
 - id: name-is-compared-whole
-  entries: ['geonexus:contact']
-  contracts: ['geonexus:contact-list@1']
+  entries: ['lab:contact']
+  contracts: ['lab:contact-list@1']
   admits: false
 - id: implemented-contract
-  note: A root schema of the vault implementing the contract of the tool.
-  entries: ['ekthesis:audience']
-  contracts: ['geonexus:audience@1', 'ekthesis:audience@2']
+  note: A root schema of the repository implementing a contract of another namespace.
+  entries: ['team:audience']
+  contracts: ['lab:audience@1', 'team:audience@2']
   admits: true
 
 section:

@@ -55,18 +55,18 @@ sections:
 derivations:
 - id: https-remote-equal-to-the-folder
   note: The usual case, in which the remote and the folder name the same identifier.
-  remote: https://github.com/esther-poniatowski/geonexus.git
-  folder: geonexus
+  remote: https://github.com/lab/lab.git
+  folder: lab
   declared: null
-  identity: geonexus
+  identity: lab
   retired: []
   source: remote
   warnings: []
 - id: scp-like-remote
-  remote: git@github.com:esther-poniatowski/mixture-input-encoding.git
-  folder: mixture-input-encoding
+  remote: git@github.com:lab/other-lab.git
+  folder: other-lab
   declared: null
-  identity: mixture-input-encoding
+  identity: other-lab
   retired: []
   source: remote
   warnings: []
@@ -97,18 +97,18 @@ derivations:
   warnings: []
 - id: remote-name-outside-the-pattern
   note: A remote name that the pattern rejects falls back to the folder, without a warning.
-  remote: https://github.com/lab/Geonexus.git
-  folder: geonexus
+  remote: https://github.com/lab/Lab.git
+  folder: lab
   declared: null
-  identity: geonexus
+  identity: lab
   retired: []
   source: folder
   warnings: []
 - id: folder-without-remote
   remote: null
-  folder: mixture-input-encoding
+  folder: other-lab
   declared: null
-  identity: mixture-input-encoding
+  identity: other-lab
   retired: []
   source: folder
   warnings: []
@@ -149,10 +149,10 @@ derivations:
   warnings: [identity-disagreement]
 - id: override-of-a-fork
   note: A fork keeps the identifier of its origin through the override, without a warning.
-  remote: https://github.com/someone/geonexus-fork.git
-  folder: geonexus-fork
-  declared: {id: geonexus}
-  identity: geonexus
+  remote: https://github.com/someone/lab-fork.git
+  folder: lab-fork
+  declared: {id: lab}
+  identity: lab
   retired: []
   source: override
   warnings: []
