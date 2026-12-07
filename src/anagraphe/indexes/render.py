@@ -49,9 +49,9 @@ def render_entry(note: Note, index_dir: str, show: Sequence[str]) -> list[str]:
     Examples
     --------
     >>> note = Note("notes/lemma.md", status="wip", title="Lemma", purpose="derives the bound",
-    ...             contribution=("the gain decays",), blocked_by=("brief-draft",))
+    ...             contribution=("the gain decays",), blocked_by=("first-draft",))
     >>> render_entry(note, "notes", ("purpose", "status", "blocked_by", "contribution"))
-    ['- [Lemma](lemma.md): derives the bound (wip, blocked by brief-draft)', '  - the gain decays']
+    ['- [Lemma](lemma.md): derives the bound (wip, blocked by first-draft)', '  - the gain decays']
     >>> render_entry(Note("s.md", title="Panel", status="inbox",
     ...                   data={"presenter": ["Ann Lee", "Bo Wu"], "attended": False}),
     ...              "", ("presenter", "attended", "status"))

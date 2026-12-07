@@ -64,9 +64,9 @@ class FieldRules:
 
         Examples
         --------
-        >>> FieldRules.check_blocked_by(["brief-draft", "two words"])
+        >>> FieldRules.check_blocked_by(["first-draft", "two words"])
         ['not a task identifier: two words']
-        >>> FieldRules.check_blocked_by("brief-draft")
+        >>> FieldRules.check_blocked_by("first-draft")
         ['must be a list of task identifiers']
         """
         if not isinstance(value, list):
