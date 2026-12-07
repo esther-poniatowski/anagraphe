@@ -116,7 +116,7 @@ def test_the_former_format_names_each_move_of_the_vocabulary(tmp_path: Path) -> 
         "schema.generated_index_areas becomes indexes.generated_areas",
         "archived_statuses becomes indexes.archived_statuses",
         "listed: false under roles is listed under indexes.unlisted_roles",
-        "schema.frames is checked by Hermeneia",
+        "schema.frames and roles are no longer read",
     ):
         assert move in message
 

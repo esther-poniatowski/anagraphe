@@ -63,7 +63,7 @@ VOCABULARY_MOVES = (
     "schema.generated_index_areas becomes indexes.generated_areas",
     "archived_statuses becomes indexes.archived_statuses",
     "each role declaring listed: false under roles is listed under indexes.unlisted_roles",
-    "schema.frames is checked by Hermeneia, and roles is no longer read",
+    "schema.frames and roles are no longer read",
 )
 #: The key that named the version of the layout before ``_schema``, rejected with its replacement.
 RETIRED_FORMAT_KEY = "schema_version"

@@ -63,7 +63,7 @@ def _roles(value: Any, field_name: str) -> dict[str, RoleSpec]:
         item = f"{field_name}.{name}"
         if not isinstance(name, str) or not ROLE_PATTERN.fullmatch(name):
             raise ConfigurationError(
-                f"{item} must name a role as <tool>.<name>, such as onomasia.glossary"
+                f"{item} must name a role as <tool>.<name>, such as lab.glossary"
             )
         raw = mapping(entry, item)
         known_keys(raw, ROLE_KEYS, item)

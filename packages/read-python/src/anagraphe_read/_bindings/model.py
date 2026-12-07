@@ -32,12 +32,12 @@ class Role:
 
     Examples
     --------
-    >>> Role("onomasia.glossary").merge
+    >>> Role("lab.glossary").merge
     <Merge.OVERRIDE: 'override'>
     >>> Role("glossary")
     Traceback (most recent call last):
     ...
-    ValueError: a role is written <tool>.<name>, such as onomasia.glossary: glossary
+    ValueError: a role is written <tool>.<name>, such as lab.glossary: glossary
     """
 
     name: str
@@ -46,7 +46,7 @@ class Role:
     def __post_init__(self) -> None:
         if not ROLE_PATTERN.fullmatch(self.name):
             raise ValueError(
-                f"a role is written <tool>.<name>, such as onomasia.glossary: {self.name}"
+                f"a role is written <tool>.<name>, such as lab.glossary: {self.name}"
             )
 
 
