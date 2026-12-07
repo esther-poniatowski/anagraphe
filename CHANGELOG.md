@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-07
+
 ### Added
 
 - The kind `raw-anchor` of the section `references`: `anagraphe refs check` reports a block anchor
