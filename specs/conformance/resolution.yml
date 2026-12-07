@@ -29,7 +29,7 @@ consumer:
       schemas:
         test:person@1: schemas/person.schema.yml
         test:member@1: schemas/member.schema.yml
-        test:argument@1: schemas/argument.schema.yml
+        test:course@1: schemas/course.schema.yml
       exports: []
     schemas/person.schema.yml: |
       x-identifier: identity.id
@@ -46,14 +46,14 @@ consumer:
         identity:
           properties:
             id: {type: string}
-    schemas/argument.schema.yml: |
+    schemas/course.schema.yml: |
       properties:
-        _schema: {const: test:argument@1}
-        ideas:
+        _schema: {const: test:course@1}
+        lessons:
           type: array
-          items: {$ref: '#/$defs/idea'}
+          items: {$ref: '#/$defs/lesson'}
       $defs:
-        idea:
+        lesson:
           x-identifier: id
           properties:
             id: {type: string}
@@ -72,7 +72,7 @@ states:
       repository: other-lab
       records:
         ada: {path: people/ada.yml, format: yaml}
-        arg.one: {path: args/one.yml, format: yaml}
+        course.one: {path: courses/one.yml, format: yaml}
         bo: {path: people/bo.yml, format: yaml}
         eve: {path: people/eve.yml, format: yaml}
         note-n: {path: notes/n.md, format: markdown}
@@ -88,10 +88,10 @@ states:
     people/eve.yml: |
       _schema: test:alien@1
       metadata: {id: eve}
-    args/one.yml: |
-      _schema: test:argument@1
-      metadata: {id: arg.one}
-      ideas:
+    courses/one.yml: |
+      _schema: test:course@1
+      metadata: {id: course.one}
+      lessons:
         - {id: claim}
         - {id: premise}
     notes/n.md: |
@@ -132,9 +132,9 @@ cases:
 - id: unit-declared-by-the-contract
   context: {repository: lab, commits: {other-lab: c1}}
   states: {c1: {from: other-lab}}
-  target: {repository: other-lab, id: arg.one, unit: claim}
+  target: {repository: other-lab, id: course.one, unit: claim}
   outcome: record
-  provenance: {repository: other-lab, commit: c1, path: args/one.yml}
+  provenance: {repository: other-lab, commit: c1, path: courses/one.yml}
   findings: []
 - id: unit-anchored-in-a-note
   context: {repository: lab, commits: {other-lab: c1}}
@@ -620,9 +620,9 @@ cases:
 - id: unknown-unit
   context: {repository: lab, commits: {other-lab: c1}}
   states: {c1: {from: other-lab}}
-  target: {repository: other-lab, id: arg.one, unit: conclusion}
+  target: {repository: other-lab, id: course.one, unit: conclusion}
   outcome: record
-  provenance: {repository: other-lab, commit: c1, path: args/one.yml}
+  provenance: {repository: other-lab, commit: c1, path: courses/one.yml}
   findings: [unknown-unit]
 - id: ambiguous-unit
   context: {repository: lab, commits: {other-lab: c1}}
@@ -639,7 +639,7 @@ cases:
   context: {repository: lab, commits: {other-lab: c1}}
   states: {c1: {from: other-lab}}
   target: {repository: other-lab, id: ada}
-  contracts: [[test:argument]]
+  contracts: [[test:course]]
   outcome: record
   provenance: {repository: other-lab, commit: c1, path: people/ada.yml}
   findings: [target-contract-mismatch]

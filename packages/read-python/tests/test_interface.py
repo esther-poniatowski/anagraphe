@@ -226,9 +226,9 @@ def test_a_target_into_another_repository_resolves_and_reads(tmp_path: Path) -> 
 
 
 def test_the_findings_of_a_resolution_carry_the_exported_kinds(tmp_path: Path) -> None:
-    consumer_repository(tmp_path, "{repository: old-lab, id: arg.one}")
+    consumer_repository(tmp_path, "{repository: old-lab, id: course.one}")
     repository = open_repository(tmp_path, provider=other_lab_state())
-    resolution = repository.resolve(Target.parse({"repository": "old-lab", "id": "arg.one"}))
+    resolution = repository.resolve(Target.parse({"repository": "old-lab", "id": "course.one"}))
     read = repository.read(resolution, (("test:person",),))
     kinds = [finding.kind for finding in (*resolution.findings, *read.findings)]
     assert kinds == [RENAMED_REPOSITORY, TARGET_CONTRACT_MISMATCH]

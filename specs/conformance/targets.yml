@@ -170,9 +170,9 @@ files:
     schemas:
       test:person@1: schemas/person.schema.yml
       test:member@1: schemas/member.schema.yml
-      test:argument@1: schemas/argument.schema.yml
+      test:course@1: schemas/course.schema.yml
       test:citing@1: schemas/citing.schema.yml
-      test:derivation@1: schemas/derivation.schema.yml
+      test:recipe@1: schemas/recipe.schema.yml
     exports: []
     resources:
       https://example.org/person.base.schema.yml: schemas/person.base.schema.yml
@@ -195,14 +195,14 @@ files:
     x-implements: test:person@1
     properties:
       _schema: {const: test:member@1}
-  schemas/argument.schema.yml: |
+  schemas/course.schema.yml: |
     properties:
-      _schema: {const: test:argument@1}
-      ideas:
+      _schema: {const: test:course@1}
+      lessons:
         type: array
-        items: {$ref: '#/$defs/idea'}
+        items: {$ref: '#/$defs/lesson'}
     $defs:
-      idea:
+      lesson:
         x-identifier: id
         properties:
           id: {type: string}
@@ -229,18 +229,18 @@ files:
         oneOf:
           - type: string
           - $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
-  schemas/derivation.schema.yml: |
+  schemas/recipe.schema.yml: |
     properties:
-      _schema: {const: test:derivation@1}
-      posits:
+      _schema: {const: test:recipe@1}
+      ingredients:
         type: array
         items:
           x-identifier: name
           properties:
             name: {type: string}
-      moves:
+      actions:
         type: array
-        items: {$ref: '#/$defs/move'}
+        items: {$ref: '#/$defs/action'}
       stages:
         type: array
         items:
@@ -252,29 +252,29 @@ files:
                 properties:
                   id: {type: string}
       root:
-        x-units: [posits]
+        x-units: [ingredients]
       first:
         x-units: ['stages[0].steps']
       last:
         allOf:
-          - x-units: [moves]
-          - x-units: [moves, posits]
-      sought:
+          - x-units: [actions]
+          - x-units: [actions, ingredients]
+      dish:
         x-identifier: id
         type: [object, 'null']
         properties:
           id: {type: [string, 'null']}
-      determines:
-        x-units: [sought]
-      answers:
-        x-units: [sought, posits]
+      prepares:
+        x-units: [dish]
+      plates:
+        x-units: [dish, ingredients]
     $defs:
-      move:
+      action:
         x-identifier: id
         properties:
           id: {type: string}
-          inputs:
-            x-units: [moves, posits]
+          uses:
+            x-units: [actions, ingredients]
             type: array
             items: {type: string}
   people/ada.yml: |
@@ -283,10 +283,10 @@ files:
   people/bo.yml: |
     _schema: test:member@1
     identity: {id: bo}
-  args/one.yml: |
-    _schema: test:argument@1
-    metadata: {id: arg.one}
-    ideas:
+  courses/one.yml: |
+    _schema: test:course@1
+    metadata: {id: course.one}
+    lessons:
       - {id: claim}
       - {id: premise}
   notes/n.md: |
@@ -312,11 +312,11 @@ cases:
       profile: {id: ada}
       source: {id: note-n, unit: definition}
       cites:
-        - {id: arg.one, unit: claim}
+        - {id: course.one, unit: claim}
         - {repository: lab, id: bo}
         - {repository: lab}
       by_role:
-        lead: {id: arg.one}
+        lead: {id: course.one}
       maybe: free text
     member-cite.yml: |
       _schema: test:citing@1
@@ -358,19 +358,19 @@ cases:
         identity:
           properties:
             id: {type: string}
-    schemas/argument.schema.yml: |
+    schemas/course.schema.yml: |
       properties:
-        _schema: {const: test:argument@1}
-        ideas:
+        _schema: {const: test:course@1}
+        lessons:
           type: array
-          items: {$ref: '#/$defs/idea'}
+          items: {$ref: '#/$defs/lesson'}
       $defs:
-        idea:
+        lesson:
           x-identifier: label
           properties:
             id: {type: string}
   issues:
-  - [schemas/argument.schema.yml, invalid-identifier-declaration, /$defs/idea/x-identifier]
+  - [schemas/course.schema.yml, invalid-identifier-declaration, /$defs/lesson/x-identifier]
   - [schemas/person.base.schema.yml, invalid-identifier-declaration, /x-identifier]
 - id: invalid-target-contract
   files:
@@ -399,9 +399,9 @@ cases:
     people/dee.yml: |
       _schema: test:person@1
       identity: {id: null}
-    args/two.yml: |
-      _schema: test:argument@1
-      ideas: []
+    courses/two.yml: |
+      _schema: test:course@1
+      lessons: []
   issues:
   - [people/cy.yml, missing-identifier, /identity/id]
   - [people/dee.yml, missing-identifier, /identity/id]
@@ -421,20 +421,20 @@ cases:
     A declared item identifier outside the pattern unit-id is reported at the item, as a record
     identifier is, and is no unit; an item without identifier is no unit and no finding.
   files:
-    args/bad.yml: |
-      _schema: test:argument@1
-      metadata: {id: arg.bad}
-      ideas:
+    courses/bad.yml: |
+      _schema: test:course@1
+      metadata: {id: course.bad}
+      lessons:
         - {id: claim}
         - {id: rate.max}
         - {id: 3}
         - {label: unnamed}
     cite.yml: |
       _schema: test:citing@1
-      source: {id: arg.bad, unit: claim}
+      source: {id: course.bad, unit: claim}
   issues:
-  - [args/bad.yml, invalid-identifier, /ideas/1/id]
-  - [args/bad.yml, invalid-identifier, /ideas/2/id]
+  - [courses/bad.yml, invalid-identifier, /lessons/1/id]
+  - [courses/bad.yml, invalid-identifier, /lessons/2/id]
 - id: default-identifier-in-frontmatter
   note: >-
     The default identifier of a note is the key id of its frontmatter; a block metadata inside the
@@ -609,7 +609,7 @@ cases:
       _schema: test:citing@1
       source: {id: note-n, unit: heading}
       cites:
-        - {id: arg.one, unit: conclusion}
+        - {id: course.one, unit: conclusion}
         - {id: ada, unit: identity}
   issues:
   - [cite.yml, unknown-unit, /cites/0]
@@ -619,10 +619,10 @@ cases:
   note: The units of a record share one namespace, which a block anchor and an item may both enter.
   files:
     notes/twice.md: "---\nid: twice\n---\nOne. ^claim\n\nTwo. ^claim\n"
-    args/one.yml: |
-      _schema: test:argument@1
-      metadata: {id: arg.one}
-      ideas:
+    courses/one.yml: |
+      _schema: test:course@1
+      metadata: {id: course.one}
+      lessons:
         - {id: claim}
         - {id: claim}
         - {id: premise}
@@ -630,8 +630,8 @@ cases:
       _schema: test:citing@1
       source: {id: twice, unit: claim}
       cites:
-        - {id: arg.one, unit: claim}
-        - {id: arg.one, unit: premise}
+        - {id: course.one, unit: claim}
+        - {id: course.one, unit: premise}
   issues:
   - [cite.yml, ambiguous-unit, /cites/0]
   - [cite.yml, ambiguous-unit, /source]
@@ -640,13 +640,13 @@ cases:
     A string and each string of an array name a unit of an admitted array, and a position of a
     field path names one item of an array.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      moves:
-        - {id: a, inputs: [p]}
-        - {id: b, inputs: [a, p]}
+      ingredients: [{name: p}]
+      actions:
+        - {id: a, uses: [p]}
+        - {id: b, uses: [a, p]}
       stages:
         - steps: [{id: s1}]
       root: p
@@ -658,54 +658,54 @@ cases:
     A unit of an array that the field does not admit names no admitted unit, and so does a unit of
     another item of an array named by a position.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      moves: [{id: a}]
+      ingredients: [{name: p}]
+      actions: [{id: a}]
       stages:
         - steps: [{id: s1}]
         - steps: [{id: s2}]
       root: a
       first: s2
   issues:
-  - [derivations/d.yml, unknown-unit-reference, /first]
-  - [derivations/d.yml, unknown-unit-reference, /root]
+  - [recipes/d.yml, unknown-unit-reference, /first]
+  - [recipes/d.yml, unknown-unit-reference, /root]
 - id: unknown-unit-reference-in-an-array
   note: Each string of an array is a reference, located at its position.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      moves:
-        - {id: a, inputs: [p, ghost, a]}
+      ingredients: [{name: p}]
+      actions:
+        - {id: a, uses: [p, ghost, a]}
   issues:
-  - [derivations/d.yml, unknown-unit-reference, /moves/0/inputs/1]
+  - [recipes/d.yml, unknown-unit-reference, /actions/0/uses/1]
 - id: unit-reference-to-an-invalid-identifier
   note: >-
     A declared item identifier outside the pattern unit-id is no unit, so a string naming it names
     no unit of the admitted arrays.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: rate.max}]
+      ingredients: [{name: rate.max}]
       root: rate.max
   issues:
-  - [derivations/d.yml, invalid-identifier, /posits/0/name]
-  - [derivations/d.yml, unknown-unit-reference, /root]
+  - [recipes/d.yml, invalid-identifier, /ingredients/0/name]
+  - [recipes/d.yml, unknown-unit-reference, /root]
 - id: unit-reference-of-another-type
   note: >-
     A value other than a string, and an item other than a string of an array, name no unit, and
     the validation of the record against its schema judges them.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      moves:
-        - {id: a, inputs: [3, null, {name: ghost}, [ghost]]}
+      ingredients: [{name: p}]
+      actions:
+        - {id: a, uses: [3, null, {name: ghost}, [ghost]]}
       root: {name: ghost}
       first: 3
   issues: []
@@ -714,36 +714,36 @@ cases:
     Each string names a unit of the arrays of each declaration of its field, so a posit satisfies
     one declaration of last and not the other; a string satisfying no declaration is one finding.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      moves: [{id: a}]
+      ingredients: [{name: p}]
+      actions: [{id: a}]
       last: p
-    derivations/e.yml: |
-      _schema: test:derivation@1
+    recipes/e.yml: |
+      _schema: test:recipe@1
       id: e
-      posits: [{name: p}]
-      moves: [{id: a}]
+      ingredients: [{name: p}]
+      actions: [{id: a}]
       last: a
-    derivations/f.yml: |
-      _schema: test:derivation@1
+    recipes/f.yml: |
+      _schema: test:recipe@1
       id: f
-      moves: [{id: a}]
+      actions: [{id: a}]
       last: ghost
   issues:
-  - [derivations/d.yml, unknown-unit-reference, /last]
-  - [derivations/f.yml, unknown-unit-reference, /last]
+  - [recipes/d.yml, unknown-unit-reference, /last]
+  - [recipes/f.yml, unknown-unit-reference, /last]
 - id: invalid-units-declaration
   note: >-
     A list that is empty, a value that is no list, an entry that is no field path, an entry naming
     an array whose items declare no x-identifier, and an entry naming no array; each field is then
     not checked.
   files:
-    schemas/derivation.schema.yml: |
+    schemas/recipe.schema.yml: |
       properties:
-        _schema: {const: test:derivation@1}
-        posits:
+        _schema: {const: test:recipe@1}
+        ingredients:
           type: array
           items:
             x-identifier: name
@@ -755,15 +755,15 @@ cases:
             properties:
               id: {type: string}
         empty: {x-units: []}
-        scalar: {x-units: posits}
-        unparsed: {x-units: ['posits[']}
+        scalar: {x-units: ingredients}
+        unparsed: {x-units: ['ingredients[']}
         number: {x-units: [3]}
         anonymous: {x-units: [remarks]}
-        absent: {x-units: [posits, missing]}
-    derivations/d.yml: |
-      _schema: test:derivation@1
+        absent: {x-units: [ingredients, missing]}
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
+      ingredients: [{name: p}]
       remarks: [{id: r}]
       empty: ghost
       scalar: ghost
@@ -772,23 +772,23 @@ cases:
       anonymous: r
       absent: ghost
   issues:
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/absent/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/anonymous/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/empty/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/number/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/scalar/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/unparsed/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/absent/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/anonymous/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/empty/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/number/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/scalar/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/unparsed/x-units]
 - id: single-unit-reference
   note: >-
     A field path whose last segment is a key names an object whose definition declares
     x-identifier, which makes the object a single unit of the record; a target from another record
     names that unit too.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      sought: {id: delay}
-      determines: delay
+      dish: {id: delay}
+      prepares: delay
     cite.yml: |
       _schema: test:citing@1
       source: {id: d, unit: delay}
@@ -798,63 +798,63 @@ cases:
     A string other than the identifier of the single object names no admitted unit, and so does
     every string when the record holds no object there.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      sought: {id: delay}
-      determines: scale
-    derivations/e.yml: |
-      _schema: test:derivation@1
+      dish: {id: delay}
+      prepares: scale
+    recipes/e.yml: |
+      _schema: test:recipe@1
       id: e
-      sought: null
-      determines: delay
+      dish: null
+      prepares: delay
   issues:
-  - [derivations/d.yml, unknown-unit-reference, /determines]
-  - [derivations/e.yml, unknown-unit-reference, /determines]
+  - [recipes/d.yml, unknown-unit-reference, /prepares]
+  - [recipes/e.yml, unknown-unit-reference, /prepares]
 - id: single-unit-with-an-invalid-identifier
   note: >-
     The identifier of a single object outside the pattern unit-id is no unit, as for an item, so a
     string naming it names no admitted unit.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      sought: {id: rate.max}
-      determines: rate.max
+      dish: {id: rate.max}
+      prepares: rate.max
   issues:
-  - [derivations/d.yml, invalid-identifier, /sought/id]
-  - [derivations/d.yml, unknown-unit-reference, /determines]
+  - [recipes/d.yml, invalid-identifier, /dish/id]
+  - [recipes/d.yml, unknown-unit-reference, /prepares]
 - id: units-declaration-mixing-an-array-and-an-object
   note: >-
     One declaration admits the items of an array and a single object; a field admitting the object
     alone admits no item of the array.
   files:
-    derivations/d.yml: |
-      _schema: test:derivation@1
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      sought: {id: delay}
-      answers: [delay, p, ghost]
-      determines: p
+      ingredients: [{name: p}]
+      dish: {id: delay}
+      plates: [delay, p, ghost]
+      prepares: p
   issues:
-  - [derivations/d.yml, unknown-unit-reference, /answers/2]
-  - [derivations/d.yml, unknown-unit-reference, /determines]
+  - [recipes/d.yml, unknown-unit-reference, /plates/2]
+  - [recipes/d.yml, unknown-unit-reference, /prepares]
 - id: units-declaration-naming-an-object-without-identifier
   note: >-
     An entry naming an object whose definition declares no x-identifier, an object declaring it
     only inside a branch of oneOf, and an entry closing on a position, which names an item and not
     a single object, make the declaration invalid; each field is then not checked.
   files:
-    schemas/derivation.schema.yml: |
+    schemas/recipe.schema.yml: |
       properties:
-        _schema: {const: test:derivation@1}
-        posits:
+        _schema: {const: test:recipe@1}
+        ingredients:
           type: array
           items:
             x-identifier: name
             properties:
               name: {type: string}
-        sought:
+        dish:
           type: object
           properties:
             id: {type: string}
@@ -864,28 +864,28 @@ cases:
             - x-identifier: id
               properties:
                 id: {type: string}
-        bare: {x-units: [sought]}
+        bare: {x-units: [dish]}
         branch: {x-units: [branched]}
-        item: {x-units: ['posits[0]']}
-    derivations/d.yml: |
-      _schema: test:derivation@1
+        item: {x-units: ['ingredients[0]']}
+    recipes/d.yml: |
+      _schema: test:recipe@1
       id: d
-      posits: [{name: p}]
-      sought: {id: s}
+      ingredients: [{name: p}]
+      dish: {id: s}
       branched: {id: b}
       bare: ghost
       branch: ghost
       item: ghost
   issues:
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/bare/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/branch/x-units]
-  - [schemas/derivation.schema.yml, invalid-units-declaration, /properties/item/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/bare/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/branch/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/item/x-units]
 - id: target-contract-mismatch
   note: Another contract, and another version than a pinned entry admits.
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: {id: arg.one}
+      profile: {id: course.one}
       pinned: {id: ada}
   issues:
   - [cite.yml, target-contract-mismatch, /pinned]

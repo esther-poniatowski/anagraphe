@@ -353,13 +353,13 @@ describe("the races between indexings", () => {
 
 describe("the resolution of targets", () => {
   const vault = (): Record<string, string> => ({
-    [REGISTRY]: registry({ "t:argument@1": "argument.yml" }),
-    "argument.yml": [
+    [REGISTRY]: registry({ "t:course@1": "course.yml" }),
+    "course.yml": [
       "properties:",
-      "  ideas:",
-      "    items: {$ref: '#/$defs/idea'}",
+      "  lessons:",
+      "    items: {$ref: '#/$defs/lesson'}",
       "$defs:",
-      "  idea:",
+      "  lesson:",
       "    x-identifier: id",
       "    properties:",
       "      id: {type: string}",
@@ -375,7 +375,8 @@ describe("the resolution of targets", () => {
       "",
     ].join("\n"),
     "notes/n.md": "---\nid: note-n\n---\nOne. ^claim\n\nTwo. ^claim\nThree. ^single\n",
-    "args/one.yml": "_schema: t:argument@1\nmetadata: {id: arg.one}\nideas: [{id: premise}]\n",
+    "courses/one.yml":
+      "_schema: t:course@1\nmetadata: {id: course.one}\nlessons: [{id: premise}]\n",
   });
 
   async function indexed(files: Record<string, string>): Promise<RepositoryIndex> {
@@ -387,7 +388,7 @@ describe("the resolution of targets", () => {
   it("reads the units of a note and of a document, and resolves a unit against them", async () => {
     const index = await indexed(vault());
     expect(index.record("notes/n.md")?.units).toEqual(["claim", "claim", "single"]);
-    expect(index.record("args/one.yml")?.units).toEqual(["premise"]);
+    expect(index.record("courses/one.yml")?.units).toEqual(["premise"]);
     const unit = (id: string, name?: string): unknown => {
       const resolution = index.resolve(name === undefined ? { id } : { id, unit: name });
       return resolution.status === "resolved" ? resolution.unit : resolution.status;
@@ -397,7 +398,7 @@ describe("the resolution of targets", () => {
       "present",
       "ambiguous-unit",
     ]);
-    expect([unit("arg.one", "premise"), unit("arg.one", "claim")]).toEqual([
+    expect([unit("course.one", "premise"), unit("course.one", "claim")]).toEqual([
       "present",
       "unknown-unit",
     ]);
@@ -420,13 +421,13 @@ describe("the resolution of targets", () => {
     const files = vault();
     const index = await indexed(files);
     expect(index.resolve({ repository: "lab" })).toEqual({ status: "repository" });
-    expect(index.resolve({ repository: "lab", id: "arg.one" }).status).toBe("resolved");
-    expect(index.resolve({ repository: "other", id: "arg.one" })).toEqual({
+    expect(index.resolve({ repository: "lab", id: "course.one" }).status).toBe("resolved");
+    expect(index.resolve({ repository: "other", id: "course.one" })).toEqual({
       status: "unverified",
       repository: "other",
     });
     index.setRepository(null);
-    expect(index.resolve({ repository: "lab", id: "arg.one" }).status).toBe("unverified");
+    expect(index.resolve({ repository: "lab", id: "course.one" }).status).toBe("unverified");
   });
 
   it("keeps a retired manifest out of the records", async () => {
@@ -442,8 +443,8 @@ describe("the resolution of targets", () => {
     const index = await indexed(files);
     index.setRepository("lab-two");
     expect(index.repository).toBe("lab-two");
-    expect(index.resolve({ repository: "lab-two", id: "arg.one" }).status).toBe("resolved");
-    expect(index.resolve({ repository: "lab", id: "arg.one" }).status).toBe("unverified");
+    expect(index.resolve({ repository: "lab-two", id: "course.one" }).status).toBe("resolved");
+    expect(index.resolve({ repository: "lab", id: "course.one" }).status).toBe("unverified");
     files["record-registry.yml"] = "records: {\n";
     await index.indexFile("record-registry.yml");
     expect(index.registry.problems.map((problem) => problem.pointer)).toEqual([""]);

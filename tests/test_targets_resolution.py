@@ -30,7 +30,7 @@ def test_the_check_reads_a_target_into_another_repository(tmp_path: Path) -> Non
 
 
 def test_the_check_reports_each_finding_of_the_resolver(tmp_path: Path) -> None:
-    consumer_repository(tmp_path, "{repository: old-lab, id: arg.one}")
+    consumer_repository(tmp_path, "{repository: old-lab, id: course.one}")
     assert _issues(tmp_path, other_lab_state()) == [
         ("renamed-repository", "warning", "/profile"),
         ("target-contract-mismatch", "error", "/profile"),

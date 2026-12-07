@@ -30,9 +30,9 @@ paths:
   segments: [statement]
   printed: statement
 - id: keys-and-a-position
-  text: subject.foils[1].symbol
-  segments: [subject, foils, 1, symbol]
-  printed: subject.foils[1].symbol
+  text: subject.parts[1].symbol
+  segments: [subject, parts, 1, symbol]
+  printed: subject.parts[1].symbol
 - id: profile-example
   text: relations[2].target
   segments: [relations, 2, target]
@@ -46,9 +46,9 @@ paths:
   segments: [a b, c]
   printed: '["a b"].c'
 - id: key-holding-a-dot
-  text: maturity["task.epistemic_aim"]
-  segments: [maturity, task.epistemic_aim]
-  printed: maturity["task.epistemic_aim"]
+  text: progress["task.main_goal"]
+  segments: [progress, task.main_goal]
+  printed: progress["task.main_goal"]
 - id: empty-key
   text: '[""]'
   segments: ['']
@@ -287,9 +287,9 @@ patterns:
   segments: []
   printed: ''
 - id: every-item
-  text: subject.foils[*].symbol
-  segments: [subject, foils, {any: item}, symbol]
-  printed: subject.foils[*].symbol
+  text: subject.parts[*].symbol
+  segments: [subject, parts, {any: item}, symbol]
+  printed: subject.parts[*].symbol
 - id: every-key
   text: terms.*.label
   segments: [terms, {any: key}, label]
@@ -469,13 +469,13 @@ property-paths:
 
 expansions:
 - id: every-item
-  pattern: subject.foils[*].symbol
+  pattern: subject.parts[*].symbol
   document:
     subject:
-      foils:
+      parts:
         - {name: laminar flow, symbol: L}
         - {name: Gaussian statistics, symbol: G}
-  paths: ['subject.foils[0].symbol', 'subject.foils[1].symbol']
+  paths: ['subject.parts[0].symbol', 'subject.parts[1].symbol']
 - id: every-key-in-document-order
   pattern: terms.*.label
   document: {terms: {b: {label: x}, a: {label: y}, c: {other: z}}}
