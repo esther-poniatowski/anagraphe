@@ -28,9 +28,9 @@ Examples
 ...                              "x-default-mode": "sequence",
 ...                              "x-location": "artifacts/*/_index.md"},
 ... })
->>> types.resolve("conferences/2026-08-ccn/_index.md", None)[0].name
+>>> types.resolve("conferences/2026-08-meeting/_index.md", None)[0].name
 'event'
->>> types.resolve("foundations/kernels/_index.md", "event")[1]
+>>> types.resolve("topics/basics/_index.md", "event")[1]
 []
 >>> types.resolve("artifacts/poster/_index.md", "module")[1]
 ['the location artifacts/*/_index.md fixes the type artifact']

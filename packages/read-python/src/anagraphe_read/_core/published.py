@@ -57,7 +57,7 @@ def pattern(definition: str) -> re.Pattern[str]:
 
     Examples
     --------
-    >>> bool(pattern("record-id").fullmatch("quest.grokking.explain-delay"))
+    >>> bool(pattern("record-id").fullmatch("study.topic.explain-delay"))
     True
     >>> bool(pattern("unit-id").fullmatch("eta.rep"))
     False

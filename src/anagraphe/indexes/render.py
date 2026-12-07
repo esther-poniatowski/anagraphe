@@ -37,8 +37,8 @@ def link_to(note: Note, index_dir: str) -> str:
 
     Examples
     --------
-    >>> link_to(Note("contacts/Erin Grant.md"), "contacts")
-    'Erin%20Grant.md'
+    >>> link_to(Note("contacts/Jane Doe.md"), "contacts")
+    'Jane%20Doe.md'
     """
     return urllib.parse.quote(posixpath.relpath(note.rel, index_dir or "."), safe="/#^")
 

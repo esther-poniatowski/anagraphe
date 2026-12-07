@@ -133,8 +133,8 @@ def parse_field_path(text: str) -> FieldPath:
 
     Examples
     --------
-    >>> parse_field_path('subject.foils[1].symbol')
-    ('subject', 'foils', 1, 'symbol')
+    >>> parse_field_path('subject.parts[1].symbol')
+    ('subject', 'parts', 1, 'symbol')
     >>> try:
     ...     parse_field_path('a[01]')
     ... except FieldPathError as error:
@@ -244,8 +244,8 @@ def print_field_path(segments: Iterable[PatternSegment]) -> str:
 
     Examples
     --------
-    >>> print_field_path(('maturity', 'task.aim', 0, ''))
-    'maturity["task.aim"][0][""]'
+    >>> print_field_path(('progress', 'task.goal', 0, ''))
+    'progress["task.goal"][0][""]'
     >>> print_field_path(parse_field_path('["abc"].d'))
     'abc.d'
     """
@@ -402,9 +402,9 @@ def expand(pattern: Sequence[PatternSegment], document: Any) -> list[FieldPath]:
 
     Examples
     --------
-    >>> document = {'subject': {'foils': [{'symbol': 'L'}, {'symbol': 'G'}]}}
+    >>> document = {'subject': {'parts': [{'symbol': 'L'}, {'symbol': 'G'}]}}
     >>> [print_field_path(path) for path in expand(
-    ...     parse_field_path_pattern('subject.foils[*].symbol'), document)]
-    ['subject.foils[0].symbol', 'subject.foils[1].symbol']
+    ...     parse_field_path_pattern('subject.parts[*].symbol'), document)]
+    ['subject.parts[0].symbol', 'subject.parts[1].symbol']
     """
     return [path for path, _ in match_nodes(pattern, document)]

@@ -57,9 +57,9 @@ class Exemptions:
 
     Examples
     --------
-    >>> exemptions = Exemptions(("vendor/", "/build/", "utils/macros/*", "!utils/macros/_index.md"))
+    >>> exemptions = Exemptions(("vendor/", "/build/", "lib/snippets/*", "!lib/snippets/_index.md"))
     >>> [exemptions.contains(PurePosixPath(path)) for path in ("a/vendor/x.md", "build/x.md",
-    ...  "a/build/x.md", "utils/macros/x.md", "utils/macros/_index.md", ".venv/x.md", "a.md")]
+    ...  "a/build/x.md", "lib/snippets/x.md", "lib/snippets/_index.md", ".venv/x.md", "a.md")]
     [True, True, False, True, False, True, False]
     >>> ignored = Exemptions(ignored=frozenset({"notes/draft.md", "scratch/"}))
     >>> [ignored.contains(PurePosixPath(path)) for path in ("notes/draft.md", "scratch/a/b.md",

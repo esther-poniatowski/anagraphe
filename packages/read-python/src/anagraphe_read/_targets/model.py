@@ -43,13 +43,13 @@ class Target:
 
     Examples
     --------
-    >>> target = Target.parse({"id": "kriegeskorte_nikolaus"})
+    >>> target = Target.parse({"id": "doe_jane"})
     >>> target.normalized("lab").as_mapping()
-    {'repository': 'lab', 'id': 'kriegeskorte_nikolaus'}
+    {'repository': 'lab', 'id': 'doe_jane'}
     >>> target.normalized("lab") == Target.parse(
-    ...     {"repository": "lab", "id": "kriegeskorte_nikolaus"})
+    ...     {"repository": "lab", "id": "doe_jane"})
     True
-    >>> Target.parse({"unit": "eta_rep"})
+    >>> Target.parse({"unit": "rate_max"})
     Traceback (most recent call last):
     ...
     anagraphe_read._targets.model.InvalidTarget: a target names a record under id, or a repository under repository

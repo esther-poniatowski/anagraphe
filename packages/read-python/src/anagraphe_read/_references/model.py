@@ -41,8 +41,8 @@ class Style:
 
     Examples
     --------
-    >>> str(Style(StyleKind.RELATIVE)), str(Style(StyleKind.BASE, "projects/mixture"))
-    ('relative', 'base projects/mixture')
+    >>> str(Style(StyleKind.RELATIVE)), str(Style(StyleKind.BASE, "projects/sample"))
+    ('relative', 'base projects/sample')
     """
 
     kind: StyleKind

@@ -32,7 +32,7 @@ def render(registry: RecordRegistry) -> str:
     >>> from anagraphe_read._targets.registry.contract import Entry, Format, Retirement
     >>> registry = RecordRegistry(
     ...     "lab",
-    ...     {"mixture-input": Entry("notes/mixture-input.md", Format.MARKDOWN)},
+    ...     {"sample-note": Entry("notes/sample-note.md", Format.MARKDOWN)},
     ...     {"removed-id": Retirement("2026-11-21")},
     ... )
     >>> print(render(registry), end="")
@@ -40,7 +40,7 @@ def render(registry: RecordRegistry) -> str:
     _schema: anagraphe:record-registry@1
     repository: lab
     records:
-      mixture-input: {path: notes/mixture-input.md, format: markdown}
+      sample-note: {path: notes/sample-note.md, format: markdown}
     retired:
       removed-id: {date: 2026-11-21}
     """

@@ -18,12 +18,12 @@ Examples
 --------
 >>> rules = parse_conventions([
 ...     {"format": "markdown"},
-...     {"when": {"paths": ["projects/mixture/"]}, "path": {"base": "projects/mixture"}},
+...     {"when": {"paths": ["projects/sample/"]}, "path": {"base": "projects/sample"}},
 ...     {"when": {"types": ["yml"]}, "format": ["markdown", "wikilink"]},
 ... ], "conventions", ("markdown", "wikilink", "code"))
 >>> conventions = Conventions(rules)
->>> [str(style) for style in conventions.of("projects/mixture/a.md", Region.CONTENT).styles]
-['base projects/mixture']
+>>> [str(style) for style in conventions.of("projects/sample/a.md", Region.CONTENT).styles]
+['base projects/sample']
 >>> conventions.of("notes/a.md", Region.CONTENT).formats
 ('markdown',)
 >>> [str(style) for style in conventions.of("notes/a.md", Region.METADATA).styles]

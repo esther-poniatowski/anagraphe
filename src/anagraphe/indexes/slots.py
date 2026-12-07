@@ -299,9 +299,9 @@ def parse_external(value: Any) -> tuple[tuple[ExternalSpec, ...], list[str]]:
 
     Examples
     --------
-    >>> parse_external([{"target": "[Kernels](foundations/kernels.md)", "for": "the kernel"},
-    ...                 {"target": "foundations/x.md"}])
-    ((ExternalSpec(target='foundations/kernels.md', use='the kernel'),), ['external 2: keys must be target and for', 'external 2: target is not a link [Title](path.md): foundations/x.md'])
+    >>> parse_external([{"target": "[Basics](topics/basics.md)", "for": "the basics"},
+    ...                 {"target": "topics/x.md"}])
+    ((ExternalSpec(target='topics/basics.md', use='the basics'),), ['external 2: keys must be target and for', 'external 2: target is not a link [Title](path.md): topics/x.md'])
     >>> parse_external([{"target": "[Rule](https://example.org/r.md)", "for": "the rule"}])[0]
     (ExternalSpec(target='https://example.org/r.md', use='the rule'),)
     """
