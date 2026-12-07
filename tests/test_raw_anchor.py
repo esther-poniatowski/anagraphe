@@ -37,7 +37,7 @@ CASES: dict[str, tuple[str, list[str]]] = {
     "token-glued-to-the-closing-word": ("A claim.^claim-one\n", []),
     "token-followed-by-text": ("A claim. ^claim-one stays here.\n", ["^claim-one"]),
     "token-glued-to-a-link": (
-        "Defined as: ^def-unit-[intertwiner](map.md)\n",
+        "Defined as: ^def-unit-[mapping](map.md)\n",
         ["^def-unit-"],
     ),
     # A token inside a link, code or mathematics lies outside the prose.

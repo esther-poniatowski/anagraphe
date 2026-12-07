@@ -46,12 +46,12 @@ describe("the indexing of identifiers", () => {
       [REGISTRY]: registry({ "t:quest@1": "s/record.yml", "t:project@1": "s/project.yml" }),
       "s/record.yml": RECORD_SCHEMA,
       "s/project.yml": NESTED_SCHEMA,
-      "q/a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "q/a.yml": "_schema: t:quest@1\ncode: study.a\n",
       "p/b.yml": "_schema: t:project@1\nidentity:\n  id: project-b\n",
     };
     const index = service(vault);
     await index.rebuild(["q/a.yml", "p/b.yml"]);
-    expect(index.pathsOf("quest.a")).toEqual(["q/a.yml"]);
+    expect(index.pathsOf("study.a")).toEqual(["q/a.yml"]);
     expect(index.pathsOf("project-b")).toEqual(["p/b.yml"]);
   });
 
@@ -63,11 +63,11 @@ describe("the indexing of identifiers", () => {
         { "x-quest-level": "the level of a quest, read by a tool of the test" },
       ),
       "record.yml": RECORD_SCHEMA,
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
     };
     const index = service(vault);
     await index.rebuild(["a.yml"]);
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
     expect(await index.schemaProblems()).toEqual([]);
   });
 
@@ -75,25 +75,25 @@ describe("the indexing of identifiers", () => {
     const vault = {
       [REGISTRY]: registry({ "t:plain@1": "plain.yml" }),
       "plain.yml": "properties:\n  id: {type: string}\n",
-      "unbound.yml": "id: quest.unbound\nmetadata: {id: meta.unbound}\n",
-      "broken.yml": "_schema: t:plain@1\nmetadata: {id: [quest.broken\n",
-      "undeclaring.yml": "_schema: t:plain@1\nid: quest.plain\n",
-      "missing.yml": "_schema: t:absent@1\nmetadata: {id: quest.missing}\n",
-      "data.json": '{"metadata": {"id": "quest.json"}}',
+      "unbound.yml": "id: study.unbound\nmetadata: {id: meta.unbound}\n",
+      "broken.yml": "_schema: t:plain@1\nmetadata: {id: [study.broken\n",
+      "undeclaring.yml": "_schema: t:plain@1\nid: study.plain\n",
+      "missing.yml": "_schema: t:absent@1\nmetadata: {id: study.missing}\n",
+      "data.json": '{"metadata": {"id": "study.json"}}',
     };
     const index = service(vault);
     await index.rebuild(Object.keys(vault));
     // The top level of a YAML document is read before its block metadata, which conflicts.
-    expect(index.identifierOf("unbound.yml")).toBe("quest.unbound");
+    expect(index.identifierOf("unbound.yml")).toBe("study.unbound");
     expect(index.pathsOf("meta.unbound")).toEqual([]);
     expect(index.record("unbound.yml")?.conflicts).toEqual([
       { pointer: "/metadata/id", value: "meta.unbound" },
     ]);
     expect(index.record("broken.yml")?.problem).toMatch(/^the document cannot be parsed/);
-    expect(index.identifierOf("undeclaring.yml")).toBe("quest.plain");
-    expect(index.identifierOf("missing.yml")).toBe("quest.missing");
+    expect(index.identifierOf("undeclaring.yml")).toBe("study.plain");
+    expect(index.identifierOf("missing.yml")).toBe("study.missing");
     // The built-in source of a JSON document reads its top level, then its block metadata.
-    expect(index.identifierOf("data.json")).toBe("quest.json");
+    expect(index.identifierOf("data.json")).toBe("study.json");
   });
 
   it("reads a TOML record through the source and the parser that the host supplies", async () => {
@@ -151,31 +151,31 @@ describe("the indexing of identifiers", () => {
     const index = service(vault);
     await index.rebuild([]);
 
-    vault["records/a.yml"] = "_schema: t:quest@1\ncode: quest.a\n";
+    vault["records/a.yml"] = "_schema: t:quest@1\ncode: study.a\n";
     await index.indexFile("records/a.yml");
-    expect(index.pathsOf("quest.a")).toEqual(["records/a.yml"]);
+    expect(index.pathsOf("study.a")).toEqual(["records/a.yml"]);
 
-    vault["records/a.yml"] = "_schema: t:quest@1\ncode: quest.renamed\n";
+    vault["records/a.yml"] = "_schema: t:quest@1\ncode: study.renamed\n";
     await index.indexFile("records/a.yml");
-    expect(index.pathsOf("quest.a")).toEqual([]);
-    expect(index.identifierOf("records/a.yml")).toBe("quest.renamed");
+    expect(index.pathsOf("study.a")).toEqual([]);
+    expect(index.identifierOf("records/a.yml")).toBe("study.renamed");
 
     vault["archive/a.yml"] = vault["records/a.yml"] ?? "";
     delete vault["records/a.yml"];
     await index.renameFile("records/a.yml", "archive/a.yml");
-    expect(index.pathsOf("quest.renamed")).toEqual(["archive/a.yml"]);
+    expect(index.pathsOf("study.renamed")).toEqual(["archive/a.yml"]);
     expect(index.record("records/a.yml")).toBeUndefined();
 
     delete vault["archive/a.yml"];
     index.removeFile("archive/a.yml");
-    expect(index.resolve({ id: "quest.renamed" })).toEqual({
+    expect(index.resolve({ id: "study.renamed" })).toEqual({
       status: "unknown",
-      identifier: "quest.renamed",
+      identifier: "study.renamed",
     });
   });
 
   it("binds again after a rebuild, when the binding of the host changes", async () => {
-    const vault = { "record.yml": RECORD_SCHEMA, "q/a.yml": "code: quest.a\n" };
+    const vault = { "record.yml": RECORD_SCHEMA, "q/a.yml": "code: study.a\n" };
     let rules: Record<string, string> = {};
     const files = new MemoryFiles(vault);
     const bindings: BindingResolver = {
@@ -190,7 +190,7 @@ describe("the indexing of identifiers", () => {
     expect(index.identifierOf("q/a.yml")).toBeNull();
     rules = { "q/a.yml": "record.yml" };
     await index.rebuild(["q/a.yml"]);
-    expect(index.identifierOf("q/a.yml")).toBe("quest.a");
+    expect(index.identifierOf("q/a.yml")).toBe("study.a");
   });
 });
 
@@ -200,7 +200,7 @@ describe("the changes of schemas", () => {
       [REGISTRY]: registry({ "t:quest@1": "record.yml" }),
       "record.yml": "properties:\n  code: {$ref: common.yml}\n",
       "common.yml": "type: string\n",
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\nkey: other\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\nkey: other\n",
     };
     const index = service(vault);
     await index.rebuild(["a.yml"]);
@@ -208,7 +208,7 @@ describe("the changes of schemas", () => {
 
     vault["record.yml"] = `x-identifier: code\n${vault["record.yml"] ?? ""}`;
     await index.dependencyChanged("record.yml");
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
 
     vault["record.yml"] =
       "x-identifier: key\nproperties:\n  code: {$ref: common.yml}\n  key: {type: string}\n";
@@ -220,7 +220,7 @@ describe("the changes of schemas", () => {
   it("indexes a record again once its missing schema is created", async () => {
     const vault: Record<string, string> = {
       [REGISTRY]: registry({ "t:quest@1": "record.yml" }),
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
     };
     const index = service(vault);
     await index.rebuild(["a.yml"]);
@@ -231,7 +231,7 @@ describe("the changes of schemas", () => {
 
     vault["record.yml"] = RECORD_SCHEMA;
     await index.dependencyChanged("record.yml");
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
     expect(await index.schemaProblems()).toEqual([]);
   });
 
@@ -239,7 +239,7 @@ describe("the changes of schemas", () => {
     const vault: Record<string, string> = {
       [REGISTRY]: registry({}),
       "record.yml": RECORD_SCHEMA,
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
     };
     const index = service(vault);
     await index.rebuild(["a.yml"]);
@@ -247,7 +247,7 @@ describe("the changes of schemas", () => {
 
     vault[REGISTRY] = registry({ "t:quest@1": "record.yml" });
     await index.dependencyChanged(REGISTRY);
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
   });
 
   it("reads the identifier through allOf and an absolute $id once the registry maps it", async () => {
@@ -256,7 +256,7 @@ describe("the changes of schemas", () => {
       [REGISTRY]: registry({ "t:quest@1": "consumer.yml" }),
       "consumer.yml": `allOf:\n  - $ref: '${uri}'\n`,
       "tool/base.yml": `$id: '${uri}'\n${RECORD_SCHEMA}`,
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
     };
     const index = service(vault);
     await index.rebuild(["a.yml"]);
@@ -267,15 +267,15 @@ describe("the changes of schemas", () => {
 
     vault[REGISTRY] = registry({ "t:quest@1": "consumer.yml" }, { [uri]: "tool/base.yml" });
     await index.dependencyChanged(REGISTRY);
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
   });
 
   it("loads each schema once across the records bound to it", async () => {
     const vault = {
       [REGISTRY]: registry({ "t:quest@1": "record.yml" }),
       "record.yml": RECORD_SCHEMA,
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
-      "b.yml": "_schema: t:quest@1\ncode: quest.b\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
+      "b.yml": "_schema: t:quest@1\ncode: study.b\n",
     };
     const files = new MemoryFiles(vault);
     const index = service(vault, files);
@@ -311,16 +311,16 @@ describe("the races between indexings", () => {
     const vault: Record<string, string> = {
       [REGISTRY]: registry({ "t:quest@1": "record.yml" }),
       "record.yml": RECORD_SCHEMA,
-      "a.yml": "_schema: t:quest@1\ncode: quest.first\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.first\n",
     };
     const { files, release } = held(vault, "a.yml");
     const index = memoryIndex(files, REGISTRY, null);
     const first = index.indexFile("a.yml");
-    vault["a.yml"] = "_schema: t:quest@1\ncode: quest.second\n";
+    vault["a.yml"] = "_schema: t:quest@1\ncode: study.second\n";
     await index.indexFile("a.yml");
     release();
     await first;
-    expect(index.identifierOf("a.yml")).toBe("quest.second");
+    expect(index.identifierOf("a.yml")).toBe("study.second");
   });
 
   it("records nothing for an indexing that completes after the removal of its record", async () => {
@@ -338,7 +338,7 @@ describe("the races between indexings", () => {
     const vault: Record<string, string> = {
       [REGISTRY]: registry({ "t:quest@1": "record.yml" }),
       "record.yml": "properties:\n  code: {type: string}\n",
-      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+      "a.yml": "_schema: t:quest@1\ncode: study.a\n",
     };
     const { files, release } = held(vault, "a.yml");
     const index = memoryIndex(files, REGISTRY, null);
@@ -347,7 +347,7 @@ describe("the races between indexings", () => {
     const changed = index.dependencyChanged("record.yml");
     release();
     await Promise.all([first, changed]);
-    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("a.yml")).toBe("study.a");
   });
 });
 

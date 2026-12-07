@@ -204,7 +204,7 @@ def test_record_fields_in_link_form_and_lists(tmp_path: Path) -> None:
         {
             "people/ada.yml": (
                 "notes: ['[Target](b/target.md)', '[Gone](b/gone.md)', 3]\n"
-                "doi: 10.1016/j.neuron.2014.07.035\n"
+                "doi: 10.1000/j.example.2014.07.035\n"
             )
         },
         syntaxes={

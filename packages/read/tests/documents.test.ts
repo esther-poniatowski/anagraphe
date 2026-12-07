@@ -37,7 +37,7 @@ describe("the scalars of a YAML text", () => {
     [".inf", Infinity],
     ["~", null],
     ["Null", null],
-    ["quest.a", "quest.a"],
+    ["study.a", "study.a"],
   ])("read %s as PyYAML reads it", (text, expected) => {
     expect(value(`v: ${text}\n`)).toEqual({ v: expected });
   });

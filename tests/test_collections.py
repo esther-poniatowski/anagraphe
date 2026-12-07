@@ -665,7 +665,7 @@ def test_retired_default_mode_fails_the_configuration(tmp_path: Path) -> None:
             "sequence, ordered by a list of links",
         ),
         (
-            {"id": "*", "strategy": ["claim-first"]},
+            {"id": "*", "strategy": ["newest-first"]},
             "group 1: the key strategy is retired: a group orders its members by a sort key or "
             "by a sequence of links",
         ),
