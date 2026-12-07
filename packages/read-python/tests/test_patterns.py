@@ -25,7 +25,7 @@ PROBES = (
     "",
     "a",
     "ada",
-    "geonexus",
+    "notes",
     "a.b",
     "a-b",
     "Unit_1",

@@ -730,8 +730,11 @@ def test_retired_key_is_reported_under_an_index_without_region(tmp_path: Path, b
 
 
 def test_retired_messages_name_no_consumer() -> None:
-    """The replacement of a retired key must be stated without the name of a consumer."""
-    assert not [entry.key for entry in RETIRED_KEYS if "Gnomon" in entry.replacement]
+    """The replacement of a retired key must name no tool: it holds no capitalized word."""
+    capitalized = [
+        entry.key for entry in RETIRED_KEYS if entry.replacement != entry.replacement.lower()
+    ]
+    assert not capitalized
 
 
 def test_migration_class_reports_tolerated_citations_as_warnings(tmp_path: Path) -> None:
@@ -740,7 +743,7 @@ def test_migration_class_reports_tolerated_citations_as_warnings(tmp_path: Path)
         tmp_path,
         configuration=(
             "migrations:\n  - key: cites\n    paths: ['m/a.md']\n"
-            "    awaits: the conversion into Gnomon records\n"
+            "    awaits: the conversion into research records\n"
         ),
     )
     _index(tmp_path, [{"id": "*"}])
@@ -749,7 +752,7 @@ def test_migration_class_reports_tolerated_citations_as_warnings(tmp_path: Path)
     result = _run(tmp_path)
     warnings = _found(result, "migration-key")
     assert [(issue.rel, issue.blocking) for issue in warnings] == [("m/a.md", False)]
-    assert warnings[0].detail.endswith("tolerated until the conversion into Gnomon records")
+    assert warnings[0].detail.endswith("tolerated until the conversion into research records")
     assert [issue.rel for issue in _found(result, "retired-key")] == ["m/b.md"]
 
 

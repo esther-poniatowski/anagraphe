@@ -25,11 +25,11 @@ from anagraphe.configuration import load_config
 SECTION: dict[str, Any] = {
     "index": "_index.md",
     "roles": {
-        "onomasia.glossary": {
+        "lab.glossary": {
             "key": "glossary",
             "required": {"types": ["md"], "paths": ["/projects/"]},
         },
-        "onomasia.audiences": {"key": "audiences"},
+        "lab.audiences": {"key": "audiences"},
     },
     "records": {"registry": "specs/schema-registry.yml"},
 }
@@ -37,7 +37,7 @@ SECTION: dict[str, Any] = {
 BASE_SCHEMA = {
     "$id": "https://example.org/base.schema.yaml",
     "properties": {
-        "binds": {"properties": {"glossary": {"type": "string", "x-binds": "onomasia.glossary"}}}
+        "binds": {"properties": {"glossary": {"type": "string", "x-binds": "lab.glossary"}}}
     },
 }
 
@@ -108,13 +108,13 @@ def _issues(root: Path) -> list[tuple[str, str, str]]:
 def test_override_takes_the_nearest_declaration(
     tmp_path: Path, rel: str, values: tuple[str, ...], source: str
 ) -> None:
-    binding = _resolver(_repository(tmp_path)).resolve(rel, Role("onomasia.glossary"))
+    binding = _resolver(_repository(tmp_path)).resolve(rel, Role("lab.glossary"))
     assert binding.values == values
     assert [item.rel for item in binding.declarations] == [source]
 
 
 def test_union_joins_the_declarations_from_the_root(tmp_path: Path) -> None:
-    role = Role("onomasia.audiences", Merge.UNION)
+    role = Role("lab.audiences", Merge.UNION)
     binding = _resolver(_repository(tmp_path)).resolve("projects/p/notes/b.md", role)
     assert binding.values == ("general", "ml")
     assert [item.rel for item in binding.declarations] == ["_index.md", "projects/p/_index.md"]
@@ -122,30 +122,28 @@ def test_union_joins_the_declarations_from_the_root(tmp_path: Path) -> None:
 
 def test_record_binds_through_the_fields_marked_by_its_schema(tmp_path: Path) -> None:
     binding = _resolver(_repository(tmp_path)).resolve(
-        "projects/p/problem.yml", Role("onomasia.glossary")
+        "projects/p/problem.yml", Role("lab.glossary")
     )
     assert binding.values == ("record",)
     assert binding.declarations[0].pointer == "/binds/glossary"
 
 
 def test_record_of_an_unregistered_contract_takes_the_binding_of_its_folder(tmp_path: Path) -> None:
-    binding = _resolver(_repository(tmp_path)).resolve(
-        "projects/p/other.yml", Role("onomasia.glossary")
-    )
+    binding = _resolver(_repository(tmp_path)).resolve("projects/p/other.yml", Role("lab.glossary"))
     assert binding.values == ("project",)
 
 
 def test_record_without_its_marked_field_takes_the_binding_of_its_folder(tmp_path: Path) -> None:
     files = {"projects/p/problem.yml": {"_schema": "test:problem@1", "glossary": "ignored"}}
     binding = _resolver(_repository(tmp_path, files)).resolve(
-        "projects/p/problem.yml", Role("onomasia.glossary")
+        "projects/p/problem.yml", Role("lab.glossary")
     )
     assert binding.values == ("project",)
 
 
 def test_resolving_an_undeclared_role_fails(tmp_path: Path) -> None:
     with pytest.raises(ConfigurationError, match="declares no key for the role"):
-        _resolver(_repository(tmp_path)).resolve("projects/x.md", Role("hermeneia.profile"))
+        _resolver(_repository(tmp_path)).resolve("projects/x.md", Role("lab.profile"))
 
 
 def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
@@ -155,7 +153,7 @@ def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
 PLANTED = {
     "unbound-text": (
         {"_index.md": "# Root without a glossary\n"},
-        ("projects/x.md", "unbound-text", "onomasia.glossary"),
+        ("projects/x.md", "unbound-text", "lab.glossary"),
     ),
     "invalid-binding": (
         {"projects/p/notes/a.md": "---\nglossary: 3\n---\n"},
@@ -201,7 +199,7 @@ def test_planted_defect_is_reported(tmp_path: Path, kind: str) -> None:
 
 
 def test_mark_on_a_whole_record_is_reported(tmp_path: Path) -> None:
-    files = {"schemas/base.schema.yaml": {**BASE_SCHEMA, "x-binds": "onomasia.glossary"}}
+    files = {"schemas/base.schema.yaml": {**BASE_SCHEMA, "x-binds": "lab.glossary"}}
     assert ("schemas/base.schema.yaml", "invalid-schema-binding", "/x-binds") in _issues(
         _repository(tmp_path, files)
     )
@@ -212,7 +210,7 @@ def test_mark_on_a_whole_record_is_reported(tmp_path: Path) -> None:
     [
         ({"roles": {"glossary": {"key": "glossary"}}}, "must name a role as <tool>.<name>"),
         ({"index": "notes/_index.md"}, "must name the file of a directory index"),
-        ({"roles": {"onomasia.glossary": {}}}, "must name the key holding the role"),
+        ({"roles": {"lab.glossary": {}}}, "must name the key holding the role"),
         ({"colour": "blue"}, "declares unknown keys: colour"),
     ],
 )
@@ -238,7 +236,7 @@ def test_show_prints_the_bindings_of_a_file(
             "--root",
             str(root),
             "--role",
-            "onomasia.audiences",
+            "lab.audiences",
             "--merge",
             "union",
             "--format",
@@ -246,8 +244,8 @@ def test_show_prints_the_bindings_of_a_file(
         ],
     )
     assert text.exit_code == 0
-    assert "onomasia.glossary: project (projects/p/_index.md#/glossary)" in text.output
-    assert json.loads(shown.output)["bindings"]["onomasia.audiences"]["values"] == ["general", "ml"]
+    assert "lab.glossary: project (projects/p/_index.md#/glossary)" in text.output
+    assert json.loads(shown.output)["bindings"]["lab.audiences"]["values"] == ["general", "ml"]
 
 
 def test_check_exits_with_the_status_of_its_issues(tmp_path: Path) -> None:
@@ -285,7 +283,7 @@ SCHEMAS: dict[str, tuple[dict[str, Any], dict[str, Any], tuple[str, ...]]] = {
     "recursive-schema": (
         {
             "properties": {"child": {"$ref": "#"}, "binds": {"$ref": "#/$defs/binds"}},
-            "$defs": {"binds": {"properties": {"glossary": {"x-binds": "onomasia.glossary"}}}},
+            "$defs": {"binds": {"properties": {"glossary": {"x-binds": "lab.glossary"}}}},
         },
         {},
         ("record",),
@@ -324,8 +322,8 @@ SCHEMAS: dict[str, tuple[dict[str, Any], dict[str, Any], tuple[str, ...]]] = {
     "second-field-when-the-first-is-invalid": (
         {
             "properties": {
-                "bad": {"x-binds": "onomasia.glossary"},
-                "binds": {"properties": {"glossary": {"x-binds": "onomasia.glossary"}}},
+                "bad": {"x-binds": "lab.glossary"},
+                "binds": {"properties": {"glossary": {"x-binds": "lab.glossary"}}},
             }
         },
         {
@@ -344,7 +342,7 @@ SCHEMAS: dict[str, tuple[dict[str, Any], dict[str, Any], tuple[str, ...]]] = {
 def test_record_schema_is_read_through_its_references(tmp_path: Path, case: str) -> None:
     problem, files, values = SCHEMAS[case]
     root = _schema_repository(tmp_path, problem, **files)
-    binding = _resolver(root).resolve("projects/p/problem.yml", Role("onomasia.glossary"))
+    binding = _resolver(root).resolve("projects/p/problem.yml", Role("lab.glossary"))
     assert binding.values == values
 
 
@@ -369,7 +367,7 @@ def test_unresolved_reference_is_reported_at_the_referring_schema(
 
 
 def test_mark_under_items_is_reported(tmp_path: Path) -> None:
-    problem = {"properties": {"list": {"items": {"x-binds": "onomasia.glossary"}}}}
+    problem = {"properties": {"list": {"items": {"x-binds": "lab.glossary"}}}}
     issues = _issues(_schema_repository(tmp_path, problem))
     assert (
         "schemas/problem.schema.yaml",
@@ -388,13 +386,13 @@ def test_declaration_naming_no_valid_value_is_invalid(
     files = {"projects/p/notes/a.md": f"---\nglossary: {value}\n---\n"}
     root = _repository(tmp_path, files)
     assert ("projects/p/notes/a.md", kind, "/glossary") in _issues(root)
-    binding = _resolver(root).resolve("projects/p/notes/a.md", Role("onomasia.glossary"))
+    binding = _resolver(root).resolve("projects/p/notes/a.md", Role("lab.glossary"))
     assert binding.values == ("project",)
 
 
 def test_null_declares_nothing(tmp_path: Path) -> None:
     root = _repository(tmp_path, {"projects/p/notes/a.md": "---\nglossary:\n---\n"})
-    binding = _resolver(root).resolve("projects/p/notes/a.md", Role("onomasia.glossary"))
+    binding = _resolver(root).resolve("projects/p/notes/a.md", Role("lab.glossary"))
     assert binding.values == ("project",) and _issues(root) == []
 
 
@@ -403,22 +401,22 @@ def test_values_appear_once_under_both_rules(tmp_path: Path) -> None:
         "projects/p/notes/a.md": "---\naudiences: [ml, ml, general]\n---\n",
     }
     resolver = _resolver(_repository(tmp_path, files))
-    assert resolver.resolve("projects/p/notes/a.md", Role("onomasia.audiences")).values == (
+    assert resolver.resolve("projects/p/notes/a.md", Role("lab.audiences")).values == (
         "ml",
         "general",
     )
-    union = resolver.resolve("projects/p/notes/a.md", Role("onomasia.audiences", Merge.UNION))
+    union = resolver.resolve("projects/p/notes/a.md", Role("lab.audiences", Merge.UNION))
     assert union.values == ("general", "ml")
 
 
 @pytest.mark.parametrize("rel", ["/etc/passwd", "../outside.md", "projects/../../outside.md"])
 def test_path_outside_the_repository_is_rejected(tmp_path: Path, rel: str) -> None:
     with pytest.raises(ValueError, match="inside the repository"):
-        _resolver(_repository(tmp_path)).resolve(rel, Role("onomasia.glossary"))
+        _resolver(_repository(tmp_path)).resolve(rel, Role("lab.glossary"))
 
 
 def test_path_is_normalized_before_resolution(tmp_path: Path) -> None:
-    role = Role("onomasia.audiences", Merge.UNION)
+    role = Role("lab.audiences", Merge.UNION)
     binding = _resolver(_repository(tmp_path)).resolve("./projects/p/_index.md", role)
     assert [item.rel for item in binding.declarations] == ["_index.md", "projects/p/_index.md"]
 
@@ -456,7 +454,7 @@ REGISTRY_ENTRIES: dict[str, Any] = {
 def test_registry_is_read_in_each_admitted_format(tmp_path: Path, marker: dict[str, Any]) -> None:
     files = {"specs/schema-registry.yml": {**marker, **REGISTRY_ENTRIES}}
     binding = _resolver(_repository(tmp_path, files)).resolve(
-        "projects/p/problem.yml", Role("onomasia.glossary")
+        "projects/p/problem.yml", Role("lab.glossary")
     )
     assert binding.values == ("record",)
 
@@ -505,7 +503,7 @@ def test_show_json_names_its_contract_and_its_problems(
     )
     data = json.loads(result.output)
     assert data["contract"] == "anagraphe:bindings@1"
-    assert data["bindings"]["onomasia.glossary"]["values"] == ["base"]
+    assert data["bindings"]["lab.glossary"]["values"] == ["base"]
     assert data["problems"][0]["pointer"] == "/glossary"
 
 

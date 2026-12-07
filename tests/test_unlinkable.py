@@ -1,8 +1,8 @@
 """Behavioral tests for the files that the other files must not cite, ``references.unlinkable``.
 
-The cases follow the rule of the frontmatter checker of the Geonexus vault: a superseded note is a
-violation to cite, an unfiled note a warning, an index cites freely, and a note that is itself
-unlinkable may cite its own kind.
+The cases follow the rule of the frontmatter checker from which the rule was ported: a superseded
+note is a violation to cite, an unfiled note a warning, an index cites freely, and a note that is
+itself unlinkable may cite its own kind.
 """
 
 from __future__ import annotations

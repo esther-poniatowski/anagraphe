@@ -252,7 +252,7 @@ def test_a_state_absent_from_the_machine_is_reported(tmp_path: Path) -> None:
 def test_the_bindings_of_a_text_resolve_along_the_directory_chain(tmp_path: Path) -> None:
     bindings = {
         "index": "_index.md",
-        "roles": {"onomasia.glossary": {"key": "glossary"}, "onomasia.audiences": {"key": "aud"}},
+        "roles": {"lab.glossary": {"key": "glossary"}, "lab.audiences": {"key": "aud"}},
     }
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", {"bindings": bindings})
     write(
@@ -264,21 +264,21 @@ def test_the_bindings_of_a_text_resolve_along_the_directory_chain(tmp_path: Path
         },
     )
     repository = open_repository(tmp_path)
-    assert set(repository.roles) == {"onomasia.glossary", "onomasia.audiences"}
-    glossary = repository.bindings("notes/a.md", Role("onomasia.glossary"))
+    assert set(repository.roles) == {"lab.glossary", "lab.audiences"}
+    glossary = repository.bindings("notes/a.md", Role("lab.glossary"))
     assert (glossary.values, [item.rel for item in glossary.declarations]) == (
         ("base",),
         ["_index.md"],
     )
-    audiences = repository.bindings("notes/a.md", Role("onomasia.audiences", Merge.UNION))
+    audiences = repository.bindings("notes/a.md", Role("lab.audiences", Merge.UNION))
     assert audiences.values == ("general", "ml")
 
 
 def test_a_role_without_a_key_is_a_configuration_error(tmp_path: Path) -> None:
-    bindings = {"index": "_index.md", "roles": {"onomasia.glossary": {"key": "glossary"}}}
+    bindings = {"index": "_index.md", "roles": {"lab.glossary": {"key": "glossary"}}}
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", {"bindings": bindings})
-    with pytest.raises(ConfigurationError, match="no key for the role onomasia.notation"):
-        open_repository(tmp_path).bindings("a.md", Role("onomasia.notation"))
+    with pytest.raises(ConfigurationError, match="no key for the role lab.notation"):
+        open_repository(tmp_path).bindings("a.md", Role("lab.notation"))
 
 
 def test_a_root_without_configuration_opens_empty(tmp_path: Path) -> None:
@@ -288,7 +288,7 @@ def test_a_root_without_configuration_opens_empty(tmp_path: Path) -> None:
     assert repository.identity.id == "plain-lab"
     assert repository.configuration.targets is None and repository.roles == ()
     with pytest.raises(ConfigurationError, match="declares no section bindings"):
-        repository.bindings("a.md", Role("onomasia.glossary"))
+        repository.bindings("a.md", Role("lab.glossary"))
     assert open_repository(root).resolve(Target(None, "x")).outcome is Outcome.LOCAL
 
 

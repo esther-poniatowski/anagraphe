@@ -198,7 +198,7 @@ def test_root_is_read_from_the_environment_below_the_option(tmp_path: Path) -> N
 BOUND = {
     "anagraphe.yml": (
         "_schema: anagraphe:configuration@3\nbindings:\n  index: _index.md\n  roles:\n"
-        "    onomasia.glossary: {key: glossary}\n"
+        "    lab.glossary: {key: glossary}\n"
     ),
     "_index.md": "---\nglossary: base\n---\n",
     "notes/a.md": "# A\n",
@@ -210,7 +210,7 @@ def test_format_json_prints_the_bindings(tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.chdir(root)
     result = _runner().invoke(app, ["bindings", "show", "notes/a.md", "--format", "json"])
     assert result.exit_code == 0
-    assert json.loads(result.stdout)["bindings"]["onomasia.glossary"]["values"] == ["base"]
+    assert json.loads(result.stdout)["bindings"]["lab.glossary"]["values"] == ["base"]
 
 
 def test_retired_option_json_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

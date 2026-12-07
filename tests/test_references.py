@@ -1,6 +1,6 @@
 """Behavioral tests for the check of the references between the files of a repository (ADR 0003).
 
-The cases of :data:`PLANTED` are those of the link checker of the Geonexus vault, ported with
+The cases of :data:`PLANTED` are those of the link checker from which the check was ported, with
 their expected counts, so that the port is shown to report what the source reported.
 """
 

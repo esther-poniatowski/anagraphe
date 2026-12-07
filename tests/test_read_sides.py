@@ -2,7 +2,7 @@
 other read sides of a repository, under ``targets.read_sides``, with those of Anagraphe.
 
 Each finding has a planted case, beside a declaration that matches and raises none. The
-declaration below takes the shape that an Obsidian plugin bundling ``@anagraphe/read`` writes into
+declaration below takes the shape that a plugin bundling ``@anagraphe/read`` writes into
 its ``manifest.json``.
 """
 
@@ -23,7 +23,7 @@ from anagraphe.cli import app
 from anagraphe.configuration import load_config
 from anagraphe.targets.service import TargetChecker
 
-MANIFEST = ".obsidian/plugins/ekphrasis/manifest.json"
+MANIFEST = ".viewer/plugins/lab/manifest.json"
 POINTER = "/anagrapheRead"
 
 
@@ -38,7 +38,7 @@ def _repository(root: Path, files: dict[str, str], sides: Any) -> None:
 
 def _plugin(declaration: Any) -> str:
     """Return the manifest of a plugin holding a declaration under its key anagrapheRead."""
-    return json.dumps({"id": "ekphrasis", "version": "1.0.0", "anagrapheRead": declaration})
+    return json.dumps({"id": "lab", "version": "1.0.0", "anagrapheRead": declaration})
 
 
 def _issues(root: Path) -> list[tuple[str, str, str]]:
