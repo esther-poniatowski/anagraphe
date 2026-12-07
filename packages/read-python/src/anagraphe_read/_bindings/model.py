@@ -45,9 +45,7 @@ class Role:
 
     def __post_init__(self) -> None:
         if not ROLE_PATTERN.fullmatch(self.name):
-            raise ValueError(
-                f"a role is written <tool>.<name>, such as lab.glossary: {self.name}"
-            )
+            raise ValueError(f"a role is written <tool>.<name>, such as lab.glossary: {self.name}")
 
 
 @dataclass(frozen=True)
