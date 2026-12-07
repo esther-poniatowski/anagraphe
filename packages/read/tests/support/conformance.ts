@@ -17,7 +17,7 @@ import type { RecordReading } from "../../src/records.js";
 import type { TargetField } from "../../src/schema/declarations.js";
 import { readDeclarations } from "../../src/schema/declarations.js";
 import { contractVerdict, readTarget } from "../../src/target.js";
-import { MemoryFiles, RegistrySchemas, memoryIndex } from "./memory.js";
+import { MemoryFiles, RegistrySchemas, memoryIndex, kleisisRegistry } from "./memory.js";
 
 /** One finding: its file, its kind and its JSON Pointer. */
 export type Finding = [file: string, kind: string, locus: string];
@@ -89,10 +89,7 @@ export async function findings(
 /** Returns the findings of the declarations of every schema that the registry names. */
 async function schemaFindings(files: MemoryFiles, registry: string): Promise<Finding[]> {
   const loader = new RegistrySchemas(files, registry);
-  const text = files.files[registry];
-  const reading = text === undefined ? null : readYaml(text);
-  const schemas = reading?.ok === true && isMapping(reading.value) ? reading.value["schemas"] : {};
-  const keys = Object.values(isMapping(schemas) ? schemas : {}).map(String);
+  const keys = Object.values((await kleisisRegistry(files, registry))?.schemas ?? {});
   const findings: Finding[] = [];
   for (const key of keys) {
     const loading = await loader.load(key);

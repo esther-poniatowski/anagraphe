@@ -1,14 +1,14 @@
 /**
  * In-memory adapters of the three ports, over a mutable map of repository paths to texts.
  *
- * The binding reads the contract of a record under `_schema`, and finds its schema through the
- * key `schemas` of a schema registry of Kleisis. The schema loader resolves a `$ref` as the Python
- * read side does: an absolute `$id` through the key `resources` of the registry, a path opening on
- * `/` from the root, and any other path from the folder of the referring document.
+ * The binding reads the contract of a record under `_schema`, and finds its schema in a schema
+ * registry of Kleisis, read through `@kleisis/registry`. The schema loader resolves a `$ref` as the
+ * Python read side does: an absolute `$id` through the file that the registry maps to it, a path
+ * opening on `/` from the root, and any other path from the folder of the referring document.
  */
 import { posix } from "node:path";
+import { readRegistry, RegistryError, type Registry } from "@kleisis/registry";
 import { isMapping, readDocument } from "../../src/documents/text.js";
-import { readYaml } from "../../src/documents/yaml.js";
 import type {
   BindingResolver,
   FileSource,
@@ -32,23 +32,24 @@ export class MemoryFiles implements FileSource {
   }
 }
 
-/** The two maps of a schema registry of Kleisis, empty when the registry cannot be read. */
-async function registryMaps(
-  files: FileSource,
-  path: string,
-): Promise<{ schemas: Map<string, string>; resources: Map<string, string> }> {
+/**
+ * Reads the schema registry of Kleisis at `path` through `@kleisis/registry`, `null` when the file
+ * is absent or when Kleisis rejects it.
+ */
+export async function kleisisRegistry(files: FileSource, path: string): Promise<Registry | null> {
   const text = await files.read(path);
-  const reading = text === null ? null : readYaml(text);
-  const data = reading?.ok === true && isMapping(reading.value) ? reading.value : {};
-  const map = (key: string): Map<string, string> => {
-    const value = data[key];
-    return new Map(
-      isMapping(value)
-        ? Object.entries(value).map(([name, file]) => [name, posix.normalize(String(file))])
-        : [],
-    );
-  };
-  return { schemas: map("schemas"), resources: map("resources") };
+  if (text === null) return null;
+  try {
+    return readRegistry(text, path);
+  } catch (error) {
+    if (error instanceof RegistryError) return null;
+    throw error;
+  }
+}
+
+/** Returns the file that a map of the registry holds under `key`, `null` when it holds none. */
+function mapped(map: Readonly<Record<string, string>> | undefined, key: string): string | null {
+  return new Map(Object.entries(map ?? {})).get(key) ?? null;
 }
 
 /** Binds a record to the schema that the registry maps to its `_schema`. */
@@ -64,8 +65,8 @@ export class RegistryBinding implements BindingResolver {
     data: Readonly<Record<string, unknown>>,
   ): Promise<RecordBinding> {
     const contract = typeof data["_schema"] === "string" ? data["_schema"] : null;
-    const { schemas } = await registryMaps(this.files, this.registry);
-    const schema = contract === null ? null : (schemas.get(contract) ?? null);
+    const registry = await kleisisRegistry(this.files, this.registry);
+    const schema = contract === null ? null : mapped(registry?.schemas, contract);
     return { contract, schema, dependencies: [this.registry] };
   }
 }
@@ -81,10 +82,10 @@ export class RegistrySchemas implements SchemaLoader {
   ) {}
 
   async load(key: string): Promise<SchemaLoading> {
-    const { resources } = await registryMaps(this.files, this.registry);
+    const registry = await kleisisRegistry(this.files, this.registry);
     const documents = new Map<string, unknown>();
     const locate = (address: string, from: string): string | null => {
-      if (SCHEME.test(address)) return resources.get(address) ?? null;
+      if (SCHEME.test(address)) return mapped(registry?.resources, address);
       const path = address.startsWith("/")
         ? posix.normalize(address.slice(1))
         : posix.normalize(posix.join(posix.dirname(from), address));

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The TypeScript tests of `@anagraphe/read` read each schema registry through `@kleisis/registry`,
+  the TypeScript reader that Kleisis owns, and keep no reading of the format of their own. The
+  tarball of a release of Kleisis pins the reader as a development dependency, by its URL and its
+  integrity hash. In the tests, a registry that Kleisis rejects now maps no contract, and a registry
+  that declares `keywords` reads. The package itself reads no schema registry, so its runtime
+  dependencies are unchanged.
+
 ## [0.11.0] - 2026-12-07
 
 ### Added

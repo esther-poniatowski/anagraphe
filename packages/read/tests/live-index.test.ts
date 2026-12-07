@@ -3,7 +3,9 @@
  * changes of schemas, of the identity and of the registry, and the resolution of targets. The
  * cases of the index of Ekphrasis are ported, binding by `_schema` through a schema registry.
  */
+import { REGISTRY_FORMAT } from "@kleisis/registry";
 import { describe, expect, it } from "vitest";
+import { stringify } from "yaml";
 import { RepositoryIndex } from "../src/live-index.js";
 import type { BindingResolver, FileSource } from "../src/ports.js";
 import type { MetadataSource } from "../src/metadata.js";
@@ -12,19 +14,15 @@ import { MemoryFiles, RegistryBinding, RegistrySchemas, memoryIndex } from "./su
 
 const REGISTRY = "specs/schema-registry.yml";
 
-/** A schema registry mapping each contract to its schema file. */
+/**
+ * A schema registry of Kleisis mapping each contract to its schema file, each absolute `$id` to its
+ * file, and each declared keyword to its description.
+ */
 const registry = (
   schemas: Record<string, string>,
   resources: Record<string, string> = {},
-): string =>
-  [
-    "_schema: kleisis:schema-registry@2",
-    "schemas:",
-    ...Object.entries(schemas).map(([contract, path]) => `  ${contract}: ${path}`),
-    "resources:",
-    ...Object.entries(resources).map(([id, path]) => `  '${id}': ${path}`),
-    "",
-  ].join("\n");
+  keywords: Record<string, string> = {},
+): string => stringify({ _schema: REGISTRY_FORMAT, schemas, resources, keywords });
 
 const RECORD_SCHEMA = "x-identifier: code\nproperties:\n  code: {type: string}\n";
 const NESTED_SCHEMA =
@@ -55,6 +53,22 @@ describe("the indexing of identifiers", () => {
     await index.rebuild(["q/a.yml", "p/b.yml"]);
     expect(index.pathsOf("quest.a")).toEqual(["q/a.yml"]);
     expect(index.pathsOf("project-b")).toEqual(["p/b.yml"]);
+  });
+
+  it("binds a record through a registry that declares keywords", async () => {
+    const vault = {
+      [REGISTRY]: registry(
+        { "t:quest@1": "record.yml" },
+        {},
+        { "x-quest-level": "the level of a quest, read by a tool of the test" },
+      ),
+      "record.yml": RECORD_SCHEMA,
+      "a.yml": "_schema: t:quest@1\ncode: quest.a\n",
+    };
+    const index = service(vault);
+    await index.rebuild(["a.yml"]);
+    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(await index.schemaProblems()).toEqual([]);
   });
 
   it("reads the default field of an unbound or undeclaring record, and none of an unparsable one", async () => {

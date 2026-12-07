@@ -44,6 +44,7 @@
     "yaml": "^2.6.0"
   },
   "devDependencies": {
+    "@kleisis/registry": "https://github.com/esther-poniatowski/kleisis/releases/download/v0.1.0/kleisis-registry-0.1.0.tgz",
     "@types/node": "^22.9.0",
     "eslint": "^9.14.0",
     "prettier": "^3.3.3",
