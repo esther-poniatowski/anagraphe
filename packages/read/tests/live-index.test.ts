@@ -1,7 +1,7 @@
 /**
  * The live index of the open repository: the events of the host, the races between indexings, the
  * changes of schemas, of the identity and of the registry, and the resolution of targets. The
- * cases of the index of Ekphrasis are ported, binding by `_schema` through a schema registry.
+ * records bind by `_schema` through a schema registry.
  */
 import { REGISTRY_FORMAT } from "@kleisis/registry";
 import { describe, expect, it } from "vitest";
