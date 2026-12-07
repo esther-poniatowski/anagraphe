@@ -44,10 +44,10 @@ class Target:
     Examples
     --------
     >>> target = Target.parse({"id": "kriegeskorte_nikolaus"})
-    >>> target.normalized("geonexus").as_mapping()
-    {'repository': 'geonexus', 'id': 'kriegeskorte_nikolaus'}
-    >>> target.normalized("geonexus") == Target.parse(
-    ...     {"repository": "geonexus", "id": "kriegeskorte_nikolaus"})
+    >>> target.normalized("lab").as_mapping()
+    {'repository': 'lab', 'id': 'kriegeskorte_nikolaus'}
+    >>> target.normalized("lab") == Target.parse(
+    ...     {"repository": "lab", "id": "kriegeskorte_nikolaus"})
     True
     >>> Target.parse({"unit": "eta_rep"})
     Traceback (most recent call last):
@@ -113,8 +113,8 @@ class Target:
 
         Examples
         --------
-        >>> str(Target("geonexus", "smith2024"))
-        '{repository: geonexus, id: smith2024}'
+        >>> str(Target("lab", "smith2024"))
+        '{repository: lab, id: smith2024}'
         """
         return "{" + ", ".join(f"{key}: {value}" for key, value in self.as_mapping().items()) + "}"
 
@@ -141,9 +141,9 @@ def parse_contracts(value: Any) -> tuple[str, ...]:
 
     Examples
     --------
-    >>> parse_contracts(["geonexus:contact", "homilia:contact@1"])
-    ('geonexus:contact', 'homilia:contact@1')
-    >>> parse_contracts("geonexus:contact")
+    >>> parse_contracts(["lab:contact", "team:contact@1"])
+    ('lab:contact', 'team:contact@1')
+    >>> parse_contracts("lab:contact")
     Traceback (most recent call last):
     ...
     ValueError: x-target-contract holds a non-empty list of contract identifiers
@@ -168,11 +168,11 @@ def admits(entries: Iterable[str], contracts: Iterable[str]) -> bool:
 
     Examples
     --------
-    >>> admits(["geonexus:contact"], ["geonexus:contact@16"])
+    >>> admits(["lab:contact"], ["lab:contact@16"])
     True
-    >>> admits(["geonexus:contact@15"], ["geonexus:contact@16"])
+    >>> admits(["lab:contact@15"], ["lab:contact@16"])
     False
-    >>> admits(["ekthesis:audience"], ["geonexus:audience@1", "ekthesis:audience@2"])
+    >>> admits(["team:audience"], ["lab:audience@1", "team:audience@2"])
     True
     """
     named = tuple(contracts)

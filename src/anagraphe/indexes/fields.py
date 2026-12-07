@@ -6,7 +6,7 @@ purpose, its contributions, and the tasks blocking its status (``blocked_by``). 
 ``indexes`` supplies the closed value sets of the categorical keys and the relations admitted by
 the table ``context_relations`` of an index, read from the enumerations of its metadata schema, and
 the statuses of an archived note, under ``archived_statuses``. The form of a prose field, such as a
-purpose, is checked by Hermeneia, not by Anagraphe.
+purpose, is not checked by Anagraphe.
 
 Every validator returns a list of problems, each a short lowercase clause, and an empty list for
 a valid value. The caller attaches the file and the kind of issue.

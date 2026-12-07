@@ -61,7 +61,7 @@ def pattern(definition: str) -> re.Pattern[str]:
     True
     >>> bool(pattern("unit-id").fullmatch("eta.rep"))
     False
-    >>> bool(pattern("contract-entry").fullmatch("geonexus:contact@17"))
+    >>> bool(pattern("contract-entry").fullmatch("lab:contact@17"))
     True
     """
     return re.compile(source(definition))

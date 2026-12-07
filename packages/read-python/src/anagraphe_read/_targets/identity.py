@@ -136,12 +136,12 @@ def remote_name(url: str | None) -> str | None:
 
     Examples
     --------
-    >>> remote_name("https://github.com/lab/geonexus.git")
-    'geonexus'
-    >>> remote_name("git@github.com:lab/geonexus.git/")
-    'geonexus'
-    >>> remote_name("git@host:geonexus")
-    'geonexus'
+    >>> remote_name("https://github.com/lab/notes.git")
+    'notes'
+    >>> remote_name("git@github.com:lab/notes.git/")
+    'notes'
+    >>> remote_name("git@host:notes")
+    'notes'
     >>> remote_name(None) is None
     True
     """
@@ -166,8 +166,8 @@ def derive_identity(
 
     Examples
     --------
-    >>> derive_identity("git@github.com:lab/geonexus.git", "geonexus", None).id
-    'geonexus'
+    >>> derive_identity("git@github.com:lab/notes.git", "notes", None).id
+    'notes'
     >>> derive_identity(None, "Notes", None).source
     <IdentitySource.NONE: 'none'>
     >>> [p.kind for p in derive_identity("https://h.org/a.git", "b", None).problems]

@@ -2,7 +2,7 @@
 The fields of a record that bind it, as the schema of its contract marks them by ``x-binds``.
 
 The keyword ``x-binds`` sits on a property of the schema and names the role that the property binds,
-such as ``onomasia.glossary``. The marks are read by the walk of :mod:`anagraphe_read._core.schemas`,
+such as ``lab.glossary``. The marks are read by the walk of :mod:`anagraphe_read._core.schemas`,
 through ``properties``, whose names form the key path of a field, the subschemas of ``allOf``,
 ``anyOf`` and ``oneOf``, and every ``$ref``. A mark reached under another applicator, ``items``
 included, is reported, since its field has no single key path.
