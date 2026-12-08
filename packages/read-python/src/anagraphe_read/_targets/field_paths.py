@@ -283,8 +283,8 @@ def to_pointer(path: Sequence[Segment]) -> str:
 
     Examples
     --------
-    >>> to_pointer(parse_field_path('relations[2].target'))
-    '/relations/2/target'
+    >>> to_pointer(parse_field_path('items[2].name'))
+    '/items/2/name'
     >>> to_pointer(('a/b', 'c~1d', ''))
     '/a~1b/c~01d/'
     """

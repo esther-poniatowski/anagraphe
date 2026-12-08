@@ -33,10 +33,10 @@ paths:
   text: subject.parts[1].symbol
   segments: [subject, parts, 1, symbol]
   printed: subject.parts[1].symbol
-- id: profile-example
-  text: relations[2].target
-  segments: [relations, 2, target]
-  printed: relations[2].target
+- id: key-position-key
+  text: items[2].name
+  segments: [items, 2, name]
+  printed: items[2].name
 - id: opens-on-a-position
   text: '[0].name'
   segments: [0, name]
@@ -337,9 +337,9 @@ to-pointer:
 - id: root
   segments: []
   pointer: ''
-- id: profile-example
-  segments: [relations, 2, target]
-  pointer: /relations/2/target
+- id: key-position-key
+  segments: [items, 2, name]
+  pointer: /items/2/name
 - id: slash-in-a-key
   segments: [a/b]
   pointer: /a~1b
@@ -362,10 +362,10 @@ from-pointer:
   pointer: ''
   document: {a: 1}
   path: ''
-- id: profile-example
-  pointer: /relations/2/target
-  document: {relations: [{target: a}, {target: b}, {target: c}]}
-  path: relations[2].target
+- id: key-position-key
+  pointer: /items/2/name
+  document: {items: [{name: a}, {name: b}, {name: c}]}
+  path: items[2].name
 - id: slash-in-a-key
   pointer: /a~1b
   document: {a/b: 1}
@@ -473,8 +473,8 @@ expansions:
   document:
     subject:
       parts:
-        - {name: laminar flow, symbol: L}
-        - {name: Gaussian statistics, symbol: G}
+        - {name: first part, symbol: L}
+        - {name: second part, symbol: G}
   paths: ['subject.parts[0].symbol', 'subject.parts[1].symbol']
 - id: every-key-in-document-order
   pattern: terms.*.label
