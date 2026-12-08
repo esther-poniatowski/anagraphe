@@ -37,7 +37,7 @@ class Filter:
     Examples
     --------
     >>> archived = Filter((("status", ("archived",)),))
-    >>> archived.selects({"status": "archived"}), archived.selects({"status": "wip"})
+    >>> archived.selects({"status": "archived"}), archived.selects({"status": "new"})
     (True, False)
     >>> Filter((("tags", ("x",)), ("draft", ("false",)))).selects({"tags": ["y", "x"], "draft": False})
     True
@@ -58,8 +58,8 @@ def parse_filter(value: Any) -> tuple[Filter, list[str]]:
 
     Examples
     --------
-    >>> parse_filter({"role": ["audit", "decision"]})
-    (Filter(conditions=(('role', ('audit', 'decision')),)), [])
+    >>> parse_filter({"role": ["memo", "sketch"]})
+    (Filter(conditions=(('role', ('memo', 'sketch')),)), [])
     >>> parse_filter(["role"])[1], parse_filter({})[1]
     (['must map keys to values'], ['must name at least one key'])
     """

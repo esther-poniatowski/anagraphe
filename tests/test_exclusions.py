@@ -43,9 +43,9 @@ def _broken(root: Path) -> list[str]:
 
 def test_exception_keeps_the_entry_point_of_an_excluded_folder(tmp_path: Path) -> None:
     """The files of a folder are excluded, and an exception keeps its index."""
-    _write(tmp_path, {"macros/rename.md": BROKEN, "macros/_index.md": BROKEN})
-    _configure(tmp_path, references={"exclude": {"paths": ["macros/*", "!macros/_index.md"]}})
-    assert _broken(tmp_path) == ["macros/_index.md"]
+    _write(tmp_path, {"snippets/rename.md": BROKEN, "snippets/_index.md": BROKEN})
+    _configure(tmp_path, references={"exclude": {"paths": ["snippets/*", "!snippets/_index.md"]}})
+    assert _broken(tmp_path) == ["snippets/_index.md"]
 
 
 def test_hidden_paths_are_excluded_unless_admitted(tmp_path: Path) -> None:
@@ -61,9 +61,9 @@ def test_metadata_filters_exclude_notes_and_records(tmp_path: Path) -> None:
         tmp_path,
         {
             "archived.md": f"---\nstatus: archived\n---\n{BROKEN}",
-            "audit.md": f"---\nrole: audit\n---\n{BROKEN}",
-            "live.md": f"---\nstatus: wip\nrole: note\n---\n{BROKEN}",
-            "decision.yml": "role: decision\nsource: '[gone](gone.md)'\n",
+            "memo.md": f"---\nrole: memo\n---\n{BROKEN}",
+            "live.md": f"---\nstatus: new\nrole: note\n---\n{BROKEN}",
+            "sketch.yml": "role: sketch\nsource: '[gone](gone.md)'\n",
             "record.yml": "metadata: {status: archived}\nsource: '[gone](gone.md)'\n",
             "kept.yml": "role: plan\nsource: '[gone](gone.md)'\n",
         },
@@ -72,7 +72,7 @@ def test_metadata_filters_exclude_notes_and_records(tmp_path: Path) -> None:
         tmp_path,
         references={
             "syntaxes": {"markdown": {"when": {"types": ["md", "yml"]}}},
-            "exclude": {"where": [{"status": "archived"}, {"role": ["audit", "decision"]}]},
+            "exclude": {"where": [{"status": "archived"}, {"role": ["memo", "sketch"]}]},
         },
     )
     assert sorted(_broken(tmp_path)) == ["kept.yml", "live.md"]
@@ -166,10 +166,10 @@ def test_move_leaves_an_excluded_holder_and_reports_it(tmp_path: Path) -> None:
         {
             "a.md": "# A\n",
             "live.md": "[a](a.md)\n",
-            "decision.md": "---\nrole: decision\n---\nWe moved [a](a.md).\n",
+            "sketch.md": "---\nrole: sketch\n---\nWe moved [a](a.md).\n",
         },
     )
-    _configure(tmp_path, references={"exclude": {"where": [{"role": "decision"}]}})
+    _configure(tmp_path, references={"exclude": {"where": [{"role": "sketch"}]}})
 
     class FileMover:
         """Rename with the file system."""
@@ -183,5 +183,5 @@ def test_move_leaves_an_excluded_holder_and_reports_it(tmp_path: Path) -> None:
     )
     result = service.apply(service.plan("a.md", "b.md"))
     assert (tmp_path / "live.md").read_text(encoding="utf-8") == "[a](b.md)\n"
-    assert "[a](a.md)" in (tmp_path / "decision.md").read_text(encoding="utf-8")
-    assert [residue.rel for residue in result.residues] == ["decision.md"]
+    assert "[a](a.md)" in (tmp_path / "sketch.md").read_text(encoding="utf-8")
+    assert [residue.rel for residue in result.residues] == ["sketch.md"]

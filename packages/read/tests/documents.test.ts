@@ -129,8 +129,8 @@ describe("the documents", () => {
 
 describe("the frontmatter of a note", () => {
   it("splits the frontmatter from the body", () => {
-    expect(splitFrontmatter("---\nrole: spec\n---\n# Title\n")).toEqual({
-      data: { role: "spec" },
+    expect(splitFrontmatter("---\nrole: memo\n---\n# Title\n")).toEqual({
+      data: { role: "memo" },
       body: "# Title\n",
     });
     expect(splitFrontmatter("# No frontmatter\n")).toEqual({
@@ -140,9 +140,9 @@ describe("the frontmatter of a note", () => {
   });
 
   it("states why a frontmatter cannot be read", () => {
-    expect(frontmatterProblem("---\nrole: spec\n---\n")).toBeNull();
+    expect(frontmatterProblem("---\nrole: memo\n---\n")).toBeNull();
     expect(frontmatterProblem("# Title\n")).toBeNull();
-    expect(frontmatterProblem("---\nrole: spec\n# Title\n")).toBe(
+    expect(frontmatterProblem("---\nrole: memo\n# Title\n")).toBe(
       "the frontmatter opens on --- and never closes",
     );
     expect(frontmatterProblem("---\n---\n")).toBe("the frontmatter opens on --- and never closes");

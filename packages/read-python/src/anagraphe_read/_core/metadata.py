@@ -64,8 +64,8 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
 
     Examples
     --------
-    >>> split_frontmatter("---\\nrole: spec\\n---\\n# Title\\n")
-    ({'role': 'spec'}, '# Title\\n')
+    >>> split_frontmatter("---\\nrole: memo\\n---\\n# Title\\n")
+    ({'role': 'memo'}, '# Title\\n')
     >>> split_frontmatter("# No frontmatter\\n")
     ({}, '# No frontmatter\\n')
     """
@@ -88,9 +88,9 @@ def frontmatter_problem(text: str) -> str | None:
 
     Examples
     --------
-    >>> frontmatter_problem("---\\nrole: spec\\n---\\n"), frontmatter_problem("# Title\\n")
+    >>> frontmatter_problem("---\\nrole: memo\\n---\\n"), frontmatter_problem("# Title\\n")
     (None, None)
-    >>> frontmatter_problem("---\\nrole: spec\\n# Title\\n")
+    >>> frontmatter_problem("---\\nrole: memo\\n# Title\\n")
     'the frontmatter opens on --- and never closes'
     >>> frontmatter_problem("---\\n- a\\n- b\\n---\\n")
     'the frontmatter is not a mapping'
@@ -132,12 +132,12 @@ class Source:
 
     Examples
     --------
-    >>> Source(SourceKind.YAML, (".", "metadata")).read("role: audit\\nmetadata: {status: wip}\\n")
-    {'role': 'audit', 'status': 'wip'}
+    >>> Source(SourceKind.YAML, (".", "metadata")).read("role: memo\\nmetadata: {status: new}\\n")
+    {'role': 'memo', 'status': 'new'}
     >>> Source(SourceKind.JSON, ("project",)).read('{"project": {"status": "archived"}}')
     {'status': 'archived'}
-    >>> Source(SourceKind.TOML, ("tool.notes",)).read('[tool.notes]\\nrole = "audit"\\n')
-    {'role': 'audit'}
+    >>> Source(SourceKind.TOML, ("tool.notes",)).read('[tool.notes]\\nrole = "memo"\\n')
+    {'role': 'memo'}
     """
 
     kind: SourceKind
@@ -174,9 +174,9 @@ class Source:
 
         Examples
         --------
-        >>> Source(SourceKind.JSON, (".",)).parse('{"status": "wip"')[0]
+        >>> Source(SourceKind.JSON, (".",)).parse('{"status": "new"')[0]
         {}
-        >>> Source(SourceKind.JSON, (".",)).parse('{"status": "wip"')[1].split(":")[0]
+        >>> Source(SourceKind.JSON, (".",)).parse('{"status": "new"')[1].split(":")[0]
         'the document is not valid JSON'
         """
         if self.kind is SourceKind.NONE:
@@ -416,8 +416,8 @@ def metadata_of(rel: str, text: str) -> dict[str, Any]:
     --------
     >>> metadata_of("a.md", "---\\nstatus: archived\\n---\\n")
     {'status': 'archived'}
-    >>> metadata_of("r.yml", "role: audit\\nmetadata: {status: wip}\\n")
-    {'role': 'audit', 'status': 'wip'}
+    >>> metadata_of("r.yml", "role: memo\\nmetadata: {status: new}\\n")
+    {'role': 'memo', 'status': 'new'}
     >>> metadata_of("r.yml", "- a list\\n"), metadata_of("x.py", "status = 1\\n")
     ({}, {})
     """
