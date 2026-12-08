@@ -252,30 +252,30 @@ def test_a_state_absent_from_the_machine_is_reported(tmp_path: Path) -> None:
 def test_the_bindings_of_a_text_resolve_along_the_directory_chain(tmp_path: Path) -> None:
     bindings = {
         "index": "_index.md",
-        "roles": {"lab.glossary": {"key": "glossary"}, "lab.audiences": {"key": "aud"}},
+        "roles": {"lab.shade": {"key": "shade"}, "lab.tiers": {"key": "rank"}},
     }
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", {"bindings": bindings})
     write(
         tmp_path,
         {
-            "_index.md": "---\nglossary: base\naud: [general]\n---\n# Root\n",
-            "notes/_index.md": "---\naud: [ml]\n---\n# Notes\n",
+            "_index.md": "---\nshade: base\nrank: [t1]\n---\n# Root\n",
+            "notes/_index.md": "---\nrank: [t2]\n---\n# Notes\n",
             "notes/a.md": "---\ntitle: a\n---\nText.\n",
         },
     )
     repository = open_repository(tmp_path)
-    assert set(repository.roles) == {"lab.glossary", "lab.audiences"}
-    glossary = repository.bindings("notes/a.md", Role("lab.glossary"))
-    assert (glossary.values, [item.rel for item in glossary.declarations]) == (
+    assert set(repository.roles) == {"lab.shade", "lab.tiers"}
+    shade = repository.bindings("notes/a.md", Role("lab.shade"))
+    assert (shade.values, [item.rel for item in shade.declarations]) == (
         ("base",),
         ["_index.md"],
     )
-    audiences = repository.bindings("notes/a.md", Role("lab.audiences", Merge.UNION))
-    assert audiences.values == ("general", "ml")
+    tiers = repository.bindings("notes/a.md", Role("lab.tiers", Merge.UNION))
+    assert tiers.values == ("t1", "t2")
 
 
 def test_a_role_without_a_key_is_a_configuration_error(tmp_path: Path) -> None:
-    bindings = {"index": "_index.md", "roles": {"lab.glossary": {"key": "glossary"}}}
+    bindings = {"index": "_index.md", "roles": {"lab.shade": {"key": "shade"}}}
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", {"bindings": bindings})
     with pytest.raises(ConfigurationError, match="no key for the role lab.notation"):
         open_repository(tmp_path).bindings("a.md", Role("lab.notation"))
@@ -288,7 +288,7 @@ def test_a_root_without_configuration_opens_empty(tmp_path: Path) -> None:
     assert repository.identity.id == "plain-lab"
     assert repository.configuration.targets is None and repository.roles == ()
     with pytest.raises(ConfigurationError, match="declares no section bindings"):
-        repository.bindings("a.md", Role("lab.glossary"))
+        repository.bindings("a.md", Role("lab.shade"))
     assert open_repository(root).resolve(Target(None, "x")).outcome is Outcome.LOCAL
 
 

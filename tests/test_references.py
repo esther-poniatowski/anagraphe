@@ -27,7 +27,7 @@ from anagraphe_read._references.syntaxes import references_of
 SECTION: dict[str, Any] = {
     "exclude": {"paths": ["templates/"]},
     "schemes": ["https", "mailto"],
-    "syntaxes": {"glossary": {"when": {"paths": ["/specs/*.yml"]}, "keys": ["source"]}},
+    "syntaxes": {"tables": {"when": {"paths": ["/specs/*.yml"]}, "keys": ["source"]}},
 }
 
 #: A repository that every case extends, holding each form of reference that resolves.

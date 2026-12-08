@@ -36,7 +36,7 @@ def matches(rel: str, patterns: Iterable[str]) -> bool:
 
     Examples
     --------
-    >>> matches("specs/glossary/terms.yml", ["specs/*.yml"]), matches("notes/a.md", ["*.yml"])
+    >>> matches("specs/tables/items.yml", ["specs/*.yml"]), matches("notes/a.md", ["*.yml"])
     (True, False)
     """
     return any(fnmatch.fnmatchcase(rel, pattern) for pattern in patterns)

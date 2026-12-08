@@ -53,8 +53,8 @@ def values_of(value: Any) -> tuple[str, ...] | None:
 
     Examples
     --------
-    >>> values_of("base"), values_of(["base", "ml", "base"])
-    (('base',), ('base', 'ml'))
+    >>> values_of("base"), values_of(["base", "t2", "base"])
+    (('base',), ('base', 't2'))
     >>> values_of([]), values_of(" "), values_of(["base", 3])
     (None, None, None)
     """

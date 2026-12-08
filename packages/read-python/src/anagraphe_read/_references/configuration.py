@@ -26,7 +26,7 @@ SECTION_KEYS = frozenset(
 #: The retired keys of the section, each with the declaration that replaces it.
 RETIRED_KEYS = {
     "markdown": "the files of a syntax under syntaxes.markdown.when, such as {types: [md, yml]}",
-    "records": "a syntax of keys under syntaxes, such as {glossary: {when: {...}, keys: [source]}}",
+    "records": "a syntax of keys under syntaxes, such as {tables: {when: {...}, keys: [source]}}",
 }
 #: The URL schemes resolved outside the repository when the section declares none.
 DEFAULT_SCHEMES = frozenset({"https", "http", "mailto"})

@@ -8,8 +8,8 @@ contract: anagraphe:bindings@1
 section:
   index: _index.md
   roles:
-    tool.glossary: {key: glossary, required: {types: [md], paths: [/notes/]}}
-    tool.audiences: {key: audiences}
+    tool.shade: {key: shade, required: {types: [md], paths: [/notes/]}}
+    tool.tiers: {key: tiers}
   records: {registry: registry.yml}
 files:
   registry.yml: |
@@ -19,78 +19,78 @@ files:
     properties:
       binds:
         properties:
-          glossary: {type: string, x-binds: tool.glossary}
+          shade: {type: string, x-binds: tool.shade}
 cases:
 - id: frontmatter-of-the-text
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    notes/a.md: "---\nglossary: own\n---\n"
+    _index.md: "---\nshade: root\n---\n"
+    notes/a.md: "---\nshade: own\n---\n"
   queries:
-  - {file: notes/a.md, role: tool.glossary, merge: override, values: [own], declarations: ["notes/a.md#/glossary"]}
+  - {file: notes/a.md, role: tool.shade, merge: override, values: [own], declarations: ["notes/a.md#/shade"]}
   issues: []
 - id: nearest-enclosing-index
   note: A file without frontmatter takes the binding of its directory.
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    notes/_index.md: "---\nglossary: notes\n---\n"
+    _index.md: "---\nshade: root\n---\n"
+    notes/_index.md: "---\nshade: notes\n---\n"
     notes/deep/a.md: "Text.\n"
   queries:
-  - {file: notes/deep/a.md, role: tool.glossary, merge: override, values: [notes], declarations: ["notes/_index.md#/glossary"]}
+  - {file: notes/deep/a.md, role: tool.shade, merge: override, values: [notes], declarations: ["notes/_index.md#/shade"]}
   issues: []
 - id: index-of-the-root
   note: The index of the root is the last link of the chain.
   files:
-    _index.md: "---\nglossary: root\n---\n"
+    _index.md: "---\nshade: root\n---\n"
     notes/a.md: "Text.\n"
   queries:
-  - {file: notes/a.md, role: tool.glossary, merge: override, values: [root], declarations: ["_index.md#/glossary"]}
+  - {file: notes/a.md, role: tool.shade, merge: override, values: [root], declarations: ["_index.md#/shade"]}
   issues: []
 - id: union-from-the-root
   note: Under union, the values join from the root down to the file, each value once.
   files:
-    _index.md: "---\naudiences: [general, ml]\n---\n"
-    notes/_index.md: "---\naudiences: [ml, physics]\nglossary: g\n---\n"
+    _index.md: "---\ntiers: [t1, t2]\n---\n"
+    notes/_index.md: "---\ntiers: [t2, t3]\nshade: g\n---\n"
     notes/a.md: "Text.\n"
   queries:
-  - {file: notes/a.md, role: tool.audiences, merge: union, values: [general, ml, physics], declarations: ["_index.md#/audiences", "notes/_index.md#/audiences"]}
-  - {file: notes/a.md, role: tool.audiences, merge: override, values: [ml, physics], declarations: ["notes/_index.md#/audiences"]}
+  - {file: notes/a.md, role: tool.tiers, merge: union, values: [t1, t2, t3], declarations: ["_index.md#/tiers", "notes/_index.md#/tiers"]}
+  - {file: notes/a.md, role: tool.tiers, merge: override, values: [t2, t3], declarations: ["notes/_index.md#/tiers"]}
   issues: []
 - id: record-marked-field
   note: A record of a registered contract binds through its marked field, not through the key of the role.
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    data/r.yml: "_schema: test:record@1\nglossary: ignored\nbinds: {glossary: record}\n"
+    _index.md: "---\nshade: root\n---\n"
+    data/r.yml: "_schema: test:record@1\nshade: ignored\nbinds: {shade: record}\n"
   queries:
-  - {file: data/r.yml, role: tool.glossary, merge: override, values: [record], declarations: ["data/r.yml#/binds/glossary"]}
+  - {file: data/r.yml, role: tool.shade, merge: override, values: [record], declarations: ["data/r.yml#/binds/shade"]}
   issues: []
 - id: configuration-file
   note: A file that is neither a text nor a registered record declares nothing itself.
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    config/checks.yml: "glossary: {paths: [notes/]}\n"
+    _index.md: "---\nshade: root\n---\n"
+    config/checks.yml: "shade: {paths: [notes/]}\n"
   queries:
-  - {file: config/checks.yml, role: tool.glossary, merge: override, values: [root], declarations: ["_index.md#/glossary"]}
+  - {file: config/checks.yml, role: tool.shade, merge: override, values: [root], declarations: ["_index.md#/shade"]}
   issues: []
 - id: null-declares-nothing
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    notes/a.md: "---\nglossary:\n---\n"
+    _index.md: "---\nshade: root\n---\n"
+    notes/a.md: "---\nshade:\n---\n"
   queries:
-  - {file: notes/a.md, role: tool.glossary, merge: override, values: [root], declarations: ["_index.md#/glossary"]}
+  - {file: notes/a.md, role: tool.shade, merge: override, values: [root], declarations: ["_index.md#/shade"]}
   issues: []
 - id: empty-list-is-invalid
   note: A declaration names at least one value, so an empty list is reported and ignored.
   files:
-    _index.md: "---\nglossary: root\n---\n"
-    notes/a.md: "---\nglossary: []\n---\n"
+    _index.md: "---\nshade: root\n---\n"
+    notes/a.md: "---\nshade: []\n---\n"
   queries:
-  - {file: notes/a.md, role: tool.glossary, merge: override, values: [root], declarations: ["_index.md#/glossary"]}
+  - {file: notes/a.md, role: tool.shade, merge: override, values: [root], declarations: ["_index.md#/shade"]}
   issues:
-  - [notes/a.md, invalid-binding, /glossary]
+  - [notes/a.md, invalid-binding, /shade]
 - id: required-text-unbound
   files:
     notes/a.md: "Text.\n"
   queries:
-  - {file: notes/a.md, role: tool.glossary, merge: override, values: [], declarations: []}
+  - {file: notes/a.md, role: tool.shade, merge: override, values: [], declarations: []}
   issues:
-  - [notes/a.md, unbound-text, tool.glossary]
+  - [notes/a.md, unbound-text, tool.shade]

@@ -26,15 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   field paths of `specs/conformance/field-paths.yml` read `subject.parts` and
   `progress["task.main_goal"]`. Each case keeps its identifier and its verdict. A consumer that runs the cases at an earlier tag keeps the
   former sample data.
-- Two messages of the configuration name no tool: a role is exemplified as `lab.glossary`, and the
+- Two messages of the configuration name no tool: a role is exemplified as `lab.shade`, and the
   retired configuration `anagraphe:configuration@2` states that `schema.frames` and `roles` are no
   longer read.
 - The samples take no value from a dependent or a consumer, a value held inside a compound
   included. The field path `relations[2].target` becomes `items[2].name` in
   `specs/conformance/field-paths.yml`, under the case identifier `key-position-key` in place of
   `profile-example`, and the parts of its expansion case are named `first part` and
-  `second part`. Each case keeps its verdict. A consumer that runs the cases at an earlier tag
-  keeps the former sample data.
+  `second part`. The roles of the text bindings take the neutral names `lab.shade` and
+  `lab.tiers`, with the keys `shade` and `tiers` and the values `t1`, `t2` and `t3`, in
+  `specs/conformance/bindings.yml`, in the tests and in the docstrings, and the message on a role
+  named without its tool cites `lab.shade`. Each case keeps its verdict. A consumer that runs the
+  cases at an earlier tag keeps the former sample data.
 
 ## [0.11.0] - 2026-12-07
 

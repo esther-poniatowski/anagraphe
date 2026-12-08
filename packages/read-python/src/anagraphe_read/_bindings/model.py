@@ -1,10 +1,10 @@
 """
 The roles that a tool reads in the bindings of a text, and the bindings resolved for them.
 
-A role names what a tool reads, such as the glossary of a text, as ``<tool>.<name>``, so that two
-tools never claim one role. The tool declares the merge rule of its role: ``override`` keeps the
-declaration nearest to the text, and ``union`` joins the values of every declaration, from the root
-down to the text.
+A role names a value that a tool reads for a text, such as ``lab.shade``, as ``<tool>.<name>``, so
+that two tools never claim one role. The tool declares the merge rule of its role: ``override``
+keeps the declaration nearest to the text, and ``union`` joins the values of every declaration,
+from the root down to the text.
 """
 
 from __future__ import annotations
@@ -32,12 +32,12 @@ class Role:
 
     Examples
     --------
-    >>> Role("lab.glossary").merge
+    >>> Role("lab.shade").merge
     <Merge.OVERRIDE: 'override'>
-    >>> Role("glossary")
+    >>> Role("shade")
     Traceback (most recent call last):
     ...
-    ValueError: a role is written <tool>.<name>, such as lab.glossary: glossary
+    ValueError: a role is written <tool>.<name>, such as lab.shade: shade
     """
 
     name: str
@@ -45,7 +45,7 @@ class Role:
 
     def __post_init__(self) -> None:
         if not ROLE_PATTERN.fullmatch(self.name):
-            raise ValueError(f"a role is written <tool>.<name>, such as lab.glossary: {self.name}")
+            raise ValueError(f"a role is written <tool>.<name>, such as lab.shade: {self.name}")
 
 
 @dataclass(frozen=True)
