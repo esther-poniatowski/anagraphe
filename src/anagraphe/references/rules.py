@@ -38,7 +38,7 @@ class Breach:
 
 @dataclass(frozen=True)
 class Unlinkable:
-    """Files that the other files must not cite, such as notes unfiled or superseded.
+    """Files that the other files must not cite, such as archived or queued notes.
 
     A pointer written in one of ``syntaxes`` and citing a file that ``target`` selects breaks the
     declaration, unless its holding file meets ``unless``. A file that ``target`` selects may cite
@@ -56,9 +56,9 @@ class Unlinkable:
         Examples
         --------
         >>> from anagraphe_read._core.filters import Filter
-        >>> rule = Unlinkable(Condition(filters=(Filter((("status", ("inbox",)),)),)))
-        >>> rule.reason({"status": "inbox"})
-        'has status inbox'
+        >>> rule = Unlinkable(Condition(filters=(Filter((("status", ("queued",)),)),)))
+        >>> rule.reason({"status": "queued"})
+        'has status queued'
         >>> Unlinkable(Condition(("/drafts/",))).reason({})
         'lies at an unlinkable path'
         """

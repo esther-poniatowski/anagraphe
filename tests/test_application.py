@@ -51,13 +51,13 @@ def _repository(root: Path) -> None:
     )
     _write(
         root / "notes" / "_index.md",
-        "---\nrole: index\nstatus: stable\naliases: [Notes]\ntags: []\n"
+        "---\nrole: index\nstatus: open\naliases: [Notes]\ntags: []\n"
         "index_type: module\ngroups:\n  - {id: '*', heading: Entries}\n---\n\n"
         "# Notes\n\n<!-- index groups -->\n<!-- /index -->\n",
     )
     _write(
         root / "notes" / "entry.md",
-        "---\nrole: note\nstatus: stable\nindex: '[Notes](notes/_index.md)'\n"
+        "---\nrole: note\nstatus: open\nindex: '[Notes](notes/_index.md)'\n"
         "aliases: [Entry]\ntags: []\npurpose: records one entry\n---\n\n# Entry\n",
     )
 
@@ -108,7 +108,7 @@ def test_blocking_issue_prevents_every_write(tmp_path: Path) -> None:
     _repository(tmp_path)
     _write(
         tmp_path / "broken" / "_index.md",
-        "---\nrole: index\nstatus: stable\naliases: [Broken]\ntags: []\n"
+        "---\nrole: index\nstatus: open\naliases: [Broken]\ntags: []\n"
         "index_type: unknown\ngroups:\n  - {id: '*'}\n---\n\n"
         "# Broken\n\n<!-- index groups -->\n<!-- /index -->\n",
     )
@@ -126,13 +126,13 @@ def test_atomic_write_restores_replaced_indexes(
     _repository(tmp_path)
     _write(
         tmp_path / "other" / "_index.md",
-        "---\nrole: index\nstatus: stable\naliases: [Other]\ntags: []\n"
+        "---\nrole: index\nstatus: open\naliases: [Other]\ntags: []\n"
         "index_type: module\ngroups:\n  - {id: '*', heading: Entries}\n---\n\n"
         "# Other\n\n<!-- index groups -->\n<!-- /index -->\n",
     )
     _write(
         tmp_path / "other" / "entry.md",
-        "---\nrole: note\nstatus: stable\nindex: '[Other](other/_index.md)'\n"
+        "---\nrole: note\nstatus: open\nindex: '[Other](other/_index.md)'\n"
         "aliases: [Other entry]\ntags: []\npurpose: records another entry\n---\n\n"
         "# Other entry\n",
     )

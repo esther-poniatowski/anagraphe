@@ -1,8 +1,7 @@
 """Behavioral tests for the files that the other files must not cite, ``references.unlinkable``.
 
-The cases follow the rule of the frontmatter checker from which the rule was ported: a superseded
-note is a violation to cite, an unfiled note a warning, an index cites freely, and a note that is
-itself unlinkable may cite its own kind.
+An archived note is a violation to cite, a queued note a warning, an index cites freely, and a note
+that is itself unlinkable may cite its own kind.
 """
 
 from __future__ import annotations
@@ -22,24 +21,24 @@ from anagraphe.cli import app
 from anagraphe.configuration import load_config
 from anagraphe.references.service import ReferenceChecker
 
-#: Superseded notes block, unfiled notes warn, and an index may cite a superseded note.
+#: Archived notes block, queued notes warn, and an index may cite an archived note.
 UNLINKABLE: list[dict[str, Any]] = [
     {
         "target": {"where": [{"status": ["archived", "deprecated"]}]},
         "unless": {"where": [{"role": "index"}]},
     },
-    {"target": {"where": [{"status": "inbox"}]}, "blocking": False},
+    {"target": {"where": [{"status": "queued"}]}, "blocking": False},
 ]
 
 FILES = {
-    "notes/stable.md": (
-        "---\nstatus: stable\n---\n# Stable\n\n"
-        "[old](archived.md), [[archived]], [new](inbox.md), [peer](peer.md) and `archived.md`.\n"
+    "notes/open.md": (
+        "---\nstatus: open\n---\n# Open\n\n"
+        "[old](archived.md), [[archived]], [new](queued.md), [peer](peer.md) and `archived.md`.\n"
     ),
-    "notes/peer.md": "---\nstatus: stable\n---\n# Peer\n",
-    "notes/archived.md": "---\nstatus: archived\n---\n# Archived\n\n[unfiled](inbox.md)\n",
-    "notes/inbox.md": "---\nstatus: inbox\n---\n# Inbox\n",
-    "notes/_index.md": "---\nrole: index\n---\n# Notes\n\n[old](archived.md), [new](inbox.md)\n",
+    "notes/peer.md": "---\nstatus: open\n---\n# Peer\n",
+    "notes/archived.md": "---\nstatus: archived\n---\n# Archived\n\n[queued](queued.md)\n",
+    "notes/queued.md": "---\nstatus: queued\n---\n# Queued\n",
+    "notes/_index.md": "---\nrole: index\n---\n# Notes\n\n[old](archived.md), [new](queued.md)\n",
 }
 
 
@@ -71,36 +70,36 @@ def _unlinkable(root: Path) -> list[Issue]:
     ]
 
 
-def test_superseded_and_unfiled_targets_are_reported(tmp_path: Path) -> None:
+def test_archived_and_queued_targets_are_reported(tmp_path: Path) -> None:
     """Each citing link of a declared syntax is reported, at the level of its entry."""
     _repository(tmp_path)
     found = {(issue.rel, issue.detail, issue.blocking) for issue in _unlinkable(tmp_path)}
     assert found == {
         (
-            "notes/stable.md",
+            "notes/open.md",
             "archived.md: notes/archived.md has status archived, so it must not be cited",
             True,
         ),
         (
-            "notes/stable.md",
+            "notes/open.md",
             "archived: notes/archived.md has status archived, so it must not be cited",
             True,
         ),
         (
-            "notes/stable.md",
-            "inbox.md: notes/inbox.md has status inbox, so it must not be cited",
+            "notes/open.md",
+            "queued.md: notes/queued.md has status queued, so it must not be cited",
             False,
         ),
         (
             "notes/_index.md",
-            "inbox.md: notes/inbox.md has status inbox, so it must not be cited",
+            "queued.md: notes/queued.md has status queued, so it must not be cited",
             False,
         ),
     }
 
 
 def test_an_unlinkable_file_cites_its_own_kind(tmp_path: Path) -> None:
-    """An archived note may cite an unfiled note, since it is unlinkable itself."""
+    """An archived note may cite a queued note, since it is unlinkable itself."""
     _repository(tmp_path)
     assert not [issue for issue in _unlinkable(tmp_path) if issue.rel == "notes/archived.md"]
 
@@ -159,10 +158,10 @@ def test_findings_log_locates_the_link(tmp_path: Path) -> None:
         if item["ruleId"] == "references/unlinkable-target"
     }
     assert found == {
-        ("references/unlinkable-target", "error", "path:notes/stable.md#link:archived.md"),
-        ("references/unlinkable-target", "error", "path:notes/stable.md#link:archived"),
-        ("references/unlinkable-target", "warning", "path:notes/stable.md#link:inbox.md"),
-        ("references/unlinkable-target", "warning", "path:notes/_index.md#link:inbox.md"),
+        ("references/unlinkable-target", "error", "path:notes/open.md#link:archived.md"),
+        ("references/unlinkable-target", "error", "path:notes/open.md#link:archived"),
+        ("references/unlinkable-target", "warning", "path:notes/open.md#link:queued.md"),
+        ("references/unlinkable-target", "warning", "path:notes/_index.md#link:queued.md"),
     }
 
 
@@ -170,9 +169,9 @@ def test_a_target_excluded_by_path_is_linkable(tmp_path: Path) -> None:
     """A template excluded by path holds the metadata of its instances, so citing it is no breach."""
     _repository(tmp_path, exclude={"paths": ["templates/"]})
     (tmp_path / "templates").mkdir()
-    (tmp_path / "templates/capture.md").write_text("---\nstatus: inbox\n---\n", encoding="utf-8")
+    (tmp_path / "templates/blank.md").write_text("---\nstatus: queued\n---\n", encoding="utf-8")
     (tmp_path / "notes/peer.md").write_text(
-        "---\nstatus: stable\n---\n# Peer\n\n[skeleton](../templates/capture.md)\n",
+        "---\nstatus: open\n---\n# Peer\n\n[skeleton](../templates/blank.md)\n",
         encoding="utf-8",
     )
     assert not [issue for issue in _unlinkable(tmp_path) if issue.rel == "notes/peer.md"]
