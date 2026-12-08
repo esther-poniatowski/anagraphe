@@ -37,7 +37,7 @@ def link_to(note: Note, index_dir: str) -> str:
 
     Examples
     --------
-    >>> link_to(Note("contacts/Jane Doe.md"), "contacts")
+    >>> link_to(Note("persons/Jane Doe.md"), "persons")
     'Jane%20Doe.md'
     """
     return urllib.parse.quote(posixpath.relpath(note.rel, index_dir or "."), safe="/#^")
@@ -48,14 +48,14 @@ def render_entry(note: Note, index_dir: str, show: Sequence[str]) -> list[str]:
 
     Examples
     --------
-    >>> note = Note("notes/lemma.md", status="wip", title="Lemma", purpose="derives the bound",
-    ...             contribution=("the gain decays",), blocked_by=("first-draft",))
+    >>> note = Note("notes/lemma.md", status="new", title="Lemma", purpose="derives the bound",
+    ...             contribution=("the value is finite",), blocked_by=("first-draft",))
     >>> render_entry(note, "notes", ("purpose", "status", "blocked_by", "contribution"))
-    ['- [Lemma](lemma.md): derives the bound (wip, blocked by first-draft)', '  - the gain decays']
-    >>> render_entry(Note("s.md", title="Panel", status="inbox",
-    ...                   data={"presenter": ["Ann Lee", "Bo Wu"], "attended": False}),
-    ...              "", ("presenter", "attended", "status"))
-    ['- [Panel](s.md) (Ann Lee, Bo Wu, not attended, inbox)']
+    ['- [Lemma](lemma.md): derives the bound (new, blocked by first-draft)', '  - the value is finite']
+    >>> render_entry(Note("s.md", title="Item", status="open",
+    ...                   data={"authors": ["Ann Lee", "Bo Wu"], "done": False}),
+    ...              "", ("authors", "done", "status"))
+    ['- [Item](s.md) (Ann Lee, Bo Wu, not done, open)']
     """
     line = f"- [{title_of(note)}]({link_to(note, index_dir)})"
     if "purpose" in show and note.purpose:
@@ -101,8 +101,8 @@ def render_body(
 def _display(name: str, value: Any) -> list[str]:
     """Return the displayed form of one key: a boolean by its name, a list joined by commas.
 
-    >>> _display("attended", True), _display("attended", False), _display("day", None)
-    (['attended'], ['not attended'], [])
+    >>> _display("done", True), _display("done", False), _display("day", None)
+    (['done'], ['not done'], [])
     """
     if isinstance(value, bool):
         return [name if value else f"not {name}"]

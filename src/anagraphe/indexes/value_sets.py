@@ -17,12 +17,12 @@ enumeration met in the order of that walk gives the values of a key.
 Examples
 --------
 >>> sets = value_sets({"properties": {
-...     "kind": {"enum": ["keynote", "talk"]},
-...     "outputs": {"type": "array", "items": {"enum": ["claim", "method"]}},
-...     "context_relations": {"items": {"properties": {"relation": {"enum": ["contrasts"]}}}},
+...     "kind": {"enum": ["major", "minor"]},
+...     "labels": {"type": "array", "items": {"enum": ["x", "y"]}},
+...     "context_relations": {"items": {"properties": {"relation": {"enum": ["pairs-with"]}}}},
 ...     "title": {"type": "string"}}}, "metadata.schema.yml")
 >>> dict(sets.values), sets.relations
-({'kind': ('keynote', 'talk'), 'outputs': ('claim', 'method')}, frozenset({'contrasts'}))
+({'kind': ('major', 'minor'), 'labels': ('x', 'y')}, frozenset({'pairs-with'}))
 """
 
 from __future__ import annotations

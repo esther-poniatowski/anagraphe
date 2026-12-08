@@ -103,7 +103,7 @@ class GroupSpec:
         --------
         >>> GroupSpec("parts", sequence=("m/a.md", "m/b.md")).links
         ('m/a.md', 'm/b.md')
-        >>> GroupSpec("talks", where=(("kind", ("talk",)),), sequence=("m/a.md",)).links
+        >>> GroupSpec("minors", where=(("kind", ("minor",)),), sequence=("m/a.md",)).links
         ()
         """
         if self.members is not None:
@@ -117,9 +117,9 @@ class GroupSpec:
 
         Examples
         --------
-        >>> GroupSpec("keynotes", where=(("kind", ("keynote",)),)).selects({"kind": "keynote"})
+        >>> GroupSpec("majors", where=(("kind", ("major",)),)).selects({"kind": "major"})
         True
-        >>> GroupSpec("missed", where=(("attended", ("false",)),)).selects({"attended": False})
+        >>> GroupSpec("undone", where=(("done", ("false",)),)).selects({"done": False})
         True
         >>> GroupSpec("tagged", where=(("tags", ("x",)),)).selects({"tags": ["y", "x"]})
         True
@@ -299,9 +299,9 @@ def parse_external(value: Any) -> tuple[tuple[ExternalSpec, ...], list[str]]:
 
     Examples
     --------
-    >>> parse_external([{"target": "[Basics](topics/basics.md)", "for": "the basics"},
-    ...                 {"target": "topics/x.md"}])
-    ((ExternalSpec(target='topics/basics.md', use='the basics'),), ['external 2: keys must be target and for', 'external 2: target is not a link [Title](path.md): topics/x.md'])
+    >>> parse_external([{"target": "[Basics](notes/basics.md)", "for": "the basics"},
+    ...                 {"target": "notes/x.md"}])
+    ((ExternalSpec(target='notes/basics.md', use='the basics'),), ['external 2: keys must be target and for', 'external 2: target is not a link [Title](path.md): notes/x.md'])
     >>> parse_external([{"target": "[Rule](https://example.org/r.md)", "for": "the rule"}])[0]
     (ExternalSpec(target='https://example.org/r.md', use='the rule'),)
     """
@@ -340,8 +340,8 @@ def parse_files(value: Any) -> tuple[tuple[FileSpec, ...], list[str]]:
 
     Examples
     --------
-    >>> parse_files([{"file": "program.pdf", "title": "Workshop program"}, {"file": "x.pdf"}])
-    ((FileSpec(file='program.pdf', title='Workshop program', purpose=None, group='*'),), ['file 2: must be a mapping with a file and a title'])
+    >>> parse_files([{"file": "guide.pdf", "title": "User guide"}, {"file": "x.pdf"}])
+    ((FileSpec(file='guide.pdf', title='User guide', purpose=None, group='*'),), ['file 2: must be a mapping with a file and a title'])
     """
     if value is None:
         return ((), [])
@@ -375,7 +375,7 @@ def parse_context_relations(
     Examples
     --------
     >>> relations, problems = parse_context_relations([
-    ...     {"source": "[A](m/a.md)", "relation": "contrasts", "target": "[B](m/b.md)",
+    ...     {"source": "[A](m/a.md)", "relation": "pairs-with", "target": "[B](m/b.md)",
     ...      "for": "the scale of the claim"}, {"source": "m/a.md"}])
     >>> relations[0].target, problems
     ('m/b.md', ['relation 2: keys must be source, relation, target and optionally for', 'relation 2: source is not a link [Title](path.md): m/a.md', 'relation 2: target is not a link [Title](path.md): '])

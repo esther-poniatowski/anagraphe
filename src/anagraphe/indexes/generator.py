@@ -56,7 +56,7 @@ class Settings:
     """The repository declarations read by the generator."""
 
     entry_point: str
-    #: Roles that an index lists in its control block, never as entries, such as a worklog.
+    #: Roles that an index lists in its control block, never as entries, such as a log.
     unlisted_roles: frozenset[str]
     #: Whether a repository-relative path is excluded from every check.
     is_exempt: Callable[[Path], bool]

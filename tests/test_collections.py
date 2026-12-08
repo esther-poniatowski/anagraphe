@@ -73,7 +73,7 @@ RELATIONS = {
     "properties": {
         "context_relations": {
             "type": "array",
-            "items": {"properties": {"relation": {"enum": ["contrasts"]}}},
+            "items": {"properties": {"relation": {"enum": ["pairs-with"]}}},
         }
     }
 }
@@ -129,13 +129,13 @@ def test_filter_assigns_each_member_to_the_first_matching_group(tmp_path: Path) 
     _index(
         tmp_path,
         [
-            {"id": "talks", "where": {"kind": "talk"}},
-            {"id": "events", "where": {"kind": ["talk", "keynote"]}},
+            {"id": "minors", "where": {"kind": "minor"}},
+            {"id": "pair", "where": {"kind": ["minor", "major"]}},
             {"id": "*"},
         ],
     )
-    _note(tmp_path, "a.md", kind="keynote")
-    _note(tmp_path, "b.md", kind="talk")
+    _note(tmp_path, "a.md", kind="major")
+    _note(tmp_path, "b.md", kind="minor")
     _note(tmp_path, "c.md")
     assert _entries(tmp_path) == ["b.md", "a.md", "c.md"]
 
@@ -145,10 +145,10 @@ def test_explicit_members_prevail_over_the_filter_of_an_earlier_group(tmp_path: 
     _repository(tmp_path)
     _index(
         tmp_path,
-        [{"id": "talks", "where": {"kind": "talk"}}, {"id": "kept", "members": [_link("a.md")]}],
+        [{"id": "minors", "where": {"kind": "minor"}}, {"id": "kept", "members": [_link("a.md")]}],
     )
-    _note(tmp_path, "a.md", kind="talk")
-    _note(tmp_path, "b.md", kind="talk")
+    _note(tmp_path, "a.md", kind="minor")
+    _note(tmp_path, "b.md", kind="minor")
     assert _entries(tmp_path) == ["b.md", "a.md"]
 
 
@@ -182,10 +182,10 @@ def test_member_matching_no_group_joins_only_a_declared_catch_all(
 ) -> None:
     """A member matching no filter must join the group * if declared, and be reported otherwise."""
     _repository(tmp_path)
-    groups: list[dict[str, Any]] = [{"id": "talks", "where": {"kind": "talk"}}]
+    groups: list[dict[str, Any]] = [{"id": "minors", "where": {"kind": "minor"}}]
     _index(tmp_path, groups + ([{"id": "*", "heading": "Others"}] if catch_all else []))
-    _note(tmp_path, "a.md", kind="talk")
-    _note(tmp_path, "b.md", kind="poster")
+    _note(tmp_path, "a.md", kind="minor")
+    _note(tmp_path, "b.md", kind="middle")
     result = _run(tmp_path, "write")
     rendered = ENTRY.findall((tmp_path / "m" / "_index.md").read_text(encoding="utf-8"))
     unplaced = _found(result, "unplaced-member")
@@ -223,30 +223,30 @@ def test_members_naming_a_file_outside_the_folder_is_a_violation(tmp_path: Path)
 
 def test_categorical_key_sorts_by_declared_values_then_secondary_key(tmp_path: Path) -> None:
     """A categorical key must sort in its declared order, and a second key break its ties."""
-    _repository(tmp_path, _enums(kind=["keynote", "talk"]))
+    _repository(tmp_path, _enums(kind=["major", "minor"]))
     _index(tmp_path, [{"id": "*", "sort": ["kind", "day"]}])
-    _note(tmp_path, "a.md", kind="talk", day="2")
-    _note(tmp_path, "b.md", kind="talk", day="1")
-    _note(tmp_path, "c.md", kind="keynote", day="3")
+    _note(tmp_path, "a.md", kind="minor", day="2")
+    _note(tmp_path, "b.md", kind="minor", day="1")
+    _note(tmp_path, "c.md", kind="major", day="3")
     assert _entries(tmp_path) == ["c.md", "b.md", "a.md"]
 
 
 def test_order_overrides_the_declared_values(tmp_path: Path) -> None:
     """The order of a group must prevail over the declared order of its first sort key."""
-    _repository(tmp_path, _enums(kind=["keynote", "talk"]))
-    _index(tmp_path, [{"id": "*", "sort": "kind", "order": ["talk", "keynote"]}])
-    _note(tmp_path, "a.md", kind="keynote")
-    _note(tmp_path, "b.md", kind="talk")
+    _repository(tmp_path, _enums(kind=["major", "minor"]))
+    _index(tmp_path, [{"id": "*", "sort": "kind", "order": ["minor", "major"]}])
+    _note(tmp_path, "a.md", kind="major")
+    _note(tmp_path, "b.md", kind="minor")
     assert _entries(tmp_path) == ["b.md", "a.md"]
 
 
 def test_value_missing_from_order_warns_and_sorts_after_ranked_values(tmp_path: Path) -> None:
     """A value that the order of a group omits must warn, and sort after the ranked values."""
     _repository(tmp_path)
-    _index(tmp_path, [{"id": "*", "sort": "kind", "order": ["talk", "keynote"]}])
+    _index(tmp_path, [{"id": "*", "sort": "kind", "order": ["minor", "major"]}])
     _note(tmp_path, "a.md", kind="demo")
-    _note(tmp_path, "b.md", kind="keynote")
-    _note(tmp_path, "c.md", kind="talk")
+    _note(tmp_path, "b.md", kind="major")
+    _note(tmp_path, "c.md", kind="minor")
     assert _entries(tmp_path) == ["c.md", "b.md", "a.md"]
     warnings = _found(_run(tmp_path), "unranked-value")
     assert [(issue.rel, issue.blocking) for issue in warnings] == [("m/a.md", False)]
@@ -286,7 +286,7 @@ def test_sort_key_held_by_no_member_is_a_violation(tmp_path: Path) -> None:
 def test_empty_group_reports_no_sort_key(tmp_path: Path) -> None:
     """A group holding no member yet sorts nothing, so its sort key must not be reported."""
     _repository(tmp_path)
-    _index(tmp_path, [{"id": "debates", "where": {"kind": "debate"}, "sort": "day"}, {"id": "*"}])
+    _index(tmp_path, [{"id": "extras", "where": {"kind": "extra"}, "sort": "day"}, {"id": "*"}])
     _note(tmp_path, "a.md", day=1)
     assert _found(_run(tmp_path), "malformed-groups") == []
 
@@ -374,11 +374,11 @@ def test_member_named_by_two_groups_is_a_violation(tmp_path: Path) -> None:
 def test_filter_naming_an_undeclared_key_is_a_violation(tmp_path: Path) -> None:
     """A filter on a key that no member declares must be reported as a typo."""
     _repository(tmp_path)
-    _index(tmp_path, [{"id": "talks", "where": {"knid": "talk"}}, {"id": "*"}])
-    _note(tmp_path, "a.md", kind="talk")
+    _index(tmp_path, [{"id": "minors", "where": {"knid": "minor"}}, {"id": "*"}])
+    _note(tmp_path, "a.md", kind="minor")
     found = _found(_run(tmp_path), "unknown-filter-key")
     assert [issue.detail for issue in found] == [
-        "where of group talks names knid, which no member declares"
+        "where of group minors names knid, which no member declares"
     ]
 
 
@@ -387,31 +387,31 @@ def test_categorical_value_outside_its_declared_values_is_a_violation(tmp_path: 
 
     A declared value that the order of the group omits is only a warning.
     """
-    _repository(tmp_path, _enums(kind=["keynote", "talk"]))
+    _repository(tmp_path, _enums(kind=["major", "minor"]))
     _index(
         tmp_path,
         [
-            {"id": "talks", "where": {"kind": "tlak"}},
-            {"id": "*", "sort": "kind", "order": ["talk", "demo"]},
+            {"id": "minors", "where": {"kind": "mnior"}},
+            {"id": "*", "sort": "kind", "order": ["minor", "demo"]},
         ],
     )
-    _note(tmp_path, "a.md", kind="keynote")
-    _note(tmp_path, "b.md", kind="poster")
+    _note(tmp_path, "a.md", kind="major")
+    _note(tmp_path, "b.md", kind="middle")
     result = _run(tmp_path)
     found = _found(result, "undeclared-value")
     assert sorted((issue.rel, issue.detail) for issue in found) == [
         (
             "m/_index.md",
-            "order of group *: kind admits no value demo; its values are keynote, talk",
+            "order of group *: kind admits no value demo; its values are major, minor",
         ),
         (
             "m/_index.md",
-            "where of group talks: kind admits no value tlak; its values are keynote, talk",
+            "where of group minors: kind admits no value mnior; its values are major, minor",
         ),
         (
             "m/b.md",
-            "kind holds poster, which group * in m/_index.md sorts by, outside its declared "
-            "values: keynote, talk",
+            "kind holds middle, which group * in m/_index.md sorts by, outside its declared "
+            "values: major, minor",
         ),
     ]
     assert all(issue.blocking for issue in found)
@@ -430,13 +430,13 @@ def test_categorical_value_outside_its_declared_values_is_a_violation(tmp_path: 
             "or list the files under members",
         ),
         (
-            [{"id": "*", "where": {"kind": "talk"}, "sequence": [_link("a.md")]}],
+            [{"id": "*", "where": {"kind": "minor"}, "sequence": [_link("a.md")]}],
             "",
             "group * is a registry, so the order of its sequence is ignored: set mode sequence, "
             "or remove the sequence",
         ),
         (
-            [{"id": "*", "order": ["talk"]}],
+            [{"id": "*", "order": ["minor"]}],
             "",
             "group * sorts first by title, so its order is ignored: sort first by the "
             "categorical key that order ranks",
@@ -470,7 +470,7 @@ def test_categorical_value_outside_its_declared_values_is_a_violation(tmp_path: 
                 {
                     "id": "*",
                     "mode": "sequence",
-                    "where": {"kind": "talk"},
+                    "where": {"kind": "minor"},
                     "sequence": [_link("a.md")],
                 }
             ],
@@ -485,7 +485,7 @@ def test_source_of_order_ignored_by_the_mode_is_a_violation(
     """A sequence, an order or a manifest that the group cannot apply must be reported."""
     _repository(tmp_path, configuration=configuration)
     _index(tmp_path, groups)
-    _note(tmp_path, "a.md", kind="talk")
+    _note(tmp_path, "a.md", kind="minor")
     found = _found(_run(tmp_path), "ignored-order")
     assert [issue.detail for issue in found] == [detail]
     assert all(issue.blocking for issue in found)
@@ -583,12 +583,12 @@ def test_sequence_group_without_a_source_of_order_is_a_violation(tmp_path: Path)
 def test_external_names_files_outside_the_collection(tmp_path: Path) -> None:
     """An outside dependency, local or remote, must pass, and a listed member be reported."""
     _repository(tmp_path)
-    _write(tmp_path / "shared" / "kernels.md", "# Kernels\n")
+    _write(tmp_path / "shared" / "basics.md", "# Basics\n")
     _index(
         tmp_path,
         [{"id": "*"}],
         external=[
-            {"target": "[Kernels](shared/kernels.md)", "for": "the kernel of the model"},
+            {"target": "[Basics](shared/basics.md)", "for": "the basics of the model"},
             {"target": _link("a.md"), "for": "the first note"},
             {"target": "[Rule](https://example.org/rules/r.md)", "for": "the rule of a repository"},
         ],
@@ -609,7 +609,7 @@ def test_context_relations_are_validated_against_the_metadata_schema(tmp_path: P
         tmp_path,
         [{"id": "*"}],
         context_relations=[
-            {"source": _link("a.md"), "relation": "contrasts", "target": _link("b.md")},
+            {"source": _link("a.md"), "relation": "pairs-with", "target": _link("b.md")},
             {"source": _link("a.md"), "relation": "visualizes", "target": _link("b.md")},
         ],
     )
@@ -627,7 +627,7 @@ def test_context_relation_links_are_url_decoded(tmp_path: Path) -> None:
         tmp_path,
         [{"id": "*"}],
         context_relations=[
-            {"source": "[A b](m/a%20b.md)", "relation": "contrasts", "target": _link("c.md")}
+            {"source": "[A b](m/a%20b.md)", "relation": "pairs-with", "target": _link("c.md")}
         ],
     )
     _note(tmp_path, "a b.md")
@@ -638,8 +638,8 @@ def test_context_relation_links_are_url_decoded(tmp_path: Path) -> None:
 def test_group_declaring_members_and_where_is_reported(tmp_path: Path) -> None:
     """A filter that an explicit list of the same group overrides must not pass silently."""
     _repository(tmp_path)
-    _index(tmp_path, [{"id": "*", "members": [_link("a.md")], "where": {"kind": "talk"}}])
-    _note(tmp_path, "a.md", kind="talk")
+    _index(tmp_path, [{"id": "*", "members": [_link("a.md")], "where": {"kind": "minor"}}])
+    _note(tmp_path, "a.md", kind="minor")
     assert [issue.detail for issue in _found(_run(tmp_path), "malformed-groups")] == [
         "group 1: members prevails over where, so where selects nothing"
     ]
@@ -775,15 +775,15 @@ def test_superseded_note_must_hold_an_archived_status(tmp_path: Path) -> None:
     The check covers every member, the members that no group holds included.
     """
     _repository(tmp_path, configuration="archived_statuses: [archived]\n")
-    _index(tmp_path, [{"id": "talks", "where": {"kind": "talk"}}])
-    _note(tmp_path, "a.md", kind="talk", status="archived", superseded_by=_link("b.md"))
-    _note(tmp_path, "b.md", kind="talk", status="wip", superseded_by=_link("a.md"))
+    _index(tmp_path, [{"id": "minors", "where": {"kind": "minor"}}])
+    _note(tmp_path, "a.md", kind="minor", status="archived", superseded_by=_link("b.md"))
+    _note(tmp_path, "b.md", kind="minor", status="new", superseded_by=_link("a.md"))
     _note(tmp_path, "c.md", purpose=None, superseded_by=_link("a.md"))
     found = _found(_run(tmp_path), "unarchived-superseded")
     assert [(issue.rel, issue.detail, issue.blocking) for issue in found] == [
         (
             "m/b.md",
-            "superseded_by belongs to an archived note, whereas the status wip is not "
+            "superseded_by belongs to an archived note, whereas the status new is not "
             "declared under indexes.archived_statuses: archived",
             True,
         ),
@@ -804,7 +804,7 @@ def test_superseded_note_must_hold_an_archived_status(tmp_path: Path) -> None:
             "indexes.archived_statuses must be a list of strings",
         ),
         (
-            _enums(status=["wip", "stable"]),
+            _enums(status=["new", "old"]),
             "archived_statuses: [archived]\n",
             "indexes.archived_statuses names a status outside the enumeration of status in the "
             "metadata schema: archived",
@@ -831,7 +831,7 @@ def test_the_values_of_a_key_come_from_a_referenced_enumeration(tmp_path: Path) 
         tmp_path,
         {
             "allOf": [{"$ref": "kinds.schema.yml"}],
-            "properties": {"outputs": {"type": "array", "items": {"enum": ["claim", "method"]}}},
+            "properties": {"labels": {"type": "array", "items": {"enum": ["x", "y"]}}},
         },
     )
     _write(
@@ -839,18 +839,18 @@ def test_the_values_of_a_key_come_from_a_referenced_enumeration(tmp_path: Path) 
         yaml.safe_dump(
             {
                 "properties": {"kind": {"$ref": "#/$defs/kind"}},
-                "$defs": {"kind": {"enum": ["talk", "keynote"]}},
+                "$defs": {"kind": {"enum": ["minor", "major"]}},
             }
         ),
     )
     _index(tmp_path, [{"id": "*", "sort": "kind"}])
-    _note(tmp_path, "a.md", kind="keynote")
-    _note(tmp_path, "b.md", kind="talk")
+    _note(tmp_path, "a.md", kind="major")
+    _note(tmp_path, "b.md", kind="minor")
     assert _entries(tmp_path) == ["b.md", "a.md"]
-    _note(tmp_path, "c.md", outputs=["claim"])
-    _index(tmp_path, [{"id": "out", "where": {"outputs": "theorem"}}, {"id": "*"}])
+    _note(tmp_path, "c.md", labels=["x"])
+    _index(tmp_path, [{"id": "out", "where": {"labels": "z"}}, {"id": "*"}])
     assert [issue.detail for issue in _found(_run(tmp_path), "undeclared-value")] == [
-        "where of group out: outputs admits no value theorem; its values are claim, method"
+        "where of group out: labels admits no value z; its values are x, y"
     ]
 
 
@@ -873,11 +873,11 @@ def test_an_absolute_reference_resolves_through_the_registry_of_the_records(
     )
     _write(
         tmp_path / "specs" / "kinds.schema.yml",
-        yaml.safe_dump({"$id": uri, "$defs": {"kind": {"enum": ["talk", "keynote"]}}}),
+        yaml.safe_dump({"$id": uri, "$defs": {"kind": {"enum": ["minor", "major"]}}}),
     )
     _index(tmp_path, [{"id": "*", "sort": "kind"}])
-    _note(tmp_path, "a.md", kind="keynote")
-    _note(tmp_path, "b.md", kind="talk")
+    _note(tmp_path, "a.md", kind="major")
+    _note(tmp_path, "b.md", kind="minor")
     assert _entries(tmp_path) == ["b.md", "a.md"]
 
 
@@ -900,8 +900,8 @@ def test_without_an_enumeration_a_relation_and_a_key_are_open(tmp_path: Path) ->
             {"source": _link("a.md"), "relation": "visualizes", "target": _link("b.md")}
         ],
     )
-    _note(tmp_path, "a.md", kind="talk")
-    _note(tmp_path, "b.md", kind="keynote")
+    _note(tmp_path, "a.md", kind="minor")
+    _note(tmp_path, "b.md", kind="major")
     result = _run(tmp_path, "write")
     assert not _found(result, "invalid-context-relation")
     assert ENTRY.findall((tmp_path / "m" / "_index.md").read_text(encoding="utf-8")) == [
@@ -912,10 +912,10 @@ def test_without_an_enumeration_a_relation_and_a_key_are_open(tmp_path: Path) ->
 
 def test_an_unlisted_role_stays_out_of_the_entries(tmp_path: Path) -> None:
     """A note of a role under unlisted_roles is listed in the control block, never as an entry."""
-    _repository(tmp_path, configuration="unlisted_roles: [worklog]\n")
+    _repository(tmp_path, configuration="unlisted_roles: [log]\n")
     _index(tmp_path, [{"id": "*"}])
     _note(tmp_path, "a.md")
-    _note(tmp_path, "todo.md", role="worklog")
+    _note(tmp_path, "todo.md", role="log")
     assert _entries(tmp_path) == ["a.md"]
 
 

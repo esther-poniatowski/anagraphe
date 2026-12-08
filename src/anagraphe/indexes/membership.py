@@ -15,12 +15,12 @@ reports it. The checks of the membership are reported on the index, since the in
 Examples
 --------
 >>> groups = (GroupSpec("parts", sequence=("m/b.md",)),
-...           GroupSpec("talks", where=(("kind", ("talk",)),)), GroupSpec("*"))
->>> members = [Note("m/a.md", data={"kind": "talk"}), Note("m/b.md", data={"kind": "talk"}),
+...           GroupSpec("minors", where=(("kind", ("minor",)),)), GroupSpec("*"))
+>>> members = [Note("m/a.md", data={"kind": "minor"}), Note("m/b.md", data={"kind": "minor"}),
 ...            Note("m/c.md")]
 >>> membership = assign("m/_index.md", groups, members, {}, lambda rel: True)
 >>> membership.assigned, membership.issues
-({'m/a.md': 'talks', 'm/b.md': 'parts', 'm/c.md': '*'}, [])
+({'m/a.md': 'minors', 'm/b.md': 'parts', 'm/c.md': '*'}, [])
 """
 
 from __future__ import annotations

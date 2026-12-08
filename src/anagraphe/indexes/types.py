@@ -19,21 +19,21 @@ Examples
 >>> types = IndexTypes({
 ...     "module.schema.yaml": {**schema, "$id": "module.schema.yaml",
 ...                            "x-default-mode": "registry"},
-...     "event.schema.yaml": {**schema, "$id": "event.schema.yaml",
-...                           "x-default-mode": "sequence",
-...                           "x-location": "conferences/*/_index.md",
-...                           "properties": {"website": {"type": "string",
-...                                                      "pattern": "^https?://\\\\S+$"}}},
-...     "artifact.schema.yaml": {**schema, "$id": "artifact.schema.yaml",
-...                              "x-default-mode": "sequence",
-...                              "x-location": "artifacts/*/_index.md"},
+...     "series.schema.yaml": {**schema, "$id": "series.schema.yaml",
+...                            "x-default-mode": "sequence",
+...                            "x-location": "series/*/_index.md",
+...                            "properties": {"url": {"type": "string",
+...                                                   "pattern": "^https?://\\\\S+$"}}},
+...     "bundle.schema.yaml": {**schema, "$id": "bundle.schema.yaml",
+...                            "x-default-mode": "sequence",
+...                            "x-location": "bundles/*/_index.md"},
 ... })
->>> types.resolve("conferences/2026-08-meeting/_index.md", None)[0].name
-'event'
->>> types.resolve("topics/basics/_index.md", "event")[1]
+>>> types.resolve("series/2001-02-meeting/_index.md", None)[0].name
+'series'
+>>> types.resolve("notes/basics/_index.md", "series")[1]
 []
->>> types.resolve("artifacts/poster/_index.md", "module")[1]
-['the location artifacts/*/_index.md fixes the type artifact']
+>>> types.resolve("bundles/one/_index.md", "module")[1]
+['the location bundles/*/_index.md fixes the type bundle']
 """
 
 from __future__ import annotations
@@ -84,8 +84,8 @@ class IndexType:
 
         Examples
         --------
-        >>> kind = IndexType("artifact", 1, "sequence", frozenset(), location="artifacts/*/_index.md")
-        >>> kind.fixed_by("artifacts/poster/_index.md"), kind.fixed_by("artifacts/poster/md/_index.md")
+        >>> kind = IndexType("bundle", 1, "sequence", frozenset(), location="bundles/*/_index.md")
+        >>> kind.fixed_by("bundles/one/_index.md"), kind.fixed_by("bundles/one/md/_index.md")
         (True, False)
         """
         if self.location is None:
@@ -220,15 +220,15 @@ class IndexTypes:
 
         Examples
         --------
-        >>> event = {"$schema": "https://json-schema.org/draft/2020-12/schema",
-        ...          "$id": "event.schema.yaml", "type": "object",
-        ...          "x-default-mode": "sequence",
-        ...          "properties": {"website": {"type": "string",
-        ...                                       "pattern": "^https?://\\\\S+$"}}}
-        >>> types = IndexTypes({"event.schema.yaml": event})
-        >>> types.validate(types.types["event"], {"date": datetime.date(2026, 8, 4),
-        ...                                       "website": "conference.org"})
-        ["website: 'conference.org' does not match '^https?://\\\\\\\\S+$'"]
+        >>> series = {"$schema": "https://json-schema.org/draft/2020-12/schema",
+        ...           "$id": "series.schema.yaml", "type": "object",
+        ...           "x-default-mode": "sequence",
+        ...           "properties": {"url": {"type": "string",
+        ...                                  "pattern": "^https?://\\\\S+$"}}}
+        >>> types = IndexTypes({"series.schema.yaml": series})
+        >>> types.validate(types.types["series"], {"date": datetime.date(2001, 2, 3),
+        ...                                        "url": "example.org"})
+        ["url: 'example.org' does not match '^https?://\\\\\\\\S+$'"]
         """
         identifier = next(
             identifier for identifier in self.schemas if self._name(identifier) == kind.name

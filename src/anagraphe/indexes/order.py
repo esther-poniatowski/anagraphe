@@ -51,8 +51,8 @@ def date_of(note: Note) -> str | None:
 
     Examples
     --------
-    >>> date_of(Note("events/2026-08-04_keynote.md")), date_of(Note("x.md", date="2026-09"))
-    ('2026-08-04', '2026-09')
+    >>> date_of(Note("items/2001-02-03_major.md")), date_of(Note("x.md", date="2001-03"))
+    ('2001-02-03', '2001-03')
     """
     if note.date:
         return note.date
@@ -94,11 +94,11 @@ class Collation:
     ['b.md', 'a.md', '2026-01-02_c.md']
     >>> [note.rel for note in sorted(notes, key=Collation(("date",)).key)]
     ['2026-01-02_c.md', 'b.md', 'a.md']
-    >>> talks = [Note("x.md", title="X", data={"kind": "talk", "day": "2"}),
-    ...          Note("y.md", title="Y", data={"kind": "keynote", "day": "3"}),
-    ...          Note("z.md", title="Z", data={"kind": "talk", "day": "1"})]
-    >>> by_kind = Collation(("kind", "day"), {"kind": ("keynote", "talk")})
-    >>> [note.rel for note in sorted(talks, key=by_kind.key)]
+    >>> members = [Note("x.md", title="X", data={"kind": "minor", "day": "2"}),
+    ...          Note("y.md", title="Y", data={"kind": "major", "day": "3"}),
+    ...          Note("z.md", title="Z", data={"kind": "minor", "day": "1"})]
+    >>> by_kind = Collation(("kind", "day"), {"kind": ("major", "minor")})
+    >>> [note.rel for note in sorted(members, key=by_kind.key)]
     ['y.md', 'z.md', 'x.md']
     """
 
@@ -112,9 +112,9 @@ class Collation:
 
         Examples
         --------
-        >>> group = GroupSpec("talks", sort=("kind", "status"), order=("talk", "keynote"))
-        >>> Collation.of(group, {"kind": ("keynote", "talk"), "status": ("wip", "stable")}).ranks
-        {'kind': ('talk', 'keynote'), 'status': ('wip', 'stable')}
+        >>> group = GroupSpec("minors", sort=("kind", "status"), order=("minor", "major"))
+        >>> Collation.of(group, {"kind": ("major", "minor"), "status": ("new", "old")}).ranks
+        {'kind': ('minor', 'major'), 'status': ('new', 'old')}
         """
         ranks = {key: values[key] for key in group.sort if key in values and key not in SORT_KEYS}
         if group.order and group.sort[0] not in SORT_KEYS:
@@ -151,7 +151,7 @@ class Collation:
 
         Examples
         --------
-        >>> Collation(("kind",), {"kind": ("talk",)}).undeclared(Note("x.md", data={"kind": "demo"}))
+        >>> Collation(("kind",), {"kind": ("minor",)}).undeclared(Note("x.md", data={"kind": "demo"}))
         [('kind', 'demo')]
         """
         return [

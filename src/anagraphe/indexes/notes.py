@@ -80,8 +80,8 @@ def iso_date(value: Any) -> str | None:
     Examples
     --------
     >>> import datetime
-    >>> iso_date(datetime.date(2026, 8, 4)), iso_date("2026-08"), iso_date(None)
-    ('2026-08-04', '2026-08', None)
+    >>> iso_date(datetime.date(2001, 2, 3)), iso_date("2001-02"), iso_date(None)
+    ('2001-02-03', '2001-02', None)
     """
     if value is None or value == "":
         return None

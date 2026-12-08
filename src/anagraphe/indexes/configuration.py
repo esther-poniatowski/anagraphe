@@ -87,7 +87,7 @@ class IndexConfig:
     generated_areas: frozenset[str] = frozenset()
     #: The statuses of an archived note, the only notes that may declare ``superseded_by``.
     archived_statuses: tuple[str, ...] = ()
-    #: The roles that an index lists in its control block, never as entries, such as a worklog.
+    #: The roles that an index lists in its control block, never as entries, such as a log.
     unlisted_roles: frozenset[str] = frozenset()
     #: The files tolerating a retired key until a declared migration.
     migrations: tuple[MigrationClass, ...] = ()

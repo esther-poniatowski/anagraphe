@@ -13,9 +13,9 @@ a valid value. The caller attaches the file and the kind of issue.
 
 Examples
 --------
->>> rules = FieldRules({"kind": ("keynote", "talk")}, frozenset({"contrasts"}), ("archived",))
+>>> rules = FieldRules({"kind": ("major", "minor")}, frozenset({"pairs-with"}), ("archived",))
 >>> rules.values["kind"], sorted(rules.relations or ()), rules.archived
-(('keynote', 'talk'), ['contrasts'], ('archived',))
+(('major', 'minor'), ['pairs-with'], ('archived',))
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ class FieldRules:
         Examples
         --------
         >>> rules = FieldRules(archived=("archived",))
-        >>> rules.check_superseded("archived"), rules.check_superseded("wip")
-        ([], ['the status wip is not declared under indexes.archived_statuses: archived'])
+        >>> rules.check_superseded("archived"), rules.check_superseded("new")
+        ([], ['the status new is not declared under indexes.archived_statuses: archived'])
         >>> FieldRules().check_superseded(None)
         ['the file declares no status']
         """
