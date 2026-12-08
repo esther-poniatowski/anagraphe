@@ -97,7 +97,7 @@ def shaped(token: str) -> bool:
 
     Examples
     --------
-    >>> [shaped(token) for token in ("exchanges", "a.md", "exchanges/", "m/a.md")]
+    >>> [shaped(token) for token in ("folder", "a.md", "folder/", "m/a.md")]
     [False, True, True, True]
     """
     return "/" in token or "." in token.strip(".")

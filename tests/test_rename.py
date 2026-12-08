@@ -37,7 +37,7 @@ REGISTRY = (
 SCHEMAS = {
     "specs/schema-registry.yml": REGISTRY,
     "schemas/person.schema.yml": (
-        "x-identifier: identity.id\nproperties:\n  identity:\n    properties:\n"
+        "x-identifier: about.id\nproperties:\n  about:\n    properties:\n"
         "      id: {type: string}\n"
     ),
     "schemas/citing.schema.yml": (
@@ -65,7 +65,7 @@ RENAMED = {
         "records:\n  ada: {path: people/ada.yml, format: yaml}\n"
         "  self: {path: notes/self.md, format: markdown}\nretired: {}\n"
     ),
-    "people/ada.yml": "_schema: test:person@1\nidentity: {id: ada}\n",
+    "people/ada.yml": "_schema: test:person@1\nabout: {id: ada}\n",
     "notes/self.md": (
         "---\n_schema: test:citing@1\nid: self\nprofile: {repository: x-lab, id: ada}\n---\n"
         "# Self\n"

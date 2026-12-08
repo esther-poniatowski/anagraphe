@@ -205,7 +205,7 @@ class Declarations:
                 node,
                 at,
                 f"{IDENTIFIER} {value!r} is not a dotted path of property names, such as "
-                "identity.id",
+                "about.id",
             )
             return None
         segments = tuple(value.split("."))

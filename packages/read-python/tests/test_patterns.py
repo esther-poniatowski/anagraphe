@@ -30,7 +30,7 @@ PROBES = (
     "a-b",
     "Unit_1",
     "x:y@1",
-    "identity.id",
+    "about.id",
     "a[0]",
     'a["b.c"]',
     "a[*].b",

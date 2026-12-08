@@ -342,8 +342,8 @@ def from_pointer(text: str, document: Any) -> FieldPath:
     --------
     >>> from_pointer('/items/0', {'items': ['x']}), from_pointer('/items/0', {'items': {'0': 'x'}})
     (('items', 0), ('items', '0'))
-    >>> from_pointer('/identity/id', {'identity': {}})
-    ('identity', 'id')
+    >>> from_pointer('/about/id', {'about': {}})
+    ('about', 'id')
     """
     path: list[Segment] = []
     node, present = document, True

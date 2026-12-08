@@ -74,7 +74,7 @@ def _clone(tmp_path: Path) -> tuple[Path, str]:
     root = tmp_path / "clone"
     _repository(
         root,
-        {"people/ada.yml": "identity: {id: ada}\n", "notes/deep/n.md": "# Note\n"},
+        {"people/ada.yml": "about: {id: ada}\n", "notes/deep/n.md": "# Note\n"},
         {"linked": "people", "alias.yml": "people/ada.yml"},
     )
     _git(root, "update-index", "--add", "--cacheinfo", f"160000,{'4' * 40},vendor/lib")
@@ -87,9 +87,9 @@ def _clone(tmp_path: Path) -> tuple[Path, str]:
 
 def test_a_file_is_read_from_the_objects_of_the_commit(clone: tuple[Path, str]) -> None:
     root, commit = clone
-    (root / "people" / "ada.yml").write_text("identity: {id: edited}\n", encoding="utf-8")
+    (root / "people" / "ada.yml").write_text("about: {id: edited}\n", encoding="utf-8")
     reading = GitProvider().read(State(commit, clone=root), "people/ada.yml")
-    assert reading == Blob(b"identity: {id: ada}\n", Mode.FILE)
+    assert reading == Blob(b"about: {id: ada}\n", Mode.FILE)
 
 
 @pytest.mark.parametrize(
@@ -140,7 +140,7 @@ def test_the_repository_of_a_hook_does_not_replace_the_clone(
     monkeypatch.setenv("GIT_DIR", str(other / ".git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(other / ".git" / "index"))
     reading = GitProvider().read(State(commit, clone=root), "people/ada.yml")
-    assert reading == Blob(b"identity: {id: ada}\n", Mode.FILE)
+    assert reading == Blob(b"about: {id: ada}\n", Mode.FILE)
 
 
 # --- Fetching a state.
@@ -154,7 +154,7 @@ def test_a_fetched_state_is_read_from_the_cache(clone: tuple[Path, str], tmp_pat
     assert first.status is FetchStatus.FETCHED, first.detail
     (second,) = fetch_states([("x-lab", state)], cache)
     assert second.status is FetchStatus.HELD
-    assert GitProvider(cache).read(state, "people/ada.yml") == Blob(b"identity: {id: ada}\n")
+    assert GitProvider(cache).read(state, "people/ada.yml") == Blob(b"about: {id: ada}\n")
     assert f"{STATE_REFERENCES}/{commit}" in _git(cache, "show-ref")
     assert "remote" not in (cache / "config").read_text(encoding="utf-8")
 
@@ -207,7 +207,7 @@ def _workspace(tmp_path: Path) -> Path:
                 "_schema: anagraphe:record-registry@1\nrepository: x-lab\n"
                 "records:\n  ada: {path: people/ada.yml, format: yaml}\nretired: {}\n"
             ),
-            "people/ada.yml": "_schema: test:person@1\nidentity: {id: ada}\n",
+            "people/ada.yml": "_schema: test:person@1\nabout: {id: ada}\n",
         },
     )
     root = tmp_path / "root"
@@ -219,7 +219,7 @@ def _workspace(tmp_path: Path) -> Path:
             "  test:citing@1: schemas/citing.schema.yml\nexports: []\n"
         ),
         "schemas/person.schema.yml": (
-            "x-identifier: identity.id\nproperties:\n  identity:\n    properties:\n"
+            "x-identifier: about.id\nproperties:\n  about:\n    properties:\n"
             "      id: {type: string}\n"
         ),
         "schemas/citing.schema.yml": (

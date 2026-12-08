@@ -57,11 +57,11 @@ def pattern(definition: str) -> re.Pattern[str]:
 
     Examples
     --------
-    >>> bool(pattern("record-id").fullmatch("study.topic.explain-delay"))
+    >>> bool(pattern("record-id").fullmatch("study.topic.example-item"))
     True
     >>> bool(pattern("unit-id").fullmatch("rate.max"))
     False
-    >>> bool(pattern("contract-entry").fullmatch("lab:contact@17"))
+    >>> bool(pattern("contract-entry").fullmatch("lab:example@17"))
     True
     """
     return re.compile(source(definition))

@@ -251,7 +251,7 @@ def test_write_creates_the_folders_of_its_path(tmp_path: Path) -> None:
 #: Each planted defect that blocks a write, with the kinds that the refused write reports.
 REFUSED_WRITES: dict[str, tuple[dict[str, str], tuple[str, ...], list[str]]] = {
     "missing-identifier": (
-        {"people/cy.yml": "_schema: test:person@1\nidentity: {name: Cy}\n"},
+        {"people/cy.yml": "_schema: test:person@1\nabout: {name: Cy}\n"},
         (),
         ["missing-identifier"],
     ),

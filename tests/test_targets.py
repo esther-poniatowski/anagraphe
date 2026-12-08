@@ -387,7 +387,7 @@ def test_cli_check_writes_the_levels_of_the_targets(tmp_path: Path) -> None:
         for item in log["runs"][0]["results"]
     )
     assert levels == [
-        ("targets/duplicate-identifier", "error", "path:people/ada.yml#/identity/id"),
+        ("targets/duplicate-identifier", "error", "path:people/ada.yml#/about/id"),
         ("targets/duplicate-identifier", "error", "path:people/dup.md#/id"),
         ("targets/retired-repository-manifest", "warning", "path:repository.yml"),
         ("targets/unreadable-target-state", "warning", "path:cite.yml#/cites/0"),

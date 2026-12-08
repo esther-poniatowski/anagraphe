@@ -23,7 +23,7 @@ documents:
     _schema: anagraphe:record-registry@1
     repository: lab
     records:
-      roe_mary-ann: {path: contacts/roe_mary-ann.yml, format: yaml}
+      roe_mary-ann: {path: persons/roe_mary-ann.yml, format: yaml}
       sample-note: {path: notes/sample-note.md, format: markdown}
     retired:
       former-id: {date: 2026-11-20, replaced_by: sample-note}
@@ -119,10 +119,10 @@ files:
       test:citing@1: schemas/citing.schema.yml
     exports: []
   schemas/person.schema.yml: |
-    x-identifier: identity.id
+    x-identifier: about.id
     properties:
       _schema: {const: test:person@1}
-      identity:
+      about:
         properties:
           id: {type: string}
   schemas/citing.schema.yml: |
@@ -139,7 +139,7 @@ files:
           $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
   people/ada.yml: |
     _schema: test:person@1
-    identity: {id: ada}
+    about: {id: ada}
   notes/n.md: |
     ---
     id: note-n
@@ -208,7 +208,7 @@ cases:
   files:
     people/moved/ada.yml: |
       _schema: test:person@1
-      identity: {id: ada}
+      about: {id: ada}
   issues:
   - [record-registry.yml, stale-registry, /records/ada]
 - id: stale-format
@@ -305,7 +305,7 @@ cases:
   note: The entry of a record that cannot be read is kept, since its identifier is unknown.
   check: records
   files:
-    people/ada.yml: "identity: {id: ada\n"
+    people/ada.yml: "about: {id: ada\n"
   issues: []
 - id: renamed-target
   note: >-

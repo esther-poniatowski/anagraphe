@@ -209,7 +209,7 @@ function identifierField(
       INVALID_IDENTIFIER_DECLARATION,
       node,
       IDENTIFIER,
-      `${IDENTIFIER} ${written} is not a dotted path of property names, such as identity.id`,
+      `${IDENTIFIER} ${written} is not a dotted path of property names, such as about.id`,
     );
     return null;
   }

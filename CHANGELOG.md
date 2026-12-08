@@ -36,8 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `second part`. The roles of the text bindings take the neutral names `lab.shade` and
   `lab.tiers`, with the keys `shade` and `tiers` and the values `t1`, `t2` and `t3`, in
   `specs/conformance/bindings.yml`, in the tests and in the docstrings, and the message on a role
-  named without its tool cites `lab.shade`. Each case keeps its verdict. A consumer that runs the
-  cases at an earlier tag keeps the former sample data.
+  named without its tool cites `lab.shade`. The records of the samples hold their identifier at
+  `about.id` in place of `identity.id`, in the shared cases and the tests, and the message on an
+  identifier path that is not a dotted path of property names cites `about.id`, in Python and in
+  TypeScript. The contract names `lab:contact` and `lab:audience` become `lab:example` and
+  `lab:sample`, with their versions, the folder `contacts/` becomes `persons/`, and the records of
+  `packages/read/tests/live-index.test.ts` bind `t:entry@1` and `t:folder@1`. The role and status
+  values of the samples of metadata and of exclusions become `memo`, `sketch` and `new`. Each case
+  keeps its verdict; the offset of the case `below-an-absent-key` follows its shorter pointer. A
+  consumer that runs the cases at an earlier tag keeps the former sample data.
 
 ## [0.11.0] - 2026-12-07
 

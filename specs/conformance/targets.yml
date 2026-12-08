@@ -131,33 +131,33 @@ readings:
 
 contracts:
 - id: unversioned-entry-admits-every-version
-  entries: ['lab:contact', 'team:contact']
-  contracts: ['lab:contact@16']
+  entries: ['lab:example', 'team:example']
+  contracts: ['lab:example@16']
   admits: true
 - id: unversioned-entry-admits-a-later-version
-  entries: ['lab:contact']
-  contracts: ['lab:contact@17']
+  entries: ['lab:example']
+  contracts: ['lab:example@17']
   admits: true
 - id: versioned-entry-admits-its-version
-  entries: ['lab:contact@16']
-  contracts: ['lab:contact@16']
+  entries: ['lab:example@16']
+  contracts: ['lab:example@16']
   admits: true
 - id: versioned-entry-rejects-another-version
-  entries: ['lab:contact@16']
-  contracts: ['lab:contact@17']
+  entries: ['lab:example@16']
+  contracts: ['lab:example@17']
   admits: false
 - id: another-namespace
-  entries: ['lab:contact']
-  contracts: ['team:contact@1']
+  entries: ['lab:example']
+  contracts: ['team:example@1']
   admits: false
 - id: name-is-compared-whole
-  entries: ['lab:contact']
-  contracts: ['lab:contact-list@1']
+  entries: ['lab:example']
+  contracts: ['lab:example-list@1']
   admits: false
 - id: implemented-contract
   note: A root schema of the repository implementing a contract of another namespace.
-  entries: ['team:audience']
-  contracts: ['lab:audience@1', 'team:audience@2']
+  entries: ['team:sample']
+  contracts: ['lab:sample@1', 'team:sample@2']
   admits: true
 
 section:
@@ -178,9 +178,9 @@ files:
       https://example.org/person.base.schema.yml: schemas/person.base.schema.yml
   schemas/person.base.schema.yml: |
     $id: https://example.org/person.base.schema.yml
-    x-identifier: identity.id
+    x-identifier: about.id
     properties:
-      identity:
+      about:
         properties:
           id: {type: string}
   schemas/person.schema.yml: |
@@ -279,10 +279,10 @@ files:
             items: {type: string}
   people/ada.yml: |
     _schema: test:person@1
-    identity: {id: ada}
+    about: {id: ada}
   people/bo.yml: |
     _schema: test:member@1
-    identity: {id: bo}
+    about: {id: bo}
   courses/one.yml: |
     _schema: test:course@1
     metadata: {id: course.one}
@@ -353,9 +353,9 @@ cases:
   files:
     schemas/person.base.schema.yml: |
       $id: https://example.org/person.base.schema.yml
-      x-identifier: identity..id
+      x-identifier: about..id
       properties:
-        identity:
+        about:
           properties:
             id: {type: string}
     schemas/course.schema.yml: |
@@ -395,27 +395,27 @@ cases:
   files:
     people/cy.yml: |
       _schema: test:person@1
-      identity: {name: Cy}
+      about: {name: Cy}
     people/dee.yml: |
       _schema: test:person@1
-      identity: {id: null}
+      about: {id: null}
     courses/two.yml: |
       _schema: test:course@1
       lessons: []
   issues:
-  - [people/cy.yml, missing-identifier, /identity/id]
-  - [people/dee.yml, missing-identifier, /identity/id]
+  - [people/cy.yml, missing-identifier, /about/id]
+  - [people/dee.yml, missing-identifier, /about/id]
 - id: invalid-identifier
   files:
     notes/bad.md: "---\nid: Note Bad\n---\n"
     data/number.yml: "metadata: {id: 2024}\n"
     people/cy.yml: |
       _schema: test:person@1
-      identity: {id: cy.}
+      about: {id: cy.}
   issues:
   - [data/number.yml, invalid-identifier, /metadata/id]
   - [notes/bad.md, invalid-identifier, /id]
-  - [people/cy.yml, invalid-identifier, /identity/id]
+  - [people/cy.yml, invalid-identifier, /about/id]
 - id: invalid-unit-identifier
   note: >-
     A declared item identifier outside the pattern unit-id is reported at the item, as a record
@@ -555,7 +555,7 @@ cases:
       source: {id: ada}
   issues:
   - [notes/dup.md, duplicate-identifier, /id]
-  - [people/ada.yml, duplicate-identifier, /identity/id]
+  - [people/ada.yml, duplicate-identifier, /about/id]
 - id: nested-repository
   note: A file of a submodule belongs to its own repository, so it holds no identifier here.
   files:
@@ -610,7 +610,7 @@ cases:
       source: {id: note-n, unit: heading}
       cites:
         - {id: course.one, unit: conclusion}
-        - {id: ada, unit: identity}
+        - {id: ada, unit: about}
   issues:
   - [cite.yml, unknown-unit, /cites/0]
   - [cite.yml, unknown-unit, /cites/1]

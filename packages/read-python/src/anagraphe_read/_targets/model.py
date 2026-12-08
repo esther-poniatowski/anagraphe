@@ -141,9 +141,9 @@ def parse_contracts(value: Any) -> tuple[str, ...]:
 
     Examples
     --------
-    >>> parse_contracts(["lab:contact", "team:contact@1"])
-    ('lab:contact', 'team:contact@1')
-    >>> parse_contracts("lab:contact")
+    >>> parse_contracts(["lab:example", "team:example@1"])
+    ('lab:example', 'team:example@1')
+    >>> parse_contracts("lab:example")
     Traceback (most recent call last):
     ...
     ValueError: x-target-contract holds a non-empty list of contract identifiers
@@ -168,11 +168,11 @@ def admits(entries: Iterable[str], contracts: Iterable[str]) -> bool:
 
     Examples
     --------
-    >>> admits(["lab:contact"], ["lab:contact@16"])
+    >>> admits(["lab:example"], ["lab:example@16"])
     True
-    >>> admits(["lab:contact@15"], ["lab:contact@16"])
+    >>> admits(["lab:example@15"], ["lab:example@16"])
     False
-    >>> admits(["team:audience"], ["lab:audience@1", "team:audience@2"])
+    >>> admits(["team:sample"], ["lab:sample@1", "team:sample@2"])
     True
     """
     named = tuple(contracts)

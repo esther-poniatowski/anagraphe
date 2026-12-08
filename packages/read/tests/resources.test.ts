@@ -46,7 +46,7 @@ describe("the declared versions", () => {
 
 describe("the identifier patterns", () => {
   it("admit an identifier only when they match the whole string", () => {
-    expect(matches("record-id", "study.topic.explain-delay")).toBe(true);
+    expect(matches("record-id", "study.topic.example-item")).toBe(true);
     expect(matches("record-id", "study.topic\n")).toBe(false);
     expect(matches("unit-id", "rate.max")).toBe(false);
     expect(matches("repository-id", 2024)).toBe(false);

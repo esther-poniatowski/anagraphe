@@ -393,18 +393,18 @@ from-pointer:
   path: items[0]
 - id: absent-key
   note: A token below a mapping is a key, so an absent key converts; nothing below it does.
-  pointer: /identity/id
-  document: {identity: {name: Cy}}
-  path: identity.id
+  pointer: /about/id
+  document: {about: {name: Cy}}
+  path: about.id
 - id: absent-key-at-the-root
   pointer: /id
   document: {}
   path: id
 - id: below-an-absent-key
-  pointer: /identity/id/x
-  document: {identity: {}}
+  pointer: /about/id/x
+  document: {about: {}}
   reason: no-node
-  offset: 12
+  offset: 9
 - id: below-a-scalar
   pointer: /a/b
   document: {a: 1}
@@ -463,7 +463,7 @@ from-pointer:
 
 property-paths:
 - id
-- identity.id
+- about.id
 - metadata.id
 - _private.step-2
 

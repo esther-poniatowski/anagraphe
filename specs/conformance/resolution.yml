@@ -32,18 +32,18 @@ consumer:
         test:course@1: schemas/course.schema.yml
       exports: []
     schemas/person.schema.yml: |
-      x-identifier: identity.id
+      x-identifier: about.id
       properties:
         _schema: {const: test:person@1}
-        identity:
+        about:
           properties:
             id: {type: string}
     schemas/member.schema.yml: |
-      x-identifier: identity.id
+      x-identifier: about.id
       x-implements: test:person@1
       properties:
         _schema: {const: test:member@1}
-        identity:
+        about:
           properties:
             id: {type: string}
     schemas/course.schema.yml: |
@@ -81,10 +81,10 @@ states:
         gone: {date: 2026-11-02}
     people/ada.yml: |
       _schema: test:person@1
-      identity: {id: ada}
+      about: {id: ada}
     people/bo.yml: |
       _schema: test:member@1
-      identity: {id: bo}
+      about: {id: bo}
     people/eve.yml: |
       _schema: test:alien@1
       metadata: {id: eve}
@@ -540,7 +540,7 @@ cases:
   findings: [stale-target-registry]
 - id: registered-path-naming-another-record
   context: {repository: lab, commits: {other-lab: c1}}
-  states: {c1: {from: other-lab, files: {people/ada.yml: "_schema: test:person@1\nidentity: {id: bo}\n"}}}
+  states: {c1: {from: other-lab, files: {people/ada.yml: "_schema: test:person@1\nabout: {id: bo}\n"}}}
   target: {repository: other-lab, id: ada}
   outcome: record
   provenance: {repository: other-lab, commit: c1, path: people/ada.yml}
@@ -673,7 +673,7 @@ cases:
 - id: unknown-contract-with-another-identifier-field
   note: The schemas of test:alien@1 may declare another identifier field, so it stays unverified.
   context: {repository: lab, commits: {other-lab: c1}}
-  states: {c1: {from: other-lab, files: {people/eve.yml: "_schema: test:alien@1\nidentity: {id: eve}\n"}}}
+  states: {c1: {from: other-lab, files: {people/eve.yml: "_schema: test:alien@1\nabout: {id: eve}\n"}}}
   target: {repository: other-lab, id: eve}
   outcome: record
   provenance: {repository: other-lab, commit: c1, path: people/eve.yml}

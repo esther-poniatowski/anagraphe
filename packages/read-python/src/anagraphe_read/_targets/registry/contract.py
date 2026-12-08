@@ -63,7 +63,7 @@ def format_of(rel: str) -> Format:
 
     Examples
     --------
-    >>> format_of("notes/a.md"), format_of("contacts/b.yaml"), format_of("data/c.json")
+    >>> format_of("notes/a.md"), format_of("persons/b.yaml"), format_of("data/c.json")
     (<Format.MARKDOWN: 'markdown'>, <Format.YAML: 'yaml'>, <Format.JSON: 'json'>)
     """
     return SUFFIX_FORMATS[PurePosixPath(rel).suffix]
