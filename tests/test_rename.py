@@ -41,7 +41,7 @@ SCHEMAS = {
         "      id: {type: string}\n"
     ),
     "schemas/citing.schema.yml": (
-        f"properties:\n  profile:\n    $ref: {TARGET_REFERENCE}\n"
+        f"properties:\n  planner:\n    $ref: {TARGET_REFERENCE}\n"
         f"  sources:\n    type: array\n    items:\n      $ref: {TARGET_REFERENCE}\n"
     ),
 }
@@ -67,7 +67,7 @@ RENAMED = {
     ),
     "people/ada.yml": "_schema: test:person@1\nabout: {id: ada}\n",
     "notes/self.md": (
-        "---\n_schema: test:citing@1\nid: self\nprofile: {repository: x-lab, id: ada}\n---\n"
+        "---\n_schema: test:citing@1\nid: self\nplanner: {repository: x-lab, id: ada}\n---\n"
         "# Self\n"
     ),
     **SCHEMAS,
@@ -87,7 +87,7 @@ CITING = {
     "cite.yml": (
         "_schema: test:citing@1\n"
         "id: cite\n"
-        "profile:\n  repository: x-lab\n  id: ada\n"
+        "planner:\n  repository: x-lab\n  id: ada\n"
         "sources:\n  - {repository: x-lab, id: ada, unit: u}\n  - {id: cite}\n"
     ),
     **SCHEMAS,
@@ -96,7 +96,7 @@ CITING = {
 ROOT = {
     "anagraphe.yml": f"_schema: anagraphe:configuration@3\nrepository: {{id: lab}}\n{TARGETS}",
     "notes/cite.md": (
-        "---\n_schema: test:citing@1\nid: note\nprofile: {repository: 'x-lab', id: ada}\n---\n"
+        "---\n_schema: test:citing@1\nid: note\nplanner: {repository: 'x-lab', id: ada}\n---\n"
     ),
     **SCHEMAS,
 }
@@ -307,7 +307,7 @@ def test_a_dry_run_prints_the_plan_and_writes_nothing(tmp_path: Path) -> None:
         "edit projects/y/anagraphe.yml:8: /resolution/repositories/x-lab: x-lab -> x-hub" in output
     )
     assert "edit projects/y/cite.yml:7: /sources/0/repository: x-lab -> x-hub" in output
-    assert "edit notes/cite.md:4: /profile/repository: x-lab -> x-hub" in output
+    assert "edit notes/cite.md:4: /planner/repository: x-lab -> x-hub" in output
     assert output.rstrip().endswith("; dry run, no file changed")
 
 
@@ -463,7 +463,7 @@ def test_a_target_that_cannot_be_rewritten_keeps_the_former_identifier(tmp_path:
     )
     cite = (
         '_schema = "test:citing@1"\n[record]\nid = "toml-cite"\n'
-        '[profile]\nrepository = "x-lab"\nid = "ada"\n'
+        '[planner]\nrepository = "x-lab"\nid = "ada"\n'
     )
     citing = {**CITING, "anagraphe.yml": configuration, "cite.toml": cite}
     root = _workspace(tmp_path, {"projects/x": RENAMED, "projects/y": citing})
@@ -472,7 +472,7 @@ def test_a_target_that_cannot_be_rewritten_keeps_the_former_identifier(tmp_path:
     )
     assert status == 0, output
     assert (
-        f"projects/y/cite.toml:1: warning: {UNREWRITABLE_TARGET}: /profile: the target keeps "
+        f"projects/y/cite.toml:1: warning: {UNREWRITABLE_TARGET}: /planner: the target keeps "
         "x-lab: a TOML document is not rewritten in place"
     ) in output
     assert (root / "projects/y/cite.toml").read_text() == cite

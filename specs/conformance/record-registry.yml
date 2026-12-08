@@ -128,7 +128,7 @@ files:
   schemas/citing.schema.yml: |
     properties:
       _schema: {const: test:citing@1}
-      profile:
+      planner:
         $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
         x-target-contract: ['test:person']
       source:
@@ -315,7 +315,7 @@ cases:
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: {id: ada-old}
+      planner: {id: ada-old}
       source: {id: note-old, unit: definition}
       cites:
         - {id: note-mid}
@@ -325,7 +325,7 @@ cases:
   - [cite.yml, renamed-target, /cites/0]
   - [cite.yml, renamed-target, /cites/1]
   - [cite.yml, renamed-target, /cites/2]
-  - [cite.yml, renamed-target, /profile]
+  - [cite.yml, renamed-target, /planner]
   - [cite.yml, renamed-target, /source]
   - [cite.yml, unknown-unit, /cites/1]
 - id: renamed-target-checks-the-contract-of-its-successor
@@ -333,10 +333,10 @@ cases:
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: {id: note-old}
+      planner: {id: note-old}
   issues:
-  - [cite.yml, renamed-target, /profile]
-  - [cite.yml, unbound-target, /profile]
+  - [cite.yml, renamed-target, /planner]
+  - [cite.yml, unbound-target, /planner]
 - id: retired-target
   note: An identifier retired without a successor, and one whose successor is retired without one.
   check: targets
@@ -361,7 +361,7 @@ cases:
     cite.yml: |
       _schema: test:citing@1
       source: {id: gone}
-      profile: {id: ada-old}
+      planner: {id: ada-old}
   issues:
-  - [cite.yml, unknown-record, /profile]
+  - [cite.yml, unknown-record, /planner]
   - [cite.yml, unknown-record, /source]

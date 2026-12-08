@@ -209,7 +209,7 @@ files:
   schemas/citing.schema.yml: |
     properties:
       _schema: {const: test:citing@1}
-      profile:
+      planner:
         $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
         x-target-contract: ['test:person']
         not: {required: [unit]}
@@ -309,7 +309,7 @@ cases:
     cite.yml: |
       _schema: test:citing@1
       metadata: {id: cite}
-      profile: {id: ada}
+      planner: {id: ada}
       source: {id: note-n, unit: definition}
       cites:
         - {id: course.one, unit: claim}
@@ -321,7 +321,7 @@ cases:
     member-cite.yml: |
       _schema: test:citing@1
       metadata: {id: member-cite}
-      profile: {id: bo}
+      planner: {id: bo}
       maybe: {id: ada}
   issues: []
 - id: invalid-target
@@ -329,7 +329,7 @@ cases:
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: ada
+      planner: ada
       source: {id: ada, title: Ada}
       cites:
         - {}
@@ -346,7 +346,7 @@ cases:
   - [cite.yml, invalid-target, /cites/2]
   - [cite.yml, invalid-target, /cites/3]
   - [cite.yml, invalid-target, /maybe]
-  - [cite.yml, invalid-target, /profile]
+  - [cite.yml, invalid-target, /planner]
   - [cite.yml, invalid-target, /source]
 - id: invalid-identifier-declaration
   note: A path that is not dotted property names, and a path naming no property of its schema.
@@ -377,7 +377,7 @@ cases:
     schemas/citing.schema.yml: |
       properties:
         _schema: {const: test:citing@1}
-        profile:
+        planner:
           $ref: https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/target
           x-target-contract: []
         pinned:
@@ -388,7 +388,7 @@ cases:
           x-target-contract: ['Test Person']
   issues:
   - [schemas/citing.schema.yml, invalid-target-contract, /properties/pinned/x-target-contract]
-  - [schemas/citing.schema.yml, invalid-target-contract, /properties/profile/x-target-contract]
+  - [schemas/citing.schema.yml, invalid-target-contract, /properties/planner/x-target-contract]
   - [schemas/citing.schema.yml, invalid-target-contract, /properties/source/x-target-contract]
 - id: missing-identifier
   note: A declared identifier field left empty; a default identifier left out is no finding.
@@ -885,20 +885,20 @@ cases:
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: {id: course.one}
+      planner: {id: course.one}
       pinned: {id: ada}
   issues:
   - [cite.yml, target-contract-mismatch, /pinned]
-  - [cite.yml, target-contract-mismatch, /profile]
+  - [cite.yml, target-contract-mismatch, /planner]
 - id: unbound-target
   note: A typed field naming a note without contract; an untyped field admits that note.
   files:
     cite.yml: |
       _schema: test:citing@1
-      profile: {id: note-n}
+      planner: {id: note-n}
       source: {id: note-n}
   issues:
-  - [cite.yml, unbound-target, /profile]
+  - [cite.yml, unbound-target, /planner]
 - id: unknown-repository
   note: >-
     A target into a record of another repository, and a target into that repository itself, while
@@ -919,7 +919,7 @@ cases:
     cite.yml: |
       _schema: test:citing@1
       source: {repository: lab, id: ada}
-      profile: {id: ada}
+      planner: {id: ada}
   issues:
   - [cite.yml, unknown-repository, /source]
 - id: renamed-repository-of-the-root

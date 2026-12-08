@@ -32,15 +32,15 @@ def test_the_check_reads_a_target_into_another_repository(tmp_path: Path) -> Non
 def test_the_check_reports_each_finding_of_the_resolver(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: old-lab, id: course.one}")
     assert _issues(tmp_path, other_lab_state()) == [
-        ("renamed-repository", "warning", "/profile"),
-        ("target-contract-mismatch", "error", "/profile"),
+        ("renamed-repository", "warning", "/planner"),
+        ("target-contract-mismatch", "error", "/planner"),
     ]
 
 
 def test_without_a_provider_the_check_warns_of_each_unread_state(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}")
     assert _issues(tmp_path, EmptyProvider()) == [
-        ("unreadable-target-state", "warning", "/profile")
+        ("unreadable-target-state", "warning", "/planner")
     ]
 
 
@@ -71,7 +71,7 @@ def test_the_key_config_names_the_configuration_of_a_state(tmp_path: Path) -> No
 def test_without_the_key_config_the_accepted_places_are_searched(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", _declaring(None))
     assert _issues(tmp_path, _state_with_configuration_in_settings()) == [
-        ("invalid-target-repository", "error", "/profile")
+        ("invalid-target-repository", "error", "/planner")
     ]
 
 

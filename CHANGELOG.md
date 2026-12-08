@@ -45,9 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   values of the samples of metadata and of exclusions become `memo`, `sketch` and `new`. The kinds,
   groups, keys, relations and dates of the samples of indexes become neutral values, such as
   `major`, `minor`, `minors`, `labels`, `pairs-with` and `2001-02-03`. The samples of the files
-  that the other files must not cite declare the statuses `open` and `queued`. Each case
-  keeps its verdict; the offset of the case `below-an-absent-key` follows its shorter pointer. A
-  consumer that runs the cases at an earlier tag keeps the former sample data.
+  that the other files must not cite declare the statuses `open` and `queued`. The target field
+  `profile` of the citing samples becomes `planner`. Each case keeps its verdict; the offset of the
+  case `below-an-absent-key` follows its shorter pointer. A consumer that runs the cases at an
+  earlier tag keeps the former sample data.
 
 ## [0.11.0] - 2026-12-07
 

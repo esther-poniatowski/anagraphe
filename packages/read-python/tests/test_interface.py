@@ -348,9 +348,9 @@ def test_the_records_name_their_contract_and_place_their_nodes(tmp_path: Path) -
     assert repository.schema_registry is not None and repository.schema_registry.is_file()
     cite = records["cite.yml"]
     assert cite.contract == "test:citing@1" and cite.problem is None
-    assert cite.data["profile"] == {"repository": "other-lab", "id": "bo"}
-    assert cite.position(["profile", "id"]) == (2, 38)
-    assert cite.position(["profile", "absent"]) == cite.position(["profile"]) == (2, 10)
+    assert cite.data["planner"] == {"repository": "other-lab", "id": "bo"}
+    assert cite.position(["planner", "id"]) == (2, 38)
+    assert cite.position(["planner", "absent"]) == cite.position(["planner"]) == (2, 10)
     assert cite.position([]) is None
     assert records["note.md"].position(["title"]) == (3, 8)
 

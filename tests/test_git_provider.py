@@ -223,10 +223,10 @@ def _workspace(tmp_path: Path) -> Path:
             "      id: {type: string}\n"
         ),
         "schemas/citing.schema.yml": (
-            f"properties:\n  profile:\n    $ref: {TARGET_REFERENCE}\n"
+            f"properties:\n  planner:\n    $ref: {TARGET_REFERENCE}\n"
             "    x-target-contract: ['test:person']\n"
         ),
-        "cite.yml": "_schema: test:citing@1\nprofile: {repository: x-lab, id: ada}\n",
+        "cite.yml": "_schema: test:citing@1\nplanner: {repository: x-lab, id: ada}\n",
         "anagraphe.yml": yaml.safe_dump(
             {
                 "_schema": "anagraphe:configuration@3",
@@ -252,7 +252,7 @@ def test_the_check_verifies_a_target_into_a_submodule(tmp_path: Path) -> None:
 def test_the_check_reports_a_unit_absent_from_a_submodule_record(tmp_path: Path) -> None:
     root = _workspace(tmp_path)
     (root / "cite.yml").write_text(
-        "_schema: test:citing@1\nprofile: {repository: x-lab, id: ada, unit: ghost}\n",
+        "_schema: test:citing@1\nplanner: {repository: x-lab, id: ada, unit: ghost}\n",
         encoding="utf-8",
     )
     result = CliRunner().invoke(app, ["targets", "check", "--root", str(root)])

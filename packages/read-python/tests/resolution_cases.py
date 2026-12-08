@@ -53,11 +53,11 @@ def consumer_repository(root: Path, citing: str, sections: Mapping[str, Any] | N
         root,
         {
             "schemas/citing.schema.yml": (
-                "properties:\n  _schema: {const: test:citing@1}\n  profile:\n"
+                "properties:\n  _schema: {const: test:citing@1}\n  planner:\n"
                 f"    $ref: {TARGET_REFERENCE}\n"
                 "    x-target-contract: ['test:person']\n"
             ),
-            "cite.yml": f"_schema: test:citing@1\nprofile: {citing}\n",
+            "cite.yml": f"_schema: test:citing@1\nplanner: {citing}\n",
             "anagraphe.yml": yaml.safe_dump(
                 {
                     "_schema": "anagraphe:configuration@3",

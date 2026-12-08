@@ -535,7 +535,7 @@ def test_cli_declares_an_invalid_registry_incomplete(tmp_path: Path) -> None:
 
 
 def test_cli_check_runs_the_records_and_reads_the_retired_identifiers(tmp_path: Path) -> None:
-    _repository(tmp_path, {"cite.yml": "_schema: test:citing@1\nprofile: {id: ada-old}\n"})
+    _repository(tmp_path, {"cite.yml": "_schema: test:citing@1\nplanner: {id: ada-old}\n"})
     _configure(tmp_path)
     result = _invoke("check", "--root", str(tmp_path), "--format", "sarif")
     assert result.exit_code == 0, result.output
