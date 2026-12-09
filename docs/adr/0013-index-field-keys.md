@@ -37,6 +37,9 @@ researcher has not ratified them separately:
 The ratified points amend the division of the metadata schema in the [decision of Geonexus on tool
 roles][tool-roles], as its status records, and item 8 of [ADR 0002](0002-collection-owned-order.md).
 
+**Corrected** on 2026-12-09: the order of the resolution of the type in answer 2 states the
+behavior of the code, in which the location prevails over a declaration that disagrees with it.
+
 ---
 
 ## Problem Statement
@@ -227,7 +230,7 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
      name. The first glob that matches an index fixes its type, and an index that declares
      another type is reported as `index-type`.
 
-   Therefore, the type of an index is its declared type, else the type fixed by its location, else
+   Therefore, the type of an index is the type fixed by its location, else its declared type, else
    the default index type. An index-type schema describes the content of its type, and no longer
    its locations.
 
