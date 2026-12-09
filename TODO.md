@@ -40,4 +40,8 @@
   - [ ] read the locations that fix a type from `indexes.index_type_locations`, report an index-type schema that holds `x-location`, and remove `x-location` from the keywords of `config/kleisis.yml`;
   - [ ] raise the format to `anagraphe:configuration@4`, and the version of `anagraphe-read`;
   - [ ] delete the uncalled check `check_blocked_by` of `indexes/fields.py`
+- [ ] Implement [ADR 0014](docs/adr/0014-index-type-scope.md) in the same format `@4`:
+  - [ ] publish `Repository.index_type` and `Repository.field_key` in `anagraphe-read`, moving the resolution of the type out of `indexes/types.py`, and resolve the type of an index through that reader in the command line;
+  - [ ] reduce each entry of `x-expected-files` to `name`, reject `required` and `role` in it, and remove the kinds `missing-control-file` and `control-file-role`;
+  - [ ] describe the two readers and the reduced `x-expected-files` in the index specification and the configuration guide
 - [ ] Remove the field `blocked_by`, its checks `unknown-task` and `finished-blocker`, and the key `indexes.task_states` with its reader, once the tasks of Geonexus have migrated to records of Horai

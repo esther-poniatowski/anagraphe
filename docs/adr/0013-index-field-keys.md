@@ -37,6 +37,10 @@ researcher has not ratified them separately:
 The ratified points amend the division of the metadata schema in the [decision of Geonexus on tool
 roles][tool-roles], as its status records, and item 8 of [ADR 0002](0002-collection-owned-order.md).
 
+**Amended** on 2026-12-09 by [ADR 0014](0014-index-type-scope.md): the entries of
+`x-expected-files` lose `required` and `role`, and the resolution of the type of an index moves
+into `anagraphe-read`.
+
 **Corrected** on 2026-12-09: the order of the resolution of the type in answer 2 states the
 behavior of the code, in which the location prevails over a declaration that disagrees with it.
 
@@ -263,7 +267,8 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
   - `notes.py`, `render.py`, `order.py`, `blocks.py`, the checks of `generator.py`,
     `relocation.py` and the refactoring read each field through the resolved map of keys;
   - `types.py` ships the type `plain`, no longer requires `module`, and reads the locations from
-    `index_type_locations`; `x-location` leaves the keywords that Anagraphe declares to Kleisis;
+    `index_type_locations`; `x-location` leaves the keywords that Anagraphe declares to Kleisis.
+    *Amended on 2026-12-09*: the resolution moves into `anagraphe-read`, as ADR 0014 decides;
   - `configuration.py` bounds `archived_statuses` by the enumeration of the key bound to
     `status`, which amends item 8 of ADR 0002;
   - the kind `missing-purpose` becomes `missing-description`;
@@ -308,6 +313,8 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
 - [ADR 0005](0005-text-bindings.md): Relates to. `field_keys` maps fields as `bindings` maps
   roles, without the inheritance along the directories that bindings carry.
 - [ADR 0008](0008-field-paths.md): Uses. A bound key may be a field path.
+- [ADR 0014](0014-index-type-scope.md): Amended by. The index types keep the facts of rendering
+  alone, and `anagraphe-read` publishes the resolved type.
 
 ### References and Resources
 
