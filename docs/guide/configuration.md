@@ -184,12 +184,16 @@ configuration error.
 ## Required inputs
 
 The section `indexes` declares the file name of an index under its required key `entry_point`, such
-as `_index.md`. The optional key `index_types` names one directory of index-type JSON Schemas.
-A schema declares an index type when two conditions hold: its filename ends in `.schema.yaml`,
-and it holds the annotation `x-default-mode`. That annotation gives the default mode of the groups
-of the type, `registry` or `sequence`. Any other value stops the command, and so does the retired
-mode `construction`. The name of a type is the last segment of its `$id`, without `.schema.yaml`.
-The name `plain` belongs to the built-in type, whose mode is `registry` and which expects no control
+as `_index.md`. The optional key `index_types` names one directory of index-type JSON Schemas, or a
+list of directories, such as one folder per owner of delivered types. A schema found in two
+directories under one `$id` loads once when both copies are equal; otherwise, the command stops. A
+type composes a part of another directory by the absolute `$id` of that part.
+
+A schema declares an index type when two conditions hold: its filename ends in `.schema.yaml`, and
+it holds the annotation `x-default-mode`. That annotation gives the default mode of the groups of
+the type, `registry` or `sequence`. Any other value stops the command, and so does the retired mode
+`construction`. The name of a type is the last segment of its `$id`, without `.schema.yaml`. The
+name `plain` belongs to the built-in type, whose mode is `registry` and which expects no control
 file. Because the name is reserved, a type schema named `plain` stops the command. The loaded types
 are the type schemas of `index_types` and the built-in type `plain`.
 

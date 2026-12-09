@@ -14,9 +14,9 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
 
-from anagraphe_read._core.configuration import repository_path
+from anagraphe_read._core.configuration import ConfigurationError, repository_path
 from anagraphe_read._indexes.fields import FieldKeys
-from anagraphe_read._indexes.types import TypePlacement, load_type_schemas, parse_placement
+from anagraphe_read._indexes.types import TypePlacement, load_type_folders, parse_placement
 
 #: The keys of the section ``indexes`` that the read side parses.
 READ_KEYS = frozenset({"index_types", "default_index_type", "index_type_locations", "field_keys"})
@@ -37,22 +37,18 @@ class IndexReading:
 def parse_section(root: Path, raw: Mapping[str, Any], field_name: str = "indexes") -> IndexReading:
     """Parse the keys of the section ``indexes`` that the read side reads.
 
-    A section without ``index_types`` loads no type schema, so each index takes the type
-    ``plain``.
+    The key ``index_types`` names one folder of index-type schemas, or a list of folders, such as
+    the folders in which a delivery places the types of each owner. A section without
+    ``index_types`` loads no type schema, so each index takes the type ``plain``.
 
     Raises
     ------
     ConfigurationError
-        If a key is invalid, as :meth:`FieldKeys.parse`, :func:`load_type_schemas` and
-        :func:`parse_placement` state.
+        If a key is invalid, as :meth:`FieldKeys.parse`, :func:`load_type_folders` and
+        :func:`parse_placement` state, or if ``index_types`` is neither a path nor a non-empty
+        list of paths.
     """
-    schemas = (
-        load_type_schemas(
-            repository_path(root, raw["index_types"], f"{field_name}.index_types")
-        )
-        if raw.get("index_types") is not None
-        else {}
-    )
+    schemas = load_type_folders(_type_folders(root, raw.get("index_types"), field_name))
     return IndexReading(
         field_keys=FieldKeys.parse(raw.get("field_keys"), f"{field_name}.field_keys"),
         schemas=MappingProxyType(schemas),
@@ -62,4 +58,18 @@ def parse_section(root: Path, raw: Mapping[str, Any], field_name: str = "indexes
             raw.get("index_type_locations"),
             field_name,
         ),
+    )
+
+
+def _type_folders(root: Path, value: Any, field_name: str) -> tuple[Path, ...]:
+    """Return the folders of index types that ``index_types`` names, none when it is absent."""
+    where = f"{field_name}.index_types"
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        return (repository_path(root, value, where),)
+    if not isinstance(value, list) or not value:
+        raise ConfigurationError(f"{where} must name a folder, or a non-empty list of folders")
+    return tuple(
+        repository_path(root, item, f"{where}[{number}]") for number, item in enumerate(value, 1)
     )

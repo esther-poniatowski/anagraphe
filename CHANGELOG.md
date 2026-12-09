@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   decides.
 - The warning `undeclared-field-key` reports each key bound to a field and absent from the
   configured metadata schema.
+- The key `indexes.index_types` names one folder of index types, or a list of folders. A type
+  composes a part of another folder by the absolute `$id` of that part, and one `$id` found in two
+  folders loads once when both copies are equal.
 
 ### Changed
 

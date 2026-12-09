@@ -312,6 +312,29 @@ def test_without_a_default_an_index_takes_the_plain_registry(tmp_path: Path) -> 
     assert ENTRY.findall(_region(tmp_path)) == ["a.md", "b.md"]
 
 
+def test_a_type_composes_a_part_of_another_folder(tmp_path: Path) -> None:
+    """A type of one folder composes, by absolute $ref, a part that another folder holds."""
+    dialect = "https://json-schema.org/draft/2020-12/schema"
+    part = {"$schema": dialect, "$id": "https://owner.org/base.schema.yaml", "type": "object",
+            "x-expected-files": [{"name": "TODO.md"}]}
+    kind = {"$schema": dialect, "$id": "https://consumer.org/module.schema.yaml", "type": "object",
+            "x-default-mode": "registry", "allOf": [{"$ref": "https://owner.org/base.schema.yaml"}]}
+    _write(tmp_path / "owner" / "base.schema.yaml", yaml.safe_dump(part))
+    _write(tmp_path / "consumer" / "module.schema.yaml", yaml.safe_dump(kind))
+    _write(
+        tmp_path / "anagraphe.yml",
+        "_schema: anagraphe:configuration@4\nindexes:\n  entry_point: _index.md\n"
+        "  index_types: [owner, consumer]\n  default_index_type: module\n  inspect_git: false\n",
+    )
+    _write(
+        tmp_path / "m" / "_index.md",
+        _markdown({"aliases": ["Module"]}, "<!-- index control -->\n<!-- /index -->\n"),
+    )
+    _write(tmp_path / "m" / "TODO.md", _markdown({"aliases": ["Tasks"]}, ""))
+    assert _run(tmp_path, "write").blocking_count == 0
+    assert "- [Tasks](TODO.md)\n" in (tmp_path / "m" / "_index.md").read_text(encoding="utf-8")
+
+
 def test_an_absent_expected_file_is_no_longer_reported(tmp_path: Path) -> None:
     """The files that a folder requires belong to a layout tool, so an absent one raises none."""
     _repository(tmp_path, "default_index_type: module\n")

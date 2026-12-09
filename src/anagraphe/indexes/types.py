@@ -35,6 +35,8 @@ Examples
 
 from __future__ import annotations
 
+import urllib.parse
+
 import datetime
 from dataclasses import dataclass
 from typing import Any, Mapping
@@ -115,13 +117,31 @@ class IndexTypes:
         }
 
     def _parts(self, identifier: str) -> list[dict[str, Any]]:
-        """Return a schema and the parts that it references through ``allOf``, recursively."""
+        """Return a schema and the parts that it references through ``allOf``, recursively.
+
+        A relative ``$ref`` resolves against the ``$id`` of its schema, and an absolute one names
+        the ``$id`` of a part, which may come from another folder of ``index_types``.
+
+        Examples
+        --------
+        >>> dialect = "https://json-schema.org/draft/2020-12/schema"
+        >>> types = IndexTypes({
+        ...     "https://a.org/base.schema.yaml": {
+        ...         "$schema": dialect, "x-expected-files": [{"name": "TODO.md"}]},
+        ...     "t/kind.schema.yaml": {
+        ...         "$schema": dialect, "x-default-mode": "registry",
+        ...         "allOf": [{"$ref": "https://a.org/base.schema.yaml"}]}})
+        >>> types.types["kind"].expected
+        ('TODO.md',)
+        """
         schema = self.schemas[identifier]
-        base = identifier.rsplit("/", 1)[0] + "/" if "/" in identifier else ""
         found = [schema]
         for entry in schema.get("allOf", ()):
             if "$ref" in entry:
-                found.extend(self._parts(base + str(entry["$ref"])))
+                part = urllib.parse.urljoin(identifier, str(entry["$ref"])).split("#", 1)[0]
+                if part not in self.schemas:
+                    raise ValueError(f"{identifier}: allOf names no loaded schema: {part}")
+                found.extend(self._parts(part))
         return found
 
     def _type(self, identifier: str) -> IndexType:

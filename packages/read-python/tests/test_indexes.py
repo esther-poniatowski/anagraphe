@@ -245,3 +245,47 @@ def test_the_former_format_names_each_move_of_the_field_keys(tmp_path: Path) -> 
         "missing-purpose becomes missing-description",
     ):
         assert move in message
+
+
+# --- Several folders of index types ---------------------------------------------------------------
+
+
+def test_index_types_may_name_several_folders(tmp_path: Path) -> None:
+    """The types of every listed folder load, and an index takes a type of any of them."""
+    write(
+        tmp_path,
+        {
+            "owner-a/series.schema.yaml": _schema("series"),
+            "owner-b/digest.schema.yaml": _schema("digest"),
+            "n/_index.md": _index("digest"),
+            "anagraphe.yml": "_schema: anagraphe:configuration@4\nindexes:\n"
+            "  entry_point: _index.md\n  index_types: [owner-a, owner-b]\n"
+            "  default_index_type: series\n",
+        },
+    )
+    repository = open_repository(tmp_path)
+    assert repository.index_type("n/_index.md") == "digest"
+    assert repository.index_type("m/_index.md") == "series"
+
+
+def test_a_schema_repeated_with_equal_content_loads_once(tmp_path: Path) -> None:
+    """One $id in two folders loads once when both copies are equal, and fails otherwise."""
+    files = {
+        "a/base.schema.yaml": _schema("base"),
+        "b/base.schema.yaml": _schema("base"),
+        "anagraphe.yml": "_schema: anagraphe:configuration@4\nindexes:\n"
+        "  entry_point: _index.md\n  index_types: [a, b]\n",
+    }
+    write(tmp_path, files)
+    assert open_repository(tmp_path).index_type("_index.md") == "plain"
+    write(tmp_path, {"b/base.schema.yaml": _schema("base", title="Another")})
+    with pytest.raises(ConfigurationError, match="base.schema.yaml differs between"):
+        open_repository(tmp_path)
+
+
+@pytest.mark.parametrize("value", ["[]", "3", "[a, '']"])
+def test_an_invalid_list_of_folders_is_rejected(tmp_path: Path, value: str) -> None:
+    """index_types names a folder or a non-empty list of folders."""
+    root = _repository(tmp_path, f"  index_types: {value}\n", {"a/base.schema.yaml": _schema("b")})
+    with pytest.raises(ConfigurationError, match="index_types"):
+        open_repository(root)

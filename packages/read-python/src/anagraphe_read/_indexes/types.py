@@ -33,7 +33,7 @@ from __future__ import annotations
 import fnmatch
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 import yaml
 
@@ -98,6 +98,32 @@ def load_type_schemas(folder: Path) -> dict[str, dict[str, Any]]:
         schemas[identifier] = parsed
     if not schemas:
         raise ConfigurationError(f"index-types directory contains no schema files: {folder}")
+    return schemas
+
+
+def load_type_folders(folders: Sequence[Path]) -> dict[str, dict[str, Any]]:
+    """Read the schemas of several folders of index types, keyed by their ``$id``.
+
+    A schema that a later folder declares again under one ``$id`` is read once when its content
+    equals the first, as Kleisis admits two copies of one ``$id`` with identical content.
+
+    Raises
+    ------
+    ConfigurationError
+        If a folder fails :func:`load_type_schemas`, or if two folders declare one ``$id`` with
+        different content.
+    """
+    schemas: dict[str, dict[str, Any]] = {}
+    origins: dict[str, Path] = {}
+    for folder in folders:
+        for identifier, schema in load_type_schemas(folder).items():
+            if identifier in schemas and schemas[identifier] != schema:
+                raise ConfigurationError(
+                    f"the index-type schema {identifier} differs between {origins[identifier]} "
+                    f"and {folder}"
+                )
+            schemas.setdefault(identifier, schema)
+            origins.setdefault(identifier, folder)
     return schemas
 
 
