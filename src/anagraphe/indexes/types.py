@@ -212,4 +212,3 @@ class IndexTypes:
                 key=lambda error: list(error.absolute_path),
             )
         ]
-

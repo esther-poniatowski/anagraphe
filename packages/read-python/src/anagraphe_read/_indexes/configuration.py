@@ -28,9 +28,7 @@ class IndexReading:
 
     field_keys: FieldKeys = field(default_factory=FieldKeys)
     #: The index-type schemas, keyed by their ``$id``; empty without ``index_types``.
-    schemas: Mapping[str, Mapping[str, Any]] = field(
-        default_factory=lambda: MappingProxyType({})
-    )
+    schemas: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
     placement: TypePlacement = field(default_factory=TypePlacement)
 
 

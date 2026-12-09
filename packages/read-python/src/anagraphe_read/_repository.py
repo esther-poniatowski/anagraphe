@@ -380,7 +380,9 @@ class Repository:
             item = IndexField(name)
         except ValueError as error:
             fields = ", ".join(item.value for item in IndexField)
-            raise ValueError(f"no field of the index protocol: {name}; the fields are {fields}") from error
+            raise ValueError(
+                f"no field of the index protocol: {name}; the fields are {fields}"
+            ) from error
         return self._indexes.field_keys.key(item)
 
     @property

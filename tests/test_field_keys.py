@@ -142,7 +142,8 @@ def test_the_control_block_shows_the_bound_keys(tmp_path: Path) -> None:
     _write(
         tmp_path / "m" / "_index.md",
         _markdown(
-            {"aliases": ["Module"]}, "# Module\n\n<!-- index control show=purpose -->\n<!-- /index -->\n"
+            {"aliases": ["Module"]},
+            "# Module\n\n<!-- index control show=purpose -->\n<!-- /index -->\n",
         ),
     )
     _write(tmp_path / "m" / "TODO.md", _markdown({"aliases": ["Tasks"], "purpose": "plans"}, ""))
@@ -157,7 +158,9 @@ def test_a_control_block_naming_an_unbound_key_is_malformed(tmp_path: Path) -> N
     _repository(tmp_path)
     _write(
         tmp_path / "m" / "_index.md",
-        _markdown({"aliases": ["Module"]}, "<!-- index control show=purpose -->\n<!-- /index -->\n"),
+        _markdown(
+            {"aliases": ["Module"]}, "<!-- index control show=purpose -->\n<!-- /index -->\n"
+        ),
     )
     found = _found(_run(tmp_path), "malformed-block")
     assert [issue.detail for issue in found] == [
@@ -273,7 +276,9 @@ def test_an_undeclared_key_is_a_warning_silenced_by_its_removal(tmp_path: Path) 
         "the metadata schema declares no key details, which holds the field details",
         "the metadata schema declares no key blocked_by, which holds the field blocked_by",
     ]
-    _repository(tmp_path, "field_keys: {description: purpose, details: null, blocked_by: null}\n", schema)
+    _repository(
+        tmp_path, "field_keys: {description: purpose, details: null, blocked_by: null}\n", schema
+    )
     assert not _found(_run(tmp_path), "undeclared-field-key")
 
 
@@ -315,10 +320,19 @@ def test_without_a_default_an_index_takes_the_plain_registry(tmp_path: Path) -> 
 def test_a_type_composes_a_part_of_another_folder(tmp_path: Path) -> None:
     """A type of one folder composes, by absolute $ref, a part that another folder holds."""
     dialect = "https://json-schema.org/draft/2020-12/schema"
-    part = {"$schema": dialect, "$id": "https://owner.org/base.schema.yaml", "type": "object",
-            "x-expected-files": [{"name": "TODO.md"}]}
-    kind = {"$schema": dialect, "$id": "https://consumer.org/module.schema.yaml", "type": "object",
-            "x-default-mode": "registry", "allOf": [{"$ref": "https://owner.org/base.schema.yaml"}]}
+    part = {
+        "$schema": dialect,
+        "$id": "https://owner.org/base.schema.yaml",
+        "type": "object",
+        "x-expected-files": [{"name": "TODO.md"}],
+    }
+    kind = {
+        "$schema": dialect,
+        "$id": "https://consumer.org/module.schema.yaml",
+        "type": "object",
+        "x-default-mode": "registry",
+        "allOf": [{"$ref": "https://owner.org/base.schema.yaml"}],
+    }
     _write(tmp_path / "owner" / "base.schema.yaml", yaml.safe_dump(part))
     _write(tmp_path / "consumer" / "module.schema.yaml", yaml.safe_dump(kind))
     _write(
