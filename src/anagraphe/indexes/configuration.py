@@ -1,13 +1,19 @@
 """
 The section ``indexes`` of ``anagraphe.yml``.
 
-The section names the index-type schemas of the repository and, optionally, the metadata schema
-whose enumerations give the closed value sets of the metadata keys, as
-:mod:`anagraphe.indexes.value_sets` reads them. It declares the file name of an index under
+The read distribution parses the index-type schemas, the placement of the types and the field keys
+of the section, as :mod:`anagraphe_read._indexes.configuration` states; this module receives them
+parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
+sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. It declares the file name of an index under
 ``entry_point``, the areas whose indexes are generated, the statuses of an archived note, the roles
 that an index lists in its control block alone, the types of the files that an index lists, the
 task states, the build manifests and the migration classes. Its paths are exempted in addition to
 the paths that the whole configuration exempts.
+
+A setting that reads a field fails when the field keys remove that field, and each archived status
+lies in the enumeration of the key bound to the field ``status``. When a metadata schema is
+configured, each effective key that the schema does not declare yields the warning
+``undeclared-field-key``.
 """
 
 from __future__ import annotations
@@ -28,16 +34,18 @@ from anagraphe_read._core.configuration import (
 )
 from anagraphe_read._core.exclusions import Exemptions, exemptions
 from anagraphe_read._core.filters import scalar
+from anagraphe_read._core.issues import Issue
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._indexes.configuration import READ_KEYS, IndexReading
+from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
 from anagraphe.indexes.retired import MIGRATABLE_KEYS, MigrationClass
 from anagraphe.indexes.value_sets import ValueSets, read_value_sets
 
 #: The keys of the section ``indexes``.
-SECTION_KEYS = frozenset(
+SECTION_KEYS = READ_KEYS | frozenset(
     {
         "entry_point",
-        "index_types",
         "metadata_schema",
         "generated_areas",
         "archived_statuses",
@@ -50,8 +58,12 @@ SECTION_KEYS = frozenset(
         "members",
     }
 )
-#: The key of the status of a note, whose enumeration bounds the archived statuses.
-STATUS_KEY = "status"
+#: The settings that read a field, each with the field that it reads.
+READING_SETTINGS = (
+    ("archived_statuses", IndexField.STATUS),
+    ("unlisted_roles", IndexField.ROLE),
+    ("task_states", IndexField.BLOCKED_BY),
+)
 
 
 @dataclass(frozen=True)
@@ -75,7 +87,8 @@ class IndexConfig:
 
     #: The file name of an index, such as ``_index.md``.
     entry_point: str
-    index_types: Path
+    #: The field keys, the index-type schemas and their placement, parsed by the read distribution.
+    reading: IndexReading
     #: The paths excluded from member discovery and index processing.
     exemptions: Exemptions
     task_states: Mapping[str, bool]
@@ -99,6 +112,13 @@ class IndexConfig:
     #: The identifier of a file, as the check of the targets resolves it; None for the key ``id``
     #: of the metadata source of the file.
     identifiers: Callable[[str], Any] | None = None
+    #: The warnings ``undeclared-field-key``, at the path of the metadata schema.
+    warnings: tuple[Issue, ...] = ()
+
+    @property
+    def field_keys(self) -> FieldKeys:
+        """Return the key that holds each field of the index protocol."""
+        return self.reading.field_keys
 
     def is_member(self, rel: str) -> bool:
         """Whether an index lists a file of its folder, by the type, path, metadata or declared
@@ -118,18 +138,49 @@ class IndexConfig:
         return self.sequences.get("" if key == "." else key)
 
 
-def _archived(value: Any, sets: ValueSets, field_name: str) -> tuple[str, ...]:
-    """Return the archived statuses, each among the enumerated statuses when the schema declares
-    them."""
+def _archived(value: Any, sets: ValueSets, key: str | None, field_name: str) -> tuple[str, ...]:
+    """Return the archived statuses, each among the enumerated values of ``key``, the key bound to
+    the field ``status``, when the schema enumerates them."""
     archived = tuple(scalar(item) for item in strings_in_order(value, field_name))
-    statuses = sets.values.get(STATUS_KEY)
+    statuses = sets.values.get(key) if key is not None else None
     undeclared = [item for item in archived if statuses is not None and item not in statuses]
     if undeclared:
         raise ConfigurationError(
-            f"{field_name} names a status outside the enumeration of status in the metadata "
+            f"{field_name} names a status outside the enumeration of {key} in the metadata "
             f"schema: {', '.join(undeclared)}"
         )
     return archived
+
+
+def _reading_settings(raw: Mapping[str, Any], keys: FieldKeys, field_name: str) -> None:
+    """Reject each declared setting that reads a field which the field keys remove."""
+    for setting, read in READING_SETTINGS:
+        if raw.get(setting) and not keys.holds(read):
+            raise ConfigurationError(
+                f"{field_name}.{setting} reads the field {read}, which "
+                f"{field_name}.field_keys removes"
+            )
+
+
+def _undeclared_keys(keys: FieldKeys, sets: ValueSets, schema: str | None) -> tuple[Issue, ...]:
+    """Return a warning for each effective key outside the top-level properties of the schema."""
+    if schema is None or sets.declared is None:
+        return ()
+    warnings: list[Issue] = []
+    for name in IndexField:
+        key, path = keys.key(name), keys.path(name)
+        if path is not None and path[0] not in sets.declared:
+            warnings.append(
+                Issue(
+                    schema,
+                    None,
+                    "undeclared-field-key",
+                    f"the metadata schema declares no key {key}, which holds the field {name}; "
+                    f"declare it, or write {name}: null under indexes.field_keys",
+                    blocking=False,
+                )
+            )
+    return tuple(warnings)
 
 
 def _entry_point(value: Any, field_name: str) -> str:
@@ -192,14 +243,16 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
     root: Path,
     raw: Mapping[str, Any],
     shared: Exemptions,
+    reading: IndexReading,
     metadata: MetadataReader | None = None,
     field: str = "indexes",
     registry: Path | None = None,
 ) -> IndexConfig:
     """Validate and resolve the section ``indexes``, its exemptions added to the shared ones.
 
-    The metadata schema resolves an absolute ``$ref`` through ``registry``, the schema registry of
-    the records, when the configuration declares one.
+    ``reading`` holds the keys of the section that the read distribution parsed. The metadata
+    schema resolves an absolute ``$ref`` through ``registry``, the schema registry of the records,
+    when the configuration declares one.
     """
     known_keys(raw, SECTION_KEYS, field)
     inspect_git = raw.get("inspect_git", True)
@@ -209,24 +262,29 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
         raise ConfigurationError(
             f"{field}.entry_point must name the file of an index, such as _index.md"
         )
-    sets = (
-        read_value_sets(
-            root,
-            repository_path(root, raw["metadata_schema"], f"{field}.metadata_schema"),
-            registry,
-        )
+    keys = reading.field_keys
+    _reading_settings(raw, keys, field)
+    schema = (
+        repository_path(root, raw["metadata_schema"], f"{field}.metadata_schema")
         if raw.get("metadata_schema") is not None
-        else ValueSets()
+        else None
     )
+    sets = read_value_sets(root, schema, registry) if schema is not None else ValueSets()
     return IndexConfig(
         entry_point=_entry_point(raw["entry_point"], f"{field}.entry_point"),
+        reading=reading,
         value_sets=sets,
         generated_areas=frozenset(strings(raw.get("generated_areas"), f"{field}.generated_areas")),
         archived_statuses=_archived(
-            raw.get("archived_statuses"), sets, f"{field}.archived_statuses"
+            raw.get("archived_statuses"),
+            sets,
+            keys.key(IndexField.STATUS),
+            f"{field}.archived_statuses",
         ),
         unlisted_roles=frozenset(strings(raw.get("unlisted_roles"), f"{field}.unlisted_roles")),
-        index_types=repository_path(root, raw.get("index_types"), f"{field}.index_types"),
+        warnings=_undeclared_keys(
+            keys, sets, schema.relative_to(root).as_posix() if schema is not None else None
+        ),
         exemptions=shared.union(exemptions(raw.get("exclude"), f"{field}.exclude", root, metadata)),
         task_states=_task_states(root, raw.get("task_states"), f"{field}.task_states"),
         sequences=_sequences(raw.get("sequences"), f"{field}.sequences"),

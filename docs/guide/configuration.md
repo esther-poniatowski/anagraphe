@@ -15,7 +15,7 @@ key `resolution.config`, read in each selected state that holds no file at the a
 key `config` of an entry of `resolution.repositories` names the place of one declared state, read
 alone. The [targets guide](targets.md) states both keys. The file names its format under
 `_schema`, as its first key, and a command stops with status 2 when the key is absent or holds
-another value than `anagraphe:configuration@3`. The file also declares one section per capability:
+another value than `anagraphe:configuration@4`. The file also declares one section per capability:
 `indexes` to generate the indexes, `references` to check the references between files, `bindings` to
 resolve the bindings of texts, and `targets` to check the logical targets between records and the
 versions declared by the other read sides. The section `records` names the record registry and
@@ -28,11 +28,11 @@ root are invalid.
 ## Layout of the file
 
 A configuration enabling the indexes and the references declares the sources of metadata, the shared
-exclusions, the section `indexes` with its two required keys and its metadata schema, and the
-section `references` with its defaults:
+exclusions, the section `indexes` with its index types and its metadata schema, and the section
+`references` with its defaults:
 
 ```yaml
-_schema: anagraphe:configuration@3
+_schema: anagraphe:configuration@4
 metadata:
   - when: {types: [toml]}
     from: {toml: [project]}
@@ -41,14 +41,15 @@ exclude:
 indexes:
   entry_point: _index.md
   index_types: config/index-types
+  default_index_type: module
   metadata_schema: specs/schemas/metadata.schema.yml
 references: {}
 ```
 
-The format `anagraphe:configuration@3` replaces `anagraphe:configuration@2`, whose section
-`indexes` named a vocabulary under `vocabulary`. A configuration declaring the former format stops
-the command, and the message names each change to write, as the section "Migrate from a vocabulary"
-below lists them.
+A configuration in a former format stops the command. The message of the command names each change
+to write. The format `anagraphe:configuration@4` adds the keys stated in the sections "Place the
+index types" and "Bind the fields to keys" below. The section "Migrate from a vocabulary" lists the
+changes from `anagraphe:configuration@2`.
 
 The metadata sources and the shared `exclude` apply to every section, and each section may
 exclude further files under its own `exclude`, as the next sections state. The [reference specification](references.md) states
@@ -182,13 +183,56 @@ configuration error.
 
 ## Required inputs
 
-The section `indexes` declares the file name of an index under `entry_point`, such as `_index.md`,
-and names one directory of index-type JSON Schemas under `index_types`. Both keys are required.
+The section `indexes` declares the file name of an index under its required key `entry_point`, such
+as `_index.md`. The optional key `index_types` names one directory of index-type JSON Schemas.
 A schema declares an index type when two conditions hold: its filename ends in `.schema.yaml`,
 and it holds the annotation `x-default-mode`. That annotation gives the default mode of the groups
 of the type, `registry` or `sequence`. Any other value stops the command, and so does the retired
-mode `construction`. The schemas must declare the type `module`. An index declaring no type takes
-that type outside the locations that fix a type.
+mode `construction`. The name of a type is the last segment of its `$id`, without `.schema.yaml`.
+The name `plain` belongs to the built-in type, whose mode is `registry` and which expects no control
+file. Because the name is reserved, a type schema named `plain` stops the command. The loaded types
+are the type schemas of `index_types` and the built-in type `plain`.
+
+The annotation `x-expected-files` of a type lists its control files, each entry naming one file as
+`{name: TODO.md}`. The control block of an index, the region `<!-- index control -->`, lists the
+control files present in its folder. Its parameter `show` names the keys displayed beside each
+title, as in `<!-- index control show=description,status -->`. These keys must be bound to a
+displayed field (`description`, `status`, `blocked_by` or `details`). When an entry of
+`x-expected-files` declares `required` or `role`, the command stops. The files required in a folder,
+and their roles, belong to a layout tool.
+
+## Place the index types
+
+The type of an index supplies the default mode of its groups and the names of its control files.
+These optional keys place the types:
+
+- `index_type_locations` maps a glob of index paths to a type. A `*` matches within one folder
+  name, and the first glob that matches an index fixes its type;
+- `default_index_type` names the default type.
+
+The type of an index is the first of these types that applies:
+
+1. the type fixed by its location;
+2. its declared type, if that type is loaded;
+3. the default index type;
+4. the built-in type `plain`.
+
+An index whose declared type is overridden by this order is reported as `index-type`, as the [index
+specification](index-specification.md) states. The command stops when `default_index_type` or
+`index_type_locations` names no loaded type. The configuration below gives the type `artifact` to
+the index of each artifact folder, and the type `module` to every other index:
+
+```yaml
+indexes:
+  index_types: config/index-types
+  default_index_type: module
+  index_type_locations:
+    "artifacts/*/_index.md": artifact
+```
+
+When an index-type schema still holds the retired annotation `x-location`, the command stops. Its
+message names the entry of `index_type_locations` to write instead. The distribution
+`anagraphe-read` returns the type of an index through the method `Repository.index_type`.
 
 ## Members of an index
 
@@ -206,8 +250,8 @@ indexes:
     - {types: [json], where: [{role: dataset}]}
 ```
 
-The entry fields of a member, such as its aliases, its `index` and its `purpose`, are read from
-its metadata source. A YAML record therefore joins its index whether its fields stand at its top
+The fields of a member, such as its title, are read from its metadata source, under the keys bound
+by `indexes.field_keys`. A YAML record therefore joins its index whether its fields stand at its top
 level or in its block `metadata`. A member without a metadata source, such as a PDF, is titled by
 its file name and raises no issue about its fields. A YAML file that holds no record, such as the
 configuration of a tool, is kept out by an exclusion pattern, such as `environment.yml`, or by a
@@ -220,6 +264,59 @@ indexes:
     - {types: [md]}
     - {types: [yml, yaml], keys: [metadata]}
 ```
+
+## Bind the fields to keys
+
+Anagraphe reads the fields below from each member, each under one key of its metadata:
+
+| Field | Default key | Use |
+| --- | --- | --- |
+| `index` | `index` | the link of a member to its index, rewritten when the file moves |
+| `title` | the first item of `aliases` | the text of the link of the entry, and the sort key `title` |
+| `id` | `id` | the identifier of a file when the configuration declares no section `targets` |
+| `role` | `role` | the class of a file, read by `unlisted_roles` |
+| `status` | `status` | displayed in parentheses, and bounded by `archived_statuses` |
+| `superseded_by` | `superseded_by` | the link of an archived member to its successor |
+| `date` | `date` | the date sort; a date opening the file name replaces a missing date |
+| `description` | `description` | displayed after the title |
+| `details` | `details` | each clause displayed on a line below the entry |
+| `blocked_by` | `blocked_by` | the tasks blocking the status, displayed in parentheses |
+
+The optional key `field_keys` maps a field to another key, written as a [field
+path](../specification/field-paths.md). The value `null` removes the field. The fields `index` and
+`title` are required: a binding may rebind them, not remove them. The binding below keeps the
+keys `purpose` and `contribution` for the description and the details. The same binding removes
+the blockers:
+
+```yaml
+indexes:
+  field_keys:
+    description: purpose
+    details: contribution
+    blocked_by: null
+```
+
+Each of these bindings stops the command:
+
+- a value of `field_keys` that is not a mapping;
+- a name that is no field of the index protocol;
+- a value that is neither a field path nor `null`;
+- a required field mapped to `null`;
+- two fields on one key, the default keys included;
+- a field bound to `group` or `cites`, the member keys that
+  [ADR 0002](../adr/0002-collection-owned-order.md) retires;
+- the field `superseded_by` kept while `status` is removed;
+- a setting that reads a removed field: `archived_statuses` reads `status`, `unlisted_roles`
+  reads `role`, and `task_states` reads `blocked_by`.
+
+When the section names a metadata schema, Anagraphe compares each key bound to a field, the default
+keys included, with the top-level properties of that schema. A field path takes part by its first
+segment. Each key absent from these properties yields the warning `undeclared-field-key`. The
+warning disappears when the schema declares the key, or when the configuration removes the field.
+
+The names of a group are keys of the members, as the [index specification](index-specification.md)
+states. The distribution `anagraphe-read` returns the key of
+a field through the method `Repository.field_key`.
 
 ## Generated areas and unlisted roles
 
@@ -294,15 +391,16 @@ indexes:
 
 A note declaring `superseded_by` must hold one of these statuses, as the [index
 specification](index-specification.md) states. Without the key, the check command reports every
-note declaring `superseded_by`. When the metadata schema enumerates the values of `status`, each
-archived status must be one of them; otherwise the command stops.
+note declaring `superseded_by`. When the metadata schema enumerates the values of the key bound to
+the field `status`, each archived status must be one of these values. An archived status outside
+them stops the command.
 
 ## Migrate from a vocabulary
 
 Until the format `anagraphe:configuration@3`, the section `indexes` named a vocabulary, a YAML
 file or folder, under `vocabulary`. Each entry that Anagraphe read moves as follows:
 
-| Entry of the vocabulary | Place in `anagraphe:configuration@3` |
+| Entry of the vocabulary | Place in `anagraphe:configuration@4` |
 | --- | --- |
 | `schema.entry_point` | `indexes.entry_point` |
 | `schema.generated_index_areas` | `indexes.generated_areas` |

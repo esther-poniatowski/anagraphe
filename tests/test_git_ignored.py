@@ -70,7 +70,7 @@ def _repository(root: Path, git_ignored: Any = True) -> None:
         {
             "anagraphe.yml": yaml.safe_dump(
                 {
-                    "_schema": "anagraphe:configuration@3",
+                    "_schema": "anagraphe:configuration@4",
                     "exclude": {"git_ignored": git_ignored},
                     "repository": {"id": "lab"},
                     "targets": {},

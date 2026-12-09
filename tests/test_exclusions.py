@@ -30,7 +30,7 @@ def _configure(root: Path, **sections: Any) -> None:
     """Write a configuration holding the given sections."""
     _write(
         root,
-        {"anagraphe.yml": yaml.safe_dump({"_schema": "anagraphe:configuration@3", **sections})},
+        {"anagraphe.yml": yaml.safe_dump({"_schema": "anagraphe:configuration@4", **sections})},
     )
 
 

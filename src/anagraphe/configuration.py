@@ -29,6 +29,7 @@ from anagraphe_read._bindings.configuration import BindingConfig
 from anagraphe_read._configuration import load_configuration
 from anagraphe_read._core.configuration import ConfigurationError, mapping
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._indexes.configuration import IndexReading
 from anagraphe_read._repository import Composition, compose
 from anagraphe_read._resolution.configuration import ResolutionConfig
 from anagraphe_read._resolution.provider import StateProvider
@@ -117,6 +118,7 @@ def load_config(root: Path, path: Path, provider: StateProvider | None = None) -
                 root,
                 mapping(raw["indexes"], "indexes"),
                 shared,
+                read.indexes if read.indexes is not None else IndexReading(),
                 reader,
                 registry=records_schemas.registry if records_schemas is not None else None,
             )

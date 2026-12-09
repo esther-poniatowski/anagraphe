@@ -17,5 +17,4 @@ keywords:
   x-target-contract: the contracts that the record named by a logical target must follow, declared on the field holding the target
   x-units: the field paths, relative to the root of the record, of the arrays whose items, or of the single objects, are the units that the value of the field names, declared on the field holding the reference
   x-default-mode: the ordering mode that a type of index gives to the groups of an index
-  x-expected-files: the control files that an index of a type is expected to hold
-  x-location: the glob of the indexes whose location fixes their type
+  x-expected-files: the names of the control files that the control block of an index of a type lists, each entry naming one file

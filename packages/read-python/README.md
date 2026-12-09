@@ -1,10 +1,11 @@
 # anagraphe-read
 
 The distribution `anagraphe-read` reads the addressing of Anagraphe in Python. The distribution
-covers six objects of a repository:
+covers these objects of a repository:
 
 - its identity;
 - its files: their metadata, their pointers, and whether the shared exclusions leave them out;
+- its indexes: the type of each index, and the key that holds each field of the index protocol;
 - its records, each with the contract that it names and the position of each of its nodes;
 - the logical targets of its records;
 - the records named by those targets in other repositories;
@@ -69,13 +70,13 @@ if resolution.outcome is Outcome.RECORD:
 binding = repository.bindings("notes/a.md", Role("onomasia.glossary"))
 ```
 
-The returned `Repository` exposes thirteen members:
+The returned `Repository` exposes the members below:
 
 | Member | Returns |
 | --- | --- |
 | `root` | the root of the repository, resolved |
 | `identity` | the `Identity` of the repository: its identifier, its former identifiers and its problems |
-| `configuration` | the `Configuration`, whose fields hold, among others, the sections `targets`, `records`, `bindings`, `resolution` and `repository` of `anagraphe.yml` |
+| `configuration` | the `Configuration`, whose fields hold, among others, the sections `targets`, `records`, `bindings`, `resolution` and `repository` of `anagraphe.yml`, and the part of the section `indexes` that the read side parses |
 | `roles` | the names of the roles declared by the section `bindings` |
 | `binding` | the key of a record naming its contract, `_schema` by default |
 | `schema_registry` | the path of the schema registry declared by the section `targets`, or `None` |
@@ -84,6 +85,8 @@ The returned `Repository` exposes thirteen members:
 | `read(resolution, contracts=())` | the `RecordRead` of a resolved target: the bytes of the record, their provenance and the findings of their verification; its property `verified` states that none failed |
 | `references(path)` | the `Pointer` of each target written in a file: its place, its raw text, its syntax, its region (`metadata` or `content`), the repository-relative file that it names, or `None` when it names no file of the repository, an external URL or a path outside it, and the path that it names under the conventions of the repository (`named`), which a broken link keeps; a candidate naming no file counts only when its syntax reports unresolved targets |
 | `metadata(path)` | the metadata of a file, read from the source that the configuration declares for it, the built-in sources without one; empty when the file holds none or cannot be read |
+| `index_type(path)` | the name of the type of the index at a path, placed as the [configuration guide](../../docs/guide/configuration.md#place-the-index-types) states |
+| `field_key(name)` | the key bound to a field of the index protocol by `indexes.field_keys`, else its default key; `None` for a removed field; raises `ValueError` for a name that is no field |
 | `exempt(path)` | whether the shared exclusions leave a file out: the hidden paths, the top-level `exclude`, and the paths that Git ignores when the configuration says so |
 | `bindings(path, role)` | the `Binding` of a text for a `Role`, resolved along the directory chain |
 

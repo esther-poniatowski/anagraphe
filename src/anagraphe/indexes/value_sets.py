@@ -23,6 +23,8 @@ Examples
 ...     "title": {"type": "string"}}}, "metadata.schema.yml")
 >>> dict(sets.values), sets.relations
 ({'kind': ('major', 'minor'), 'labels': ('x', 'y')}, frozenset({'pairs-with'}))
+>>> sorted(sets.declared)
+['context_relations', 'kind', 'labels', 'title']
 """
 
 from __future__ import annotations
@@ -50,6 +52,8 @@ class ValueSets:
     #: The relations that ``context_relations`` admits; None when the schema enumerates none, so
     #: that any relation is admitted.
     relations: frozenset[str] | None = None
+    #: The top-level properties that the schema declares; None without a metadata schema.
+    declared: frozenset[str] | None = None
 
 
 def value_sets(document: Any, rel: str, reader: SchemaReader | None = None) -> ValueSets:
@@ -65,7 +69,10 @@ def value_sets(document: Any, rel: str, reader: SchemaReader | None = None) -> V
     reader = reader if reader is not None else SchemaReader(Path("."), None)
     values: dict[str, tuple[str, ...]] = {}
     relations: frozenset[str] | None = None
+    declared: set[str] = set()
     for node in reader.walk(SchemaNode(document, rel, "", ())):
+        if node.path is not None and len(node.path) == 1 and isinstance(node.path[0], Property):
+            declared.add(node.path[0].name)
         enum = node.value.get("enum")
         if node.path is None or not isinstance(enum, list):
             continue
@@ -85,7 +92,7 @@ def value_sets(document: Any, rel: str, reader: SchemaReader | None = None) -> V
     if reader.problems:
         detail = "; ".join(f"{item.rel}#{item.pointer}: {item.detail}" for item in reader.problems)
         raise ConfigurationError(f"the metadata schema {rel} cannot be read: {detail}")
-    return ValueSets(values, relations)
+    return ValueSets(values, relations, frozenset(declared))
 
 
 def read_value_sets(root: Path, path: Path, registry: Path | None = None) -> ValueSets:

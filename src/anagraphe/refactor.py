@@ -27,6 +27,7 @@ from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.files import TargetError, is_text, walk
 from anagraphe_read._core.issues import Report
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._indexes.fields import IndexField
 
 from anagraphe.configuration import RepositoryConfig
 from anagraphe.core.structured import apply_edits
@@ -209,10 +210,13 @@ class MoveService:
 
         metadata = self.config.metadata or MetadataReader(self.root)
 
+        keys = self.config.indexes.field_keys
+        index_key = keys.path(IndexField.INDEX)
+        # The field index is required, so FieldKeys keeps a key bound to it.
+        assert index_key is not None
+
         def title(rel: str) -> str | None:
-            aliases = metadata(rel).get("aliases")
-            first = aliases[0] if isinstance(aliases, list) and aliases else aliases
-            return str(first) if isinstance(first, str) else None
+            return keys.title(metadata(rel))
 
         return IndexRelocator(
             entry_point,
@@ -221,6 +225,7 @@ class MoveService:
             after.__contains__,
             title,
             metadata.source_of,
+            index_key,
         )
 
     def _holders(self) -> list[tuple[str, bool, bool]]:

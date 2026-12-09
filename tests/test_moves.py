@@ -31,11 +31,11 @@ def _write(root: Path, files: dict[str, str]) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def _note(title: str, index: str, body: str = "", purpose: str = "") -> str:
-    """Return a note listed by an index, with its title and an optional purpose."""
+def _note(title: str, index: str, body: str = "", description: str = "") -> str:
+    """Return a note listed by an index, with its title and an optional description."""
     fields = {"role": "note", "aliases": [title], "index": index}
-    if purpose:
-        fields["purpose"] = purpose
+    if description:
+        fields["description"] = description
     return f"---\n{yaml.safe_dump(fields, sort_keys=False)}---\n\n# {title}\n{body}"
 
 
@@ -67,7 +67,7 @@ def _repository(root: Path) -> None:
             "archive/old.md": "An old pointer to m/a.md.\n",
             "anagraphe.yml": yaml.safe_dump(
                 {
-                    "_schema": "anagraphe:configuration@3",
+                    "_schema": "anagraphe:configuration@4",
                     "indexes": {
                         "entry_point": "_index.md",
                         "index_types": "config/index-types",

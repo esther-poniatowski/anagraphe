@@ -15,6 +15,11 @@ of its group ignores is reported. A key retired by ADR 0002 is reported with its
 
 Violations gate a commit, whereas warnings report a decision still owed by the author, such as a
 member that a sequence does not list, or a retired key tolerated by a declared migration class.
+
+Each field of the index protocol is read and reported under the key that ``indexes.field_keys``
+binds to it (ADR 0013). The type of an index supplies its default mode and the names of its
+control files; the files that a folder requires and their roles belong to a layout tool
+(ADR 0014).
 """
 
 from __future__ import annotations
@@ -26,6 +31,7 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 from anagraphe_read._core.issues import Issue, pointer
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
 from anagraphe_read._core.links import link_target, value_link
 from anagraphe_read._core.paths import normalize
@@ -36,7 +42,7 @@ from anagraphe.indexes.notes import Note, NoteReader
 from anagraphe.indexes.order import Collation, Ordering, order_registry, order_sequence
 from anagraphe.indexes.render import render_body, title_of
 from anagraphe.indexes.retired import MigrationClass, Scope, migration_of, retired_keys
-from anagraphe.indexes.slots import SORT_KEYS, GroupSpec, prose_units
+from anagraphe.indexes.slots import GroupSpec, prose_units
 from anagraphe.indexes.types import IndexType, IndexTypes
 
 #: Emphasis markers removed from an H1 heading before it is compared with the first alias.
@@ -70,6 +76,8 @@ class Settings:
     is_member: Callable[[str], bool] = field(
         default=lambda rel: rel.endswith((".md", ".yml", ".yaml"))
     )
+    #: The key that holds each field of the index protocol.
+    keys: FieldKeys = field(default_factory=FieldKeys)
 
 
 @dataclass
@@ -124,7 +132,7 @@ class IndexGenerator:
     identifiers
         The identifier of a file, by which the key of a nested group designates a parent: the
         identifier that the check of the targets resolves, when the composition supplies it, else
-        the key ``id`` of the metadata source of the file.
+        the field ``id`` of the file.
     """
 
     def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -144,8 +152,17 @@ class IndexGenerator:
         self.tasks = tasks
         self.sequence_provider = sequence_provider or (lambda _folder: None)
         self.migrations = tuple(migrations)
-        self.reader = NoteReader(root, metadata)
-        self.identifiers = identifiers or self.reader.metadata.identifier
+        self.keys = settings.keys
+        self.reader = NoteReader(root, metadata, self.keys)
+        self.identifiers = identifiers or self._identifier
+
+    def _identifier(self, rel: str) -> Any:
+        """Return the field ``id`` of a file: the identifier of its metadata source under the
+        default key, else the value of the key bound to the field."""
+        if self.keys.key(IndexField.ID) == IndexField.ID.value:
+            return self.reader.metadata.identifier(rel)
+        note = self.reader.read(rel)
+        return self.keys.value(IndexField.ID, note.data) if note is not None else None
 
     def members(self, index_rel: str) -> list[Note]:
         """Return the files that an index lists: the files of its declared types, and child indexes."""
@@ -176,7 +193,7 @@ class IndexGenerator:
         """Rewrite the regions of one index, and report the issues of the index and its members."""
         path = self.root / index_rel
         text = path.read_text(encoding="utf-8")
-        blocks = parse_blocks(text)
+        blocks = parse_blocks(text, self.keys)
         has_region = any(block.region for block in blocks)
         # A new index, or an index of an area whose indexes are generated, must hold its region.
         generated_area = PurePosixPath(index_rel).parts[0] in self.settings.generated_areas
@@ -203,7 +220,7 @@ class IndexGenerator:
         )
         # The expected files are listed by the control block, never as entries, and a file declared
         # under the key files takes its declared entry, never a second one as a member.
-        controls = {normalize(PurePosixPath(folder) / spec.name) for spec in kind.expected}
+        controls = {normalize(PurePosixPath(folder) / name) for name in kind.expected}
         controls |= {
             normalize(PurePosixPath(folder) / spec.file)
             for spec in (index_note.files if index_note is not None else ())
@@ -239,7 +256,11 @@ class IndexGenerator:
                 for problem in block.problems
             )
             if block.control:
-                bodies.append(render_body(self._control_files(folder, kind), folder, block.show))
+                bodies.append(
+                    render_body(
+                        self._control_files(folder, kind), folder, block.show, keys=self.keys
+                    )
+                )
             elif block.region:
                 bodies.append(self._render_region(block, declared, collection))
             else:
@@ -273,7 +294,11 @@ class IndexGenerator:
             for note, spec in collection.listed
             for issue in self._member_issues(note, spec, index_rel)
         )
-        issues.extend(self._control_issues(index_rel, folder, kind))
+        issues.extend(
+            unreadable(note)
+            for note in self._control_files(folder, kind)
+            if note.metadata_problem is not None
+        )
         rendered = replace_bodies(text, bodies)
         return Result(text=rendered, changed=rendered != text, issues=issues)
 
@@ -322,16 +347,19 @@ class IndexGenerator:
                 )
         return issues
 
-    @staticmethod
-    def _placement_issues(index_rel: str, note: Note, assigned: Mapping[str, str]) -> list[Issue]:
+    def _placement_issues(
+        self, index_rel: str, note: Note, assigned: Mapping[str, str]
+    ) -> list[Issue]:
         """Report a member that no group holds.
 
-        A member declaring no purpose has not migrated, so it stays in the hand-written list and
-        is reported as a warning. A member whose metadata cannot be parsed is reported as such.
+        A member declaring no description has not migrated, so it stays in the hand-written list
+        and is reported as a warning; when the field keys remove the description, every member
+        that no group holds is unplaced. A member whose metadata cannot be parsed is reported as
+        such.
         """
         if note.rel in assigned or note.metadata_problem is not None:
             return []
-        if note.purpose is None:
+        if self.keys.holds(IndexField.DESCRIPTION) and note.description is None:
             return [
                 Issue(
                     note.rel,
@@ -406,12 +434,12 @@ class IndexGenerator:
                 Note(
                     normalize(PurePosixPath(folder) / spec_file.file),
                     title=spec_file.title,
-                    purpose=spec_file.purpose,
+                    description=spec_file.description,
                 )
                 for spec_file in sorted(index_files, key=lambda item: item.title.casefold())
                 if spec_file.group == spec.id
             ]
-            parts.append(header + entries + render_body(files, folder, show))
+            parts.append(header + entries + render_body(files, folder, show, keys=self.keys))
         return "\n".join(parts)
 
     def _list_group(self, spec: GroupSpec, section: int, line: int, collection: _Collection) -> str:
@@ -434,7 +462,7 @@ class IndexGenerator:
         group_members = [
             note for note in collection.members if collection.assigned.get(note.rel) == spec.id
         ]
-        collation = Collation.of(spec, self.rules.values)
+        collation = Collation.of(spec, self.rules.values, self.keys.key(IndexField.DATE))
         issues.extend(self._collation_issues(index_rel, spec, collation, group_members))
         ordering = self._order(spec, mode, group_members, collation, collection)
         collection.listed.extend((note, spec) for note in ordering.members)
@@ -452,8 +480,8 @@ class IndexGenerator:
                 )
                 for note in cycle
             )
-            return render_body(nested, collection.folder, show, depths)
-        return render_body(ordering.members, collection.folder, show)
+            return render_body(nested, collection.folder, show, depths, self.keys)
+        return render_body(ordering.members, collection.folder, show, keys=self.keys)
 
     def _collation_issues(
         self, index_rel: str, spec: GroupSpec, collation: Collation, group_members: list[Note]
@@ -477,11 +505,11 @@ class IndexGenerator:
             # A group holding no member yet sorts nothing, so its sort key is not tested.
             for key in spec.sort
             if group_members
-            and key not in SORT_KEYS
+            and not collation.special(key)
             and not any(key in note.data for note in group_members)
         ]
         first = spec.sort[0]
-        if spec.order and first in SORT_KEYS:
+        if spec.order and collation.special(first):
             issues.append(
                 Issue(
                     index_rel,
@@ -716,17 +744,20 @@ class IndexGenerator:
 
     def _superseded_issues(self, note: Note) -> list[Issue]:
         """Report a successor that is not a link to a file, or held by a note not archived."""
-        if "superseded_by" not in note.data:
+        if note.superseded_by is None:
             return []
-        value = note.data["superseded_by"]
+        value = note.superseded_by
+        key, locus = self.keys.key(IndexField.SUPERSEDED_BY), self.keys.pointer(
+            IndexField.SUPERSEDED_BY
+        )
         target = link_target(value)
         issues = [
             Issue(
                 note.rel,
                 None,
                 "unarchived-superseded",
-                f"superseded_by belongs to an archived note, whereas {problem}",
-                locus=pointer("superseded_by"),
+                f"{key} belongs to an archived note, whereas {problem}",
+                locus=locus,
             )
             for problem in self.rules.check_superseded(note.status)
         ]
@@ -737,17 +768,17 @@ class IndexGenerator:
                     None,
                     "invalid-link",
                     (
-                        f"superseded_by is not a link [Title](path.md): {value}"
+                        f"{key} is not a link [Title](path.md): {value}"
                         if target is None
-                        else f"superseded_by names no file: {target}"
+                        else f"{key} names no file: {target}"
                     ),
-                    locus=pointer("superseded_by"),
+                    locus=locus,
                 )
             )
         return issues
 
     def _member_issues(self, note: Note, spec: GroupSpec, index_rel: str) -> list[Issue]:
-        """Report the title, the index, the purpose and the blockers of a listed member.
+        """Report the title, the index, the description and the blockers of a listed member.
 
         A member without a metadata source, such as a PDF, cannot declare these fields, so it is
         titled by its file name and raises none of these issues. Neither does a member whose
@@ -755,6 +786,8 @@ class IndexGenerator:
         """
         if not note.reads_metadata or note.metadata_problem is not None:
             return []
+        keys = self.keys
+        title_key = keys.key(IndexField.TITLE)
         issues: list[Issue] = []
         if not note.title:
             issues.append(
@@ -762,8 +795,8 @@ class IndexGenerator:
                     note.rel,
                     None,
                     "missing-alias",
-                    "a listed file declares no alias, whose first is its title",
-                    locus=pointer("aliases"),
+                    f"a listed file declares no {title_key}, which holds its title",
+                    locus=keys.pointer(IndexField.TITLE),
                 )
             )
         elif note.rel.endswith(".md") and (
@@ -774,9 +807,8 @@ class IndexGenerator:
                     note.rel,
                     None,
                     "title-mismatch",
-                    f"the H1 heading {note.heading!r} differs from the first alias "
-                    f"{note.title!r}",
-                    locus=pointer("aliases"),
+                    f"the H1 heading {note.heading!r} differs from the title {note.title!r}",
+                    locus=keys.pointer(IndexField.TITLE),
                 )
             )
         if note.index != index_rel:
@@ -785,20 +817,22 @@ class IndexGenerator:
                     note.rel,
                     None,
                     "index-location",
-                    f"index names {note.index}, whereas the file is listed by {index_rel}",
-                    locus=pointer("index"),
+                    f"{keys.key(IndexField.INDEX)} names {note.index}, whereas the file is "
+                    f"listed by {index_rel}",
+                    locus=keys.pointer(IndexField.INDEX),
                 )
             )
-        # A purpose is owed where a group displays it; a registry displaying titles needs none.
-        if "purpose" in spec.show and not note.purpose:
+        # A description is owed where a group displays it; a registry displaying titles needs none.
+        description = keys.key(IndexField.DESCRIPTION)
+        if description is not None and description in spec.show and not note.description:
             issues.append(
                 Issue(
                     note.rel,
                     None,
-                    "missing-purpose",
-                    "the group displays a purpose, which the file does not declare",
+                    "missing-description",
+                    f"the group displays {description}, which the file does not declare",
                     blocking=False,
-                    locus=pointer("purpose"),
+                    locus=keys.pointer(IndexField.DESCRIPTION),
                 )
             )
         for identifier in note.blocked_by:
@@ -808,8 +842,8 @@ class IndexGenerator:
                         note.rel,
                         None,
                         "unknown-task",
-                        f"blocked_by names no declared task: {identifier}",
-                        locus=pointer("blocked_by"),
+                        f"{keys.key(IndexField.BLOCKED_BY)} names no declared task: {identifier}",
+                        locus=keys.pointer(IndexField.BLOCKED_BY),
                         discriminator=identifier,
                     )
                 )
@@ -821,7 +855,7 @@ class IndexGenerator:
                         "finished-blocker",
                         f"the task {identifier} is closed, so the status may advance",
                         blocking=False,
-                        locus=pointer("blocked_by"),
+                        locus=keys.pointer(IndexField.BLOCKED_BY),
                         discriminator=identifier,
                     )
                 )
@@ -834,8 +868,8 @@ class IndexGenerator:
         as a handoff or a plan, follow them by title.
         """
         found: list[Note] = []
-        for spec in kind.expected:
-            note = self.reader.read(normalize(PurePosixPath(folder) / spec.name))
+        for name in kind.expected:
+            note = self.reader.read(normalize(PurePosixPath(folder) / name))
             if note is not None:
                 found.append(note)
         base = self.root / folder
@@ -847,36 +881,6 @@ class IndexGenerator:
             if note is not None and note.role in self.settings.unlisted_roles and note not in found
         ]
         return found + sorted(others, key=lambda note: (title_of(note).casefold(), note.rel))
-
-    def _control_issues(self, index_rel: str, folder: str, kind: IndexType) -> list[Issue]:
-        """Report a required control file that is missing, or an expected file of another role."""
-        issues: list[Issue] = []
-        for spec in kind.expected:
-            rel = normalize(PurePosixPath(folder) / spec.name)
-            note = self.reader.read(rel)
-            if note is None and spec.required:
-                issues.append(
-                    Issue(
-                        index_rel,
-                        None,
-                        "missing-control-file",
-                        f"the type {kind.name} requires {rel}",
-                        discriminator=spec.name,
-                    )
-                )
-            elif note is not None and note.metadata_problem is not None:
-                issues.append(unreadable(note))
-            elif note is not None and spec.role and note.role != spec.role:
-                issues.append(
-                    Issue(
-                        rel,
-                        None,
-                        "control-file-role",
-                        f"the type {kind.name} expects the role {spec.role}, not {note.role}",
-                        locus=pointer("role"),
-                    )
-                )
-        return issues
 
 
 def unreadable(note: Note) -> Issue:

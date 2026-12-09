@@ -175,7 +175,7 @@ def test_the_providers_reject_an_escaping_path() -> None:
 
 def _configuration_bytes(identifier: str) -> Blob:
     """Return a configuration overriding the identifier of a repository, as the file of a state."""
-    return Blob(f"_schema: anagraphe:configuration@3\nrepository: {{id: {identifier}}}\n".encode())
+    return Blob(f"_schema: anagraphe:configuration@4\nrepository: {{id: {identifier}}}\n".encode())
 
 
 def _root_with_gitlink(root: Path) -> None:
@@ -374,7 +374,7 @@ def test_the_place_named_by_the_key_config_is_read_alone() -> None:
     assert found[1]["repository"] == {"id": "y-lab"}
     assert read_configuration(provider, State(COMMIT)) == (
         "anagraphe.yml",
-        {"_schema": "anagraphe:configuration@3", "repository": {"id": "x-lab"}},
+        {"_schema": "anagraphe:configuration@4", "repository": {"id": "x-lab"}},
     )
 
 

@@ -25,7 +25,7 @@ groups:
     heading: Talks
     where: {kind: [keynote, talk]}
     sort: [kind, date]
-    show: [purpose]
+    show: [description]
   - id: parts
     heading: Parts
     mode: sequence
@@ -34,7 +34,7 @@ groups:
       - "[Model](module/model.md)"
   - id: "*"
     heading: Other notes
-    show: [purpose, status]
+    show: [description, status]
 ```
 
 Each group admits the keys below, and only its identifier `id` is required:
@@ -51,7 +51,19 @@ Each group admits the keys below, and only its identifier `id` is required:
 | `order` | the list of values of the first sort key, in their order |
 | `sequence` | a list of links to members, in their order |
 | `nest` | the key of the members naming the parent of each member, as a dotted path |
-| `show` | the keys displayed after each entry: an entry field (e.g. `purpose`, `status`) or any key of the members |
+| `show` | the keys displayed after each entry: the key of a field (e.g. `description`, `status`) or any other key of the members |
+
+A group names keys of the members under `show`, `sort`, `where`, `order` and `nest`. The sort names
+`title` and `file` are the exceptions. The configuration binds fields to keys under
+`indexes.field_keys`, as the [configuration guide](configuration.md) states. The keys bound to the
+displayed fields take the display of their field:
+
+- the key bound to `description` follows the title after a colon;
+- the keys bound to `status` and `blocked_by` stand in parentheses;
+- each clause of the key bound to `details` forms a nested item under the entry.
+
+Any other key stands in parentheses when it holds a scalar or a list of scalars. Among the sort
+keys, the key bound to `date` sorts by date, as the next section states.
 
 ## Assign the members
 
@@ -76,11 +88,11 @@ edit of the index. An explicit list suits a grouping that follows no property.
 The mode of a group selects its source of order. A **registry** sorts its members by the keys
 under `sort`:
 
-- `title`, the default, sorts by the first alias of each member, else by its file stem, or by
-  the name of its folder for a child index;
+- `title`, the default, sorts by the title of each member, else by its file stem, or by the name
+  of its folder for a child index;
 - `file` sorts by the path;
-- `date` sorts by the key `date`, else by the ISO date opening the file name, and the members
-  without a date follow;
+- the key bound to the field `date`, `date` by default, sorts by date. A member without that key
+  takes the ISO date opening its file name, and the members without a date follow;
 - any other key sorts by the value of that key, and the members without a value follow. The
   numbers, as YAML reads them, come first and compare by value. The other values follow and
   compare as text, so `day: 2` precedes `day: 10`, and both precede `day: late`. A quoted number,
@@ -114,8 +126,8 @@ list follow it, in the order of the sort keys, and each of them is reported as a
 The key `nest` places each member beneath its parent within the group. Its value names a key of
 the members, whose value designates the parent: a file stem, an identifier, or a link. The
 identifier of a member is the one that the check of the targets resolves: the field that its
-schema declares by `x-identifier`, when the section `targets` is declared, else the key `id` of its
-metadata source, as the [targets guide](targets.md) states. When that key
+schema declares by `x-identifier`, when the section `targets` is declared, else the key bound to
+the field `id`, as the [targets guide](targets.md) states. When that key
 holds a list, its first value naming a member of the group designates the parent. The entries of
 the children are indented beneath the entry of their parent. Two kinds of member stand at the
 first level:
@@ -141,7 +153,7 @@ Three further keys complete the specification of a collection:
   `{source, relation, target, for}`. The metadata schema enumerates the admitted relations under
   `properties.context_relations.items.properties.relation`; without that enumeration, every
   relation is admitted.
-- The member key `superseded_by` links an archived note to the note replacing it. A note declaring
+- The field `superseded_by` links an archived note to the note replacing it. A note declaring
   it must hold a status declared under `indexes.archived_statuses`, as the [configuration
   guide](configuration.md) shows. This check covers every member of an index holding the region
   of groups, including a member held by no group.
@@ -162,16 +174,17 @@ context_relations:
 ## List files that are not notes
 
 The index key `files` lists files of the folder that cannot declare their own entry fields, such
-as a PDF or a figure. Each entry declares the `file`, relative to the folder, and its `title`, and
-may declare a `purpose` and a `group`. A file declared under `files` takes this entry, and is not
-listed a second time as a member. An entry without `group` belongs to the group `*`. The entries of a
-group follow its members, in the order of their titles:
+as a PDF or a figure. Each entry declares the `file`, relative to the folder, and its `title`. An
+entry may also declare a `group`, and a description under the key bound to the field
+`description`. A file declared under `files` takes this entry, and is not listed a second time as a
+member. An entry without `group` belongs to the group `*`. The entries of a group follow its
+members, in the order of their titles:
 
 ```yaml
 files:
   - file: results/summary.csv
     title: Summary of the results
-    purpose: records the largest errors of each run
+    description: records the largest errors of each run
     group: data
 ```
 
@@ -193,7 +206,7 @@ under an index holding the region of groups:
 | `unranked-value` | a member holds, under the first sort key of its group, a value omitted by the `order` of the group but admitted by the vocabulary (warning) |
 | `unarchived-superseded` | a note declares `superseded_by`, and its status is absent or not declared under `archived_statuses` |
 | `ignored-order` | a registry group declares a `sequence` |
-| `ignored-order` | the first sort key of a group declaring `order` is `title`, `file` or `date` |
+| `ignored-order` | the first sort key of a group declaring `order` is `title`, `file` or the key bound to the field `date` |
 | `ignored-order` | a build manifest overrides the `sequence` of a group; the message asks to move its links under `members` when they define the members, else to remove it |
 | `ignored-order` | a build manifest names a member of a registry group |
 | `ignored-order` | a `sequence` names a file outside its group |
@@ -205,33 +218,32 @@ under an index holding the region of groups:
 | `malformed-groups` | no member of a group holds one of its sort keys |
 | `malformed-groups` | a group declares the retired key `strategy` or the retired mode `construction`, or names a retired member key (`group`, `cites`) in `show` |
 | `mixed-modes` | two groups of different modes stand under one heading |
-| `unplaced-member` | a member declaring a `purpose` belongs to no group |
-| `unmigrated-member` | a member lacking a `purpose` belongs to no group (warning) |
+| `unplaced-member` | a member that declares a description belongs to no group; when the configuration removes the field `description`, every member that belongs to no group is reported |
+| `unmigrated-member` | a member lacking a description belongs to no group (warning) |
 | `unsequenced-member` | a sequence does not list a member of its group (warning) |
 | `retired-key` | a member or the index declares a retired key (`group`, `cites`, the index keys `sequence` and `goal`), and the message names its replacement |
 | `migration-key` | a retired key lies inside a migration class declared by the configuration (warning) |
 | `unreadable-metadata` | the metadata of the index or of a member cannot be parsed, such as a frontmatter that is not valid YAML or never closes; the fields of the file are left unchecked, and an index so reported keeps its regions as written |
 
-The command also reports the issues below, which concern the regions of an index, its type, its
-control files and the files that it lists. A listed file without metadata, such as a PDF, raises
-none of the issues of a listed file:
+The command also reports the issues below. These issues concern the regions of an index, its type,
+its listed files and the keys of their fields. A listed file without metadata, such as a PDF,
+raises none of the issues of a listed file:
 
 | Issue | Cause |
 | --- | --- |
 | `stale-block` | a generated region differs from its rendering, which `anagraphe indexes write` restores |
 | `malformed-block` | a marker of a generated region is malformed |
 | `ungenerated-index` | an index of a generated area, or an index created since the last commit, holds no region of groups |
-| `index-type` | the index declares an unknown or invalid index type |
+| `index-type` | the index declares a type that is not loaded, or a type other than the type fixed by its location |
 | `index-prose` | the index holds a unit other than its slots, its title, its control block and its embedded views (warning) |
 | `unknown-file` | an entry of `files` names no file of the folder |
-| `missing-control-file` | a file that the index type requires is absent from the folder |
-| `control-file-role` | a file that the index type requires declares another role than the type expects |
-| `missing-alias` | a listed file declares no alias, whose first is its title |
-| `title-mismatch` | the H1 heading of a listed note differs from its first alias |
-| `index-location` | the key `index` of a listed file names another index than the one listing it |
-| `missing-purpose` | a group displays `purpose`, and a listed member declares none (warning) |
-| `unknown-task` | `blocked_by` names no declared task |
-| `finished-blocker` | `blocked_by` names a closed task (warning) |
+| `missing-alias` | a listed file declares no title |
+| `title-mismatch` | the H1 heading of a listed note differs from its title |
+| `index-location` | the field `index` of a listed file names an index other than the index that lists the file |
+| `missing-description` | a group displays the key bound to the field `description`, and a listed member declares none (warning) |
+| `unknown-task` | the field `blocked_by` names no declared task |
+| `finished-blocker` | the field `blocked_by` names a closed task (warning) |
+| `undeclared-field-key` | a key bound to a field, the default keys included, is absent from the top-level properties of the metadata schema; reported at the schema (warning) |
 
 A retired construction of an index-type schema, such as `x-default-mode: construction`, stops the
 command with a configuration error. The

@@ -1,12 +1,12 @@
 """
 Fields that describe a file in its index entry, and the rules that each value obeys.
 
-The decision on generated index entries assigns its entry fields to the metadata of a file: its
-purpose, its contributions, and the tasks blocking its status (``blocked_by``). The section
+The fields of the index protocol are read under the keys that ``indexes.field_keys`` binds
+(ADR 0013), as :class:`anagraphe_read._indexes.fields.FieldKeys` resolves them. The section
 ``indexes`` supplies the closed value sets of the categorical keys and the relations admitted by
 the table ``context_relations`` of an index, read from the enumerations of its metadata schema, and
 the statuses of an archived note, under ``archived_statuses``. The form of a prose field, such as a
-purpose, is not checked by Anagraphe.
+description, is not checked by Anagraphe.
 
 Every validator returns a list of problems, each a short lowercase clause, and an empty list for
 a valid value. The caller attaches the file and the kind of issue.
@@ -20,12 +20,8 @@ Examples
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
-from typing import Any, Mapping
-
-#: A task identifier, declared by ``🆔`` on a checklist line.
-TASK_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+from typing import Mapping
 
 
 @dataclass(frozen=True)
@@ -57,18 +53,3 @@ class FieldRules:
             return []
         declared = ", ".join(self.archived) if self.archived else "none declared"
         return [f"the status {status} is not declared under indexes.archived_statuses: {declared}"]
-
-    @staticmethod
-    def check_blocked_by(value: Any) -> list[str]:
-        """Return the problems of a ``blocked_by`` value, a list of task identifiers.
-
-        Examples
-        --------
-        >>> FieldRules.check_blocked_by(["first-draft", "two words"])
-        ['not a task identifier: two words']
-        >>> FieldRules.check_blocked_by("first-draft")
-        ['must be a list of task identifiers']
-        """
-        if not isinstance(value, list):
-            return ["must be a list of task identifiers"]
-        return [f"not a task identifier: {item}" for item in value if not TASK_ID.match(str(item))]

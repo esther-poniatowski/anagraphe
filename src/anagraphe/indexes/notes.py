@@ -8,6 +8,9 @@ treat them alike. A file without a metadata source, such as a PDF, is read from 
 holds only its intrinsic properties (ADR 0002): the order, the nesting and the grouping of the
 members are read from the index of their collection. A :class:`NoteReader` reads each file once
 and caches the record, since a child index is read both as a member and as an index.
+
+Each field of the index protocol is read under the key that ``indexes.field_keys`` binds to it
+(ADR 0013), so a :class:`Note` names the fields, not the keys of one repository.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from anagraphe_read._core.metadata import MetadataReader, SourceKind, split_frontmatter
+from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
 from anagraphe_read._core.links import value_link
 from anagraphe.indexes.slots import (
@@ -43,18 +47,22 @@ class Note:
     rel: str
     role: str | None = None
     status: str | None = None
-    #: First alias, which is the title of the file.
+    #: The field ``title``, by default the first alias.
     title: str | None = None
     #: H1 heading of a Markdown note, None for a YAML specification.
     heading: str | None = None
-    #: Vault-relative path named by the ``index`` key.
+    #: Vault-relative path named by the field ``index``.
     index: str | None = None
-    purpose: str | None = None
-    contribution: tuple[str, ...] = ()
+    #: The field ``description``, displayed after the title.
+    description: str | None = None
+    #: The field ``details``, each clause displayed on a line below the entry.
+    details: tuple[str, ...] = ()
     blocked_by: tuple[str, ...] = ()
+    #: The value of the field ``superseded_by``, None when the file declares none.
+    superseded_by: Any = None
     #: The type declared by an index in ``index_type``.
     index_type: str | None = None
-    #: The ``date`` key in ISO form, read by a group sorted by date.
+    #: The field ``date`` in ISO form, read by a group sorted by the key of that field.
     date: str | None = None
     #: The groups declared by an index, rendered in its region ``<!-- index groups -->``.
     groups: tuple[GroupSpec, ...] = ()
@@ -100,9 +108,12 @@ def as_tuple(value: Any) -> tuple[str, ...]:
 class NoteReader:
     """Read repository files into :class:`Note` records, each file once, through their sources."""
 
-    def __init__(self, root: Path, metadata: MetadataReader | None = None) -> None:
+    def __init__(
+        self, root: Path, metadata: MetadataReader | None = None, keys: FieldKeys | None = None
+    ) -> None:
         self.root = root
         self.metadata = metadata or MetadataReader(root)
+        self.keys = keys or FieldKeys()
         self._cache: dict[str, Note | None] = {}
 
     def read(self, rel: str) -> Note | None:
@@ -125,32 +136,34 @@ class NoteReader:
         data, problem = source.parse(text)
         return self._record(rel, data, heading, problem=problem)
 
-    @staticmethod
     def _record(
+        self,
         rel: str,
         data: dict[str, Any],
         heading: str | None,
         reads_metadata: bool = True,
         problem: str | None = None,
     ) -> Note:
-        aliases = as_tuple(data.get("aliases"))
+        keys = self.keys
         groups, group_problems = parse_groups(data.get("groups"))
         relations, relation_problems = parse_context_relations(data.get("context_relations"))
-        files, file_problems = parse_files(data.get("files"))
+        files, file_problems = parse_files(data.get("files"), keys.key(IndexField.DESCRIPTION))
         external, external_problems = parse_external(data.get("external"))
-        purpose = data.get("purpose")
+        role, status = keys.value(IndexField.ROLE, data), keys.value(IndexField.STATUS, data)
+        description = keys.value(IndexField.DESCRIPTION, data)
         return Note(
             rel=rel,
-            role=str(data["role"]) if data.get("role") is not None else None,
-            status=str(data["status"]) if data.get("status") is not None else None,
-            title=aliases[0] if aliases else None,
+            role=str(role) if role is not None else None,
+            status=str(status) if status is not None else None,
+            title=keys.title(data),
             heading=heading,
-            index=value_link(data.get("index")),
-            purpose=purpose if isinstance(purpose, str) else None,
-            contribution=as_tuple(data.get("contribution")),
-            blocked_by=as_tuple(data.get("blocked_by")),
+            index=value_link(keys.value(IndexField.INDEX, data)),
+            description=description if isinstance(description, str) else None,
+            details=as_tuple(keys.value(IndexField.DETAILS, data)),
+            blocked_by=as_tuple(keys.value(IndexField.BLOCKED_BY, data)),
+            superseded_by=keys.value(IndexField.SUPERSEDED_BY, data),
             index_type=(str(data["index_type"]) if data.get("index_type") is not None else None),
-            date=iso_date(data.get("date")),
+            date=iso_date(keys.value(IndexField.DATE, data)),
             groups=groups,
             context_relations=relations,
             files=files,

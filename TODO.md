@@ -34,14 +34,14 @@
 - [x] Publish Merismos on the conda channel `eresthanaconda`, its release and its channel secrets included, then translate each dependency pinned by a Git commit into a conda requirement by name and version in `conda.recipe/meta.yaml`. The recipe copies `merismos @ git+…` into its run requirements, which take conda match specifications only, so the conda package cannot build once the channel secrets are set ✅ 2026-11-11
 - [ ] Let a repository name the syntax of Merismos that reads its Markdown, as the key `texts.syntax` of Onomasia does, and package in Merismos a syntax of GitHub Flavored Markdown, so that a repository read on GitHub is read as GitHub renders it. Anagraphe reads every Markdown file under the Obsidian syntax of Merismos, whereas GitHub reads `[[s](v.md), [o](w.md)]]` as two Markdown links and no wikilink, and lets a code span prevail over a link crossing it, as in the API pages that Hermeneia generates. Needed once a repository read on GitHub adopts Anagraphe
 - [x] Implement the logical targets of [ADR 0006](docs/adr/0006-logical-targets.md): publish the resource `addressing.v1` and the contract `anagraphe:repository@1` with their conformance cases, read `repository.yml` and `x-identifier`, and deliver the first `anagraphe check` of targets with the findings that the record marks for its first version ✅ 2026-11-13
-- [ ] Implement [ADR 0013](docs/adr/0013-index-field-keys.md):
-  - [ ] read each field of the index protocol under its default key, or under the key that `indexes.field_keys` binds;
-  - [ ] read the default index type from `indexes.default_index_type`;
-  - [ ] read the locations that fix a type from `indexes.index_type_locations`, report an index-type schema that holds `x-location`, and remove `x-location` from the keywords of `config/kleisis.yml`;
-  - [ ] raise the format to `anagraphe:configuration@4`, and the version of `anagraphe-read`;
-  - [ ] delete the uncalled check `check_blocked_by` of `indexes/fields.py`
-- [ ] Implement [ADR 0014](docs/adr/0014-index-type-scope.md) in the same format `@4`:
-  - [ ] publish `Repository.index_type` and `Repository.field_key` in `anagraphe-read`, moving the resolution of the type out of `indexes/types.py`, and resolve the type of an index through that reader in the command line;
-  - [ ] reduce each entry of `x-expected-files` to `name`, reject `required` and `role` in it, and remove the kinds `missing-control-file` and `control-file-role`;
-  - [ ] describe the two readers and the reduced `x-expected-files` in the index specification and the configuration guide
+- [x] Implement [ADR 0013](docs/adr/0013-index-field-keys.md): ✅ 2026-12-09
+  - [x] read each field of the index protocol under its default key, or under the key that `indexes.field_keys` binds;
+  - [x] read the default index type from `indexes.default_index_type`;
+  - [x] read the locations that fix a type from `indexes.index_type_locations`, report an index-type schema that holds `x-location`, and remove `x-location` from the keywords of `config/kleisis.yml`;
+  - [x] raise the format to `anagraphe:configuration@4`, and the version of `anagraphe-read`;
+  - [x] delete the uncalled check `check_blocked_by` of `indexes/fields.py`
+- [x] Implement [ADR 0014](docs/adr/0014-index-type-scope.md) in the same format `@4`: ✅ 2026-12-09
+  - [x] publish `Repository.index_type` and `Repository.field_key` in `anagraphe-read`, moving the resolution of the type out of `indexes/types.py`, and resolve the type of an index through that reader in the command line;
+  - [x] reduce each entry of `x-expected-files` to `name`, reject `required` and `role` in it, and remove the kinds `missing-control-file` and `control-file-role`;
+  - [x] describe the two readers and the reduced `x-expected-files` in the index specification and the configuration guide
 - [ ] Remove the field `blocked_by`, its checks `unknown-task` and `finished-blocker`, and the key `indexes.task_states` with its reader, once the tasks of Geonexus have migrated to records of Horai

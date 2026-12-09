@@ -4,7 +4,7 @@ The configuration of a repository, ``anagraphe.yml``, as the read side reads it.
 Hodegos locates the file, through :func:`anagraphe_read._core.configuration.discover_configuration`:
 the file lies at ``anagraphe.yml`` below the root, in its subfolder ``.config/``, or in its subfolder
 ``config/``, and two places holding a file is an error, unless the caller names another file. The file declares its format under ``_schema``, the sources of the metadata of its files under ``metadata``, and the files
-that every section excludes under ``exclude``. The read side parses five sections:
+that every section excludes under ``exclude``. The read side parses these sections:
 
 - ``targets``, parsed by :mod:`anagraphe_read._targets.configuration`;
 - ``records``, parsed by :mod:`anagraphe_read._targets.registry.configuration`, which names the
@@ -17,10 +17,12 @@ that every section excludes under ``exclude``. The read side parses five section
 - ``repository``, parsed by :mod:`anagraphe_read._targets.identity`, which declares the override of
   the identifier of the repository and its former identifiers;
 - ``references``, of which :mod:`anagraphe_read._references.configuration` parses the syntaxes, the
-  conventions, the schemes and the exclusions, which find and resolve the pointers of a file.
+  conventions, the schemes and the exclusions, which find and resolve the pointers of a file;
+- ``indexes``, of which :mod:`anagraphe_read._indexes.configuration` parses the field keys and the
+  index types, which resolve the key of a field and the type of an index.
 
-The format admits one more section, ``indexes``, which the command line of Anagraphe parses from
-:attr:`Configuration.document`, as it parses the rest of ``references``. A section left out is None, so a repository
+The command line of Anagraphe parses the rest of ``indexes`` and of ``references`` from
+:attr:`Configuration.document`. A section left out is None, so a repository
 adopts each one apart.
 """
 
@@ -40,6 +42,7 @@ from anagraphe_read._core.configuration import (
 )
 from anagraphe_read._core.exclusions import Exemptions, exemptions
 from anagraphe_read._core.metadata import MetadataReader, parse_metadata
+from anagraphe_read._indexes import configuration as indexes
 from anagraphe_read._references.configuration import ReadReferences, parse_read_section
 from anagraphe_read._resolution import configuration as resolution
 from anagraphe_read._targets import configuration as targets
@@ -49,9 +52,26 @@ from anagraphe_read._targets.registry import configuration as records
 #: The key of ``anagraphe.yml`` naming its format.
 FORMAT_KEY = "_schema"
 #: The format of ``anagraphe.yml`` read by this release.
-CONFIGURATION_FORMAT = "anagraphe:configuration@3"
-#: The former format, whose section ``indexes`` named a vocabulary, with the changes to write.
-FORMER_FORMAT = "anagraphe:configuration@2"
+CONFIGURATION_FORMAT = "anagraphe:configuration@4"
+#: The former format, whose code fixed the keys of the fields of an index, with the changes to
+#: write (ADR 0013 and ADR 0014).
+FORMER_FORMAT = "anagraphe:configuration@3"
+FIELD_KEY_MOVES = (
+    "the x-location of each index-type schema becomes an entry of indexes.index_type_locations, "
+    "mapping its glob to its type; the first matching glob fixes the type",
+    "an index outside every location that declares no loaded type takes "
+    "indexes.default_index_type, else the built-in type plain; write default_index_type: module "
+    "to keep the former default",
+    "each entry of x-expected-files names a control file alone: required and role are removed, "
+    "and a layout tool checks the files that a folder requires",
+    "indexes.field_keys binds each field of an index to a key of the members: the field purpose "
+    "is now description and contribution is now details, so write field_keys: {description: "
+    "purpose, details: contribution} to keep the former keys",
+    "the finding kinds missing-control-file and control-file-role are removed, and "
+    "missing-purpose becomes missing-description",
+)
+#: The format before the former one, whose section ``indexes`` named a vocabulary.
+EARLIER_FORMAT = "anagraphe:configuration@2"
 VOCABULARY_MOVES = (
     "indexes.vocabulary is removed",
     "the values of each key under key_values become the enum of properties.<key>, or of "
@@ -108,6 +128,8 @@ class Configuration:  # pylint: disable=too-many-instance-attributes
     exclusions: Exemptions | None = None
     #: The section ``references``, as far as it finds and resolves pointers.
     references: ReadReferences | None = None
+    #: The section ``indexes``, as far as it binds the keys of the fields and places the types.
+    indexes: indexes.IndexReading | None = None
     #: The mapping read from the file, which also holds the sections of the command line.
     document: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
@@ -125,11 +147,18 @@ def _require_format(raw: Mapping[str, Any]) -> None:
         raise ConfigurationError(f"{RETIRED_FORMAT_KEY} is retired: {instruction}{layout}")
     if FORMAT_KEY not in raw:
         raise ConfigurationError(f"anagraphe.yml declares no {FORMAT_KEY}: {instruction}")
+    if raw[FORMAT_KEY] == EARLIER_FORMAT:
+        raise ConfigurationError(
+            f"{FORMAT_KEY}: {EARLIER_FORMAT} is retired: write {FORMAT_KEY}: {CONFIGURATION_FORMAT}"
+            f"; this format moves the vocabulary into the section indexes: "
+            + "; ".join(VOCABULARY_MOVES)
+            + "; it also binds the keys of the fields of an index: "
+            + "; ".join(FIELD_KEY_MOVES)
+        )
     if raw[FORMAT_KEY] == FORMER_FORMAT:
         raise ConfigurationError(
             f"{FORMAT_KEY}: {FORMER_FORMAT} is retired: write {FORMAT_KEY}: {CONFIGURATION_FORMAT}"
-            f"; this format moves the vocabulary into the section indexes: "
-            + "; ".join(VOCABULARY_MOVES)
+            "; this format binds the keys of the fields of an index: " + "; ".join(FIELD_KEY_MOVES)
         )
     if raw[FORMAT_KEY] != CONFIGURATION_FORMAT:
         raise ConfigurationError(
@@ -187,6 +216,11 @@ def load_configuration(root: Path, path: Path) -> Configuration:
         references=(
             parse_read_section(root, mapping(raw["references"], "references"), shared, reader)
             if "references" in raw
+            else None
+        ),
+        indexes=(
+            indexes.parse_section(root, mapping(raw["indexes"], "indexes"))
+            if "indexes" in raw
             else None
         ),
         document=MappingProxyType(raw),

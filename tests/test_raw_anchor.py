@@ -80,7 +80,7 @@ def test_rule_reports_the_tokens_of_the_prose(case: str) -> None:
 
 def _repository(root: Path, files: dict[str, str], **section: Any) -> None:
     """Write the files and a configuration declaring the section references."""
-    declared = {"_schema": "anagraphe:configuration@3", "references": section}
+    declared = {"_schema": "anagraphe:configuration@4", "references": section}
     for rel, text in {"anagraphe.yml": yaml.safe_dump(declared), **files}.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -145,7 +145,7 @@ def _write(root: Path, files: dict[str, str]) -> None:
 def _repository(root: Path, files: dict[str, str] | None = None, **section: Any) -> None:
     """Write the base repository, extra files, and a configuration with the section references."""
     _write(root, {**BASE, **(files or {})})
-    declared = {"_schema": "anagraphe:configuration@3", "references": {**SECTION, **section}}
+    declared = {"_schema": "anagraphe:configuration@4", "references": {**SECTION, **section}}
     _write(root, {"anagraphe.yml": yaml.safe_dump(declared)})
 
 
@@ -324,7 +324,7 @@ def test_configuration_requires_a_section(tmp_path: Path) -> None:
     """A configuration declaring no section enables nothing, and is rejected."""
     _write(
         tmp_path,
-        {"anagraphe.yml": "_schema: anagraphe:configuration@3\nexclude: {paths: [vendor/]}\n"},
+        {"anagraphe.yml": "_schema: anagraphe:configuration@4\nexclude: {paths: [vendor/]}\n"},
     )
     with pytest.raises(ConfigurationError, match="declares no section: indexes, references"):
         load_config(tmp_path, tmp_path / "anagraphe.yml")

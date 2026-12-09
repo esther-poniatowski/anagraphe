@@ -4,7 +4,7 @@ Order of the members of one group, under the ordering mode of the group.
 ADR 0002 admits two modes, each with one source of order:
 
 - a **registry** sorts its members by the sort keys of the group: the title, the file name, the
-  date, or any key of the members. Each later key breaks the ties of the former. A categorical
+  key bound to the field ``date``, or any key of the members. Each later key breaks the ties of the former. A categorical
   key sorts in the order of the values that the metadata schema enumerates for it, or in the
   order that the group states in ``order`` for its first sort key;
 - a **sequence** follows a list of files: the build manifest of the folder where one exists, else
@@ -47,7 +47,7 @@ class Ordering:
 
 
 def date_of(note: Note) -> str | None:
-    """Return the date of a member: its key ``date``, else the ISO date opening its file name.
+    """Return the date of a member: its field ``date``, else the ISO date opening its file name.
 
     Examples
     --------
@@ -94,6 +94,8 @@ class Collation:
     ['b.md', 'a.md', '2026-01-02_c.md']
     >>> [note.rel for note in sorted(notes, key=Collation(("date",)).key)]
     ['2026-01-02_c.md', 'b.md', 'a.md']
+    >>> [note.rel for note in sorted(notes, key=Collation(("created",), date_key="created").key)]
+    ['2026-01-02_c.md', 'b.md', 'a.md']
     >>> members = [Note("x.md", title="X", data={"kind": "minor", "day": "2"}),
     ...          Note("y.md", title="Y", data={"kind": "major", "day": "3"}),
     ...          Note("z.md", title="Z", data={"kind": "minor", "day": "1"})]
@@ -105,9 +107,26 @@ class Collation:
     keys: tuple[str, ...] = (SORT_KEYS[0],)
     #: The values of each categorical key, in their order.
     ranks: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The key bound to the field ``date``, which sorts by date; None when the field is removed.
+    date_key: str | None = "date"
+
+    def special(self, name: str) -> bool:
+        """Whether a sort name sorts by a field: the title, the file name or the date.
+
+        Examples
+        --------
+        >>> Collation(date_key="created").special("created"), Collation().special("kind")
+        (True, False)
+        """
+        return name in SORT_KEYS or name == self.date_key
 
     @classmethod
-    def of(cls, group: GroupSpec, values: Mapping[str, tuple[str, ...]]) -> Collation:
+    def of(
+        cls,
+        group: GroupSpec,
+        values: Mapping[str, tuple[str, ...]],
+        date_key: str | None = "date",
+    ) -> Collation:
         """Return the collation of a group, its ``order`` overriding the declared values.
 
         Examples
@@ -116,10 +135,13 @@ class Collation:
         >>> Collation.of(group, {"kind": ("major", "minor"), "status": ("new", "old")}).ranks
         {'kind': ('minor', 'major'), 'status': ('new', 'old')}
         """
-        ranks = {key: values[key] for key in group.sort if key in values and key not in SORT_KEYS}
-        if group.order and group.sort[0] not in SORT_KEYS:
+        collation = cls(group.sort, date_key=date_key)
+        ranks = {
+            key: values[key] for key in group.sort if key in values and not collation.special(key)
+        }
+        if group.order and not collation.special(group.sort[0]):
             ranks[group.sort[0]] = group.order
-        return cls(group.sort, ranks)
+        return cls(group.sort, ranks, date_key)
 
     def _component(self, note: Note, name: str) -> tuple[Any, ...]:
         """Return the part of the sort key that one key contributes, absent values last."""
@@ -128,7 +150,7 @@ class Collation:
         if name == "title":
             title = title_of(note)
             return (title.casefold(), title)
-        if name == "date":
+        if name == self.date_key:
             date = date_of(note)
             return (date is None, date or "")
         value = note.data.get(name)

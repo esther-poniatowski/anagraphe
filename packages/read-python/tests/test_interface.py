@@ -293,7 +293,7 @@ def test_a_root_without_configuration_opens_empty(tmp_path: Path) -> None:
 
 
 #: A configuration declaring an override of the identifier, found only at a place of the root.
-IDENTIFIED = "_schema: anagraphe:configuration@3\nrepository: {id: lab}\n"
+IDENTIFIED = "_schema: anagraphe:configuration@4\nrepository: {id: lab}\n"
 
 
 @pytest.mark.parametrize("place", [".config/anagraphe.yml", "config/anagraphe.yml"])
@@ -321,7 +321,7 @@ def test_a_named_configuration_must_exist(tmp_path: Path) -> None:
 
 
 def test_an_invalid_configuration_is_a_configuration_error(tmp_path: Path) -> None:
-    write(tmp_path, {"anagraphe.yml": "_schema: anagraphe:configuration@3\ntargts: {}\n"})
+    write(tmp_path, {"anagraphe.yml": "_schema: anagraphe:configuration@4\ntargts: {}\n"})
     with pytest.raises(ConfigurationError, match="unknown keys: targts"):
         open_repository(tmp_path)
 
@@ -368,7 +368,7 @@ def test_records_require_the_section_targets(tmp_path: Path) -> None:
 def _texts(root: Path, config: str) -> Repository:
     """Write a repository of notes and documents, configured by ``config``, and open it."""
     files = {
-        "anagraphe.yml": "_schema: anagraphe:configuration@3\n" + config,
+        "anagraphe.yml": "_schema: anagraphe:configuration@4\n" + config,
         "notes/a.md": (
             "---\nsource: '[B](../b.md)'\nrole: note\n---\n"
             "See [B](../b.md), [[b]], `[C](../c.md)`, [gone](../gone.md) and "

@@ -60,7 +60,7 @@ def consumer_repository(root: Path, citing: str, sections: Mapping[str, Any] | N
             "cite.yml": f"_schema: test:citing@1\nplanner: {citing}\n",
             "anagraphe.yml": yaml.safe_dump(
                 {
-                    "_schema": "anagraphe:configuration@3",
+                    "_schema": "anagraphe:configuration@4",
                     "targets": SUITE["consumer"]["section"],
                     "repository": {"id": "lab"},
                     "resolution": {

@@ -51,7 +51,7 @@ TARGETS = "targets:\n  records:\n    registry: specs/schema-registry.yml\n"
 #: citing its own repository by its identifier.
 RENAMED = {
     "anagraphe.yml": (
-        "_schema: anagraphe:configuration@3\n"
+        "_schema: anagraphe:configuration@4\n"
         "# The identity of the repository.\n"
         "repository:\n"
         "  id: x-lab  # kept\n"
@@ -75,7 +75,7 @@ RENAMED = {
 #: The files of the citing repository, which declares the renamed one in its context.
 CITING = {
     "anagraphe.yml": (
-        "_schema: anagraphe:configuration@3\n"
+        "_schema: anagraphe:configuration@4\n"
         "repository: {id: y-lab}\n"
         f"{TARGETS}"
         "resolution:\n"
@@ -94,7 +94,7 @@ CITING = {
 }
 #: The files of the composing root.
 ROOT = {
-    "anagraphe.yml": f"_schema: anagraphe:configuration@3\nrepository: {{id: lab}}\n{TARGETS}",
+    "anagraphe.yml": f"_schema: anagraphe:configuration@4\nrepository: {{id: lab}}\n{TARGETS}",
     "notes/cite.md": (
         "---\n_schema: test:citing@1\nid: note\nplanner: {repository: 'x-lab', id: ada}\n---\n"
     ),
@@ -220,7 +220,7 @@ def test_a_repository_without_configuration_gains_one(tmp_path: Path) -> None:
     )
     assert status == 0, output
     assert (root / "projects/z-lab/anagraphe.yml").read_text() == (
-        "_schema: anagraphe:configuration@3\nrepository:\n  retired: [z-lab]\n"
+        "_schema: anagraphe:configuration@4\nrepository:\n  retired: [z-lab]\n"
     )
     assert "create projects/z-lab/anagraphe.yml:3: /repository/retired/0: + z-lab" in output
     # The folder still names the former identifier, which the renamed repository now retires.
@@ -228,7 +228,7 @@ def test_a_repository_without_configuration_gains_one(tmp_path: Path) -> None:
 
 
 def test_a_configuration_without_a_section_repository_gains_one(tmp_path: Path) -> None:
-    files = {"anagraphe.yml": "_schema: anagraphe:configuration@3\nrecords: {}\ntargets: {}\n"}
+    files = {"anagraphe.yml": "_schema: anagraphe:configuration@4\nrecords: {}\ntargets: {}\n"}
     root = _workspace(tmp_path, {"projects/z-lab": files})
     status, output = _rename(
         root, "z-lab", "z-hub", "--repository", str(root / "projects/z-lab"), "--yes"
@@ -241,7 +241,7 @@ def test_a_configuration_without_a_section_repository_gains_one(tmp_path: Path) 
 
 def test_a_block_list_of_former_identifiers_gains_a_line(tmp_path: Path) -> None:
     configuration = (
-        "_schema: anagraphe:configuration@3\nrepository:\n  retired:\n    - z-first\n"
+        "_schema: anagraphe:configuration@4\nrepository:\n  retired:\n    - z-first\n"
         "targets: {}\n"
     )
     root = _workspace(tmp_path, {"projects/z-lab": {"anagraphe.yml": configuration}})
@@ -256,7 +256,7 @@ def test_a_block_list_of_former_identifiers_gains_a_line(tmp_path: Path) -> None
 
 def test_the_line_of_an_edit_counts_the_line_inserted_before_it(tmp_path: Path) -> None:
     configuration = (
-        "_schema: anagraphe:configuration@3\nrepository:\n  retired:\n    - z-first\n"
+        "_schema: anagraphe:configuration@4\nrepository:\n  retired:\n    - z-first\n"
         "  id: z-lab\ntargets: {}\n"
     )
     root = _workspace(tmp_path, {"projects/z": {"anagraphe.yml": configuration}})
@@ -281,7 +281,7 @@ def test_the_line_of_an_edit_counts_the_line_inserted_before_it(tmp_path: Path) 
 def test_an_empty_section_or_list_takes_the_former_identifier(
     tmp_path: Path, section: str, written: str
 ) -> None:
-    head = "_schema: anagraphe:configuration@3\ntargets: {}\n"
+    head = "_schema: anagraphe:configuration@4\ntargets: {}\n"
     root = _workspace(tmp_path, {"projects/z-lab": {"anagraphe.yml": head + section}})
     status, output = _rename(
         root, "z-lab", "z-hub", "--repository", str(root / "projects/z-lab"), "--yes"

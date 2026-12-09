@@ -19,7 +19,7 @@ from __future__ import annotations
 import posixpath
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Sequence
 
 import yaml
 
@@ -105,7 +105,8 @@ class IndexRelocator:
     ``new_path`` and ``old_path`` map a path before the move to its path after it, and back.
     ``exists_after`` answers whether a path names a file after the move, ``title`` returns the
     title of a file named by its path before the move, and ``source_of`` the metadata source of a
-    file, where its key ``index`` and its groups are written.
+    file, where its key ``index`` and its groups are written. ``index_key`` is the path of the key
+    bound to the field ``index`` (ADR 0013).
     """
 
     def __init__(
@@ -116,6 +117,7 @@ class IndexRelocator:
         exists_after: Callable[[str], bool],
         title: Callable[[str], str | None],
         source_of: Callable[[str], Source] = MetadataReader(Path(".")).source_of,
+        index_key: Sequence[str | int] = ("index",),
     ) -> None:
         self.entry_point = entry_point
         self.new_path = new_path
@@ -123,11 +125,14 @@ class IndexRelocator:
         self.exists_after = exists_after
         self.title = title
         self.source_of = source_of
+        self.index_key = tuple(index_key)
 
-    def _node(self, holder: str, text: str, key: str) -> tuple[yaml.Node, str, int] | None:
-        """Return the node of a key of the metadata of a file, with its text and its offset."""
+    def _node(
+        self, holder: str, text: str, key: Sequence[str | int]
+    ) -> tuple[yaml.Node, str, int] | None:
+        """Return the node of a key path of the metadata of a file, with its text and its offset."""
         for body, offset, keys in metadata_texts(self.source_of(holder), text):
-            node = node_at(_root(body), [*keys, key])
+            node = node_at(_root(body), [*keys, *key])
             if node is not None:
                 return node, body, offset
         return None
@@ -143,7 +148,7 @@ class IndexRelocator:
 
     def _index_key(self, holder: str, text: str) -> list[IndexEdit]:
         """Return the edit pointing the key ``index`` of a moved file to its new parent index."""
-        found = self._node(holder, text, "index")
+        found = self._node(holder, text, self.index_key)
         if found is None:
             return []
         node, _, offset = found
@@ -161,7 +166,7 @@ class IndexRelocator:
 
     def _lists(self, holder: str, text: str) -> list[IndexEdit]:
         """Return the edits dropping, from the lists of an index, each member moved out of its folder."""
-        located = self._node(holder, text, "groups")
+        located = self._node(holder, text, ("groups",))
         if located is None:
             return []
         groups, body, offset = located

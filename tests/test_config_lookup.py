@@ -23,7 +23,7 @@ from anagraphe.cli import app
 from anagraphe.configuration import load_config
 
 #: A valid configuration, which the command ``check`` reads with no issue.
-VALID = "_schema: anagraphe:configuration@3\nreferences: {}\n"
+VALID = "_schema: anagraphe:configuration@4\nreferences: {}\n"
 #: A configuration that the command ``check`` rejects with a message naming the retired version.
 RETIRED = "schema_version: 1\nreferences: {}\n"
 #: The configuration in the subfolder ``config/``, a place of Hodegos.
@@ -72,7 +72,7 @@ def test_lookup_reads_the_file_at_the_root(tmp_path: Path) -> None:
     assert _located(root) == root / "anagraphe.yml"
     result = CliRunner().invoke(app, ["check", "--root", str(root)])
     assert result.exit_code == 2
-    assert "schema_version is retired: write _schema: anagraphe:configuration@3" in result.output
+    assert "schema_version is retired: write _schema: anagraphe:configuration@4" in result.output
 
 
 def test_lookup_reads_the_file_of_dot_config(tmp_path: Path) -> None:
@@ -94,7 +94,7 @@ def test_a_file_of_another_format_stops_with_status_2(tmp_path: Path, text: str)
     root = _repository(tmp_path, {"anagraphe.yml": text})
     result = _runner().invoke(app, ["check", "--root", str(root)])
     assert result.exit_code == 2
-    assert "anagraphe:configuration@3" in result.stderr
+    assert "anagraphe:configuration@4" in result.stderr
 
 
 def test_the_former_format_names_each_move_of_the_vocabulary(tmp_path: Path) -> None:
@@ -106,7 +106,7 @@ def test_the_former_format_names_each_move_of_the_vocabulary(tmp_path: Path) -> 
         load_config(root, root / "anagraphe.yml")
     message = str(raised.value)
     assert message.startswith(
-        "_schema: anagraphe:configuration@2 is retired: write _schema: anagraphe:configuration@3"
+        "_schema: anagraphe:configuration@2 is retired: write _schema: anagraphe:configuration@4"
     )
     for move in (
         "indexes.vocabulary is removed",
@@ -197,7 +197,7 @@ def test_root_is_read_from_the_environment_below_the_option(tmp_path: Path) -> N
 #: A repository declaring one role, bound by the root index.
 BOUND = {
     "anagraphe.yml": (
-        "_schema: anagraphe:configuration@3\nbindings:\n  index: _index.md\n  roles:\n"
+        "_schema: anagraphe:configuration@4\nbindings:\n  index: _index.md\n  roles:\n"
         "    lab.shade: {key: shade}\n"
     ),
     "_index.md": "---\nshade: base\n---\n",

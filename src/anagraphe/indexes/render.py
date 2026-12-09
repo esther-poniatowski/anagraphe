@@ -2,10 +2,11 @@
 Rendering of the entries of one block, as Markdown list items.
 
 Each entry opens with the title of the member, linked by its path relative to the index. The
-fields named by the block follow: the purpose after a colon, then the status, the blockers and
-any other displayed key inside parentheses, in the order of the block, then one nested item per
-contribution. The rendering is a pure function of the members and of the block, so a second run
-writes the same text.
+keys named by the block follow, each rendered as the field that ``indexes.field_keys`` binds to it
+(ADR 0013): the description after a colon, then the status, the blockers and any other displayed
+key inside parentheses, in the order of the block, then one nested item per clause of the details.
+A key bound to no field keeps the generic rendering. The rendering is a pure function of the
+members and of the block, so a second run writes the same text.
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ import posixpath
 import urllib.parse
 from pathlib import PurePosixPath
 from typing import Any, Sequence
+
+from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
 from anagraphe.indexes.notes import Note
 
@@ -43,39 +46,49 @@ def link_to(note: Note, index_dir: str) -> str:
     return urllib.parse.quote(posixpath.relpath(note.rel, index_dir or "."), safe="/#^")
 
 
-def render_entry(note: Note, index_dir: str, show: Sequence[str]) -> list[str]:
-    """Return the lines of one entry, the nested contributions included.
+def render_entry(
+    note: Note, index_dir: str, show: Sequence[str], keys: FieldKeys | None = None
+) -> list[str]:
+    """Return the lines of one entry, the nested clauses of its details included.
+
+    ``show`` names keys of the members; ``keys`` binds them to the fields, by default under the
+    default keys.
 
     Examples
     --------
-    >>> note = Note("notes/lemma.md", status="new", title="Lemma", purpose="derives the bound",
-    ...             contribution=("the value is finite",), blocked_by=("first-draft",))
-    >>> render_entry(note, "notes", ("purpose", "status", "blocked_by", "contribution"))
+    >>> note = Note("notes/lemma.md", status="new", title="Lemma", description="derives the bound",
+    ...             details=("the value is finite",), blocked_by=("first-draft",))
+    >>> render_entry(note, "notes", ("description", "status", "blocked_by", "details"))
     ['- [Lemma](lemma.md): derives the bound (new, blocked by first-draft)', '  - the value is finite']
+    >>> vault = FieldKeys.parse({"description": "purpose"}, "field_keys")
+    >>> render_entry(note, "notes", ("purpose",), vault)
+    ['- [Lemma](lemma.md): derives the bound']
     >>> render_entry(Note("s.md", title="Item", status="open",
     ...                   data={"authors": ["Ann Lee", "Bo Wu"], "done": False}),
     ...              "", ("authors", "done", "status"))
     ['- [Item](s.md) (Ann Lee, Bo Wu, not done, open)']
     """
+    keys = keys or FieldKeys()
+    fields = {name: keys.field_of(name) for name in show}
     line = f"- [{title_of(note)}]({link_to(note, index_dir)})"
-    if "purpose" in show and note.purpose:
-        line += f": {note.purpose}"
-    details: list[str] = []
-    # The details follow the order of the shown fields; any other key is shown when scalar.
-    for name in show:
-        if name in ("purpose", "contribution"):
+    if IndexField.DESCRIPTION in fields.values() and note.description:
+        line += f": {note.description}"
+    shown: list[str] = []
+    # The parenthesis follows the order of the shown keys; any other key is shown when scalar.
+    for name, item in fields.items():
+        if item in (IndexField.DESCRIPTION, IndexField.DETAILS):
             continue
-        if name == "status":
-            details.extend([note.status] if note.status else [])
-        elif name == "blocked_by":
-            details.extend(["blocked by " + ", ".join(note.blocked_by)] if note.blocked_by else [])
+        if item is IndexField.STATUS:
+            shown.extend([note.status] if note.status else [])
+        elif item is IndexField.BLOCKED_BY:
+            shown.extend(["blocked by " + ", ".join(note.blocked_by)] if note.blocked_by else [])
         else:
-            details.extend(_display(name, note.data.get(name)))
-    if details:
-        line += f" ({', '.join(details)})"
+            shown.extend(_display(name, note.data.get(name)))
+    if shown:
+        line += f" ({', '.join(shown)})"
     lines = [line]
-    if "contribution" in show:
-        lines.extend(f"  - {clause}" for clause in note.contribution)
+    if IndexField.DETAILS in fields.values():
+        lines.extend(f"  - {clause}" for clause in note.details)
     return lines
 
 
@@ -84,6 +97,7 @@ def render_body(
     index_dir: str,
     show: Sequence[str],
     depths: Sequence[int] | None = None,
+    keys: FieldKeys | None = None,
 ) -> str:
     """Return the text written between the two markers of a block, one entry per member.
 
@@ -93,7 +107,7 @@ def render_body(
     lines = [
         "  " * level + line
         for note, level in zip(notes, levels)
-        for line in render_entry(note, index_dir, show)
+        for line in render_entry(note, index_dir, show, keys)
     ]
     return "".join(f"{line}\n" for line in lines)
 

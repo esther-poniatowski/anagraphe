@@ -66,7 +66,7 @@ def _repository(
         root,
         {
             "anagraphe.yml": yaml.safe_dump(
-                {"_schema": "anagraphe:configuration@3", **(top or {}), "indexes": indexes}
+                {"_schema": "anagraphe:configuration@4", **(top or {}), "indexes": indexes}
             )
         },
     )

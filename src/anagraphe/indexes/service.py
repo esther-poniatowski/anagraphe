@@ -76,9 +76,10 @@ def run(
         entry_point=config.entry_point,
         unlisted_roles=config.unlisted_roles,
         is_exempt=config.exemptions.contains,
-        types=IndexTypes.load(config.index_types),
+        types=IndexTypes(config.reading.schemas, config.reading.placement),
         generated_areas=config.generated_areas,
         is_member=config.is_member,
+        keys=config.field_keys,
     )
     indexes = _indexes(root, paths, settings, strict)
     if config.inspect_git:
@@ -103,7 +104,7 @@ def run(
         config.identifiers,
     )
 
-    issues: list[Issue] = []
+    issues: list[Issue] = list(config.warnings)
     changes: dict[str, str] = {}
     processed = 0
     for index in indexes:

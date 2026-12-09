@@ -1,99 +1,58 @@
 """
-Types of index, read from their JSON Schemas, and the resolution of the type of one index.
+Types of index, read from their JSON Schemas, and the type of one index.
 
 The decision on index types composes each type from parts with ``allOf``. A part declares the keys
-that it adds to the frontmatter of an index, and a type schema adds three annotations: its default
-ordering mode (``x-default-mode``), its expected control files (``x-expected-files``), and the
-location of the index that fixes the type (``x-location``), where one does. This module reads
-those schemas once, so the frontmatter checker and the index generator apply one definition of
-each type.
+that it adds to the frontmatter of an index, and a type schema adds two annotations: its default
+ordering mode (``x-default-mode``) and the control files that the control block of its index lists
+(``x-expected-files``), each named by ``name`` alone. The read side loads the schemas and resolves
+the type of an index, as :mod:`anagraphe_read._indexes.types` states; this module reads the content
+of each type from the same schemas, so the frontmatter checker and the index generator apply one
+definition of each type.
 
-The type of an index is the declared ``index_type``. An index declaring none takes the type fixed
-by its location, and the type ``module`` otherwise, so an index is checked before it declares its
-type.
+The built-in type ``plain`` lists no control file and checks no frontmatter, under the mode
+``registry``. An index takes it when the repository sets no default type, outside every location,
+without a declaration naming a loaded type.
 
 Examples
 --------
+>>> from anagraphe_read._indexes.types import TypeLocation, TypePlacement
 >>> schema = {"$schema": "https://json-schema.org/draft/2020-12/schema",
 ...           "type": "object", "properties": {}}
->>> types = IndexTypes({
-...     "module.schema.yaml": {**schema, "$id": "module.schema.yaml",
-...                            "x-default-mode": "registry"},
+>>> schemas = {
 ...     "series.schema.yaml": {**schema, "$id": "series.schema.yaml",
 ...                            "x-default-mode": "sequence",
-...                            "x-location": "series/*/_index.md",
-...                            "properties": {"url": {"type": "string",
-...                                                   "pattern": "^https?://\\\\S+$"}}},
-...     "bundle.schema.yaml": {**schema, "$id": "bundle.schema.yaml",
-...                            "x-default-mode": "sequence",
-...                            "x-location": "bundles/*/_index.md"},
-... })
->>> types.resolve("series/2001-02-meeting/_index.md", None)[0].name
-'series'
->>> types.resolve("notes/basics/_index.md", "series")[1]
-[]
->>> types.resolve("bundles/one/_index.md", "module")[1]
-['the location bundles/*/_index.md fixes the type bundle']
+...                            "x-expected-files": [{"name": "plan.md"}]},
+... }
+>>> placement = TypePlacement(frozenset({"plain", "series"}),
+...                           (TypeLocation("series/*/_index.md", "series"),))
+>>> types = IndexTypes(schemas, placement)
+>>> kind, problems = types.resolve("series/2001-02-meeting/_index.md", None)
+>>> kind.name, kind.expected, problems
+('series', ('plan.md',), [])
+>>> types.resolve("notes/_index.md", None)[0].name
+'plain'
 """
 
 from __future__ import annotations
 
 import datetime
-import fnmatch
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Mapping
 
-import yaml
 from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from referencing import Registry, Resource
 from referencing.exceptions import CannotDetermineSpecification
 
+from anagraphe_read._indexes.types import (
+    FILES_ANNOTATION,
+    MODE_ANNOTATION,
+    PLAIN,
+    TypePlacement,
+    type_name,
+)
+
 from anagraphe.indexes.retired import RETIRED_MODES, retired_mode
 from anagraphe.indexes.slots import MODES
-
-#: The type of an index declaring none, outside every location fixing a type.
-DEFAULT_TYPE = "module"
-
-
-@dataclass(frozen=True)
-class ExpectedFile:
-    """A control file that a type expects in the folder of its index."""
-
-    name: str
-    #: The role that the file must declare, when the role is fixed.
-    role: str | None = None
-    required: bool = False
-
-
-@dataclass(frozen=True)
-class IndexType:
-    """One type of index: its keys, its default mode, its expected files and its location."""
-
-    name: str
-    version: int
-    default_mode: str
-    #: The keys that the parts of the type add to the frontmatter of an index.
-    keys: frozenset[str]
-    expected: tuple[ExpectedFile, ...] = ()
-    #: The pattern of the index paths that the type is fixed for, one segment per path segment.
-    location: str | None = None
-
-    def fixed_by(self, rel: str) -> bool:
-        """Whether the location of an index fixes this type.
-
-        Examples
-        --------
-        >>> kind = IndexType("bundle", 1, "sequence", frozenset(), location="bundles/*/_index.md")
-        >>> kind.fixed_by("bundles/one/_index.md"), kind.fixed_by("bundles/one/md/_index.md")
-        (True, False)
-        """
-        if self.location is None:
-            return False
-        parts, pattern = rel.split("/"), self.location.split("/")
-        return len(parts) == len(pattern) and all(
-            fnmatch.fnmatchcase(part, segment) for part, segment in zip(parts, pattern)
-        )
 
 
 def iso_values(data: Mapping[str, Any]) -> dict[str, Any]:
@@ -104,57 +63,56 @@ def iso_values(data: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@dataclass(frozen=True)
+class IndexType:
+    """One type of index: its keys, its default mode and the control files that it lists."""
+
+    name: str
+    version: int
+    default_mode: str
+    #: The keys that the parts of the type add to the frontmatter of an index.
+    keys: frozenset[str]
+    #: The names of the control files that the control block lists, in their order.
+    expected: tuple[str, ...] = ()
+
+
+#: The built-in type: the mode registry, no key, no control file and no frontmatter schema.
+PLAIN_TYPE = IndexType(PLAIN, 1, "registry", frozenset())
+
+
 class IndexTypes:
-    """The types of index declared by the schemas of one folder."""
+    """The types of index declared by the schemas of one folder, and their placement.
 
-    def __init__(self, schemas: Mapping[str, dict[str, Any]]) -> None:
-        self.schemas = dict(schemas)
-        self.registry: Registry = Registry().with_resources(
-            [
-                (identifier, Resource.from_contents(schema))
-                for identifier, schema in self.schemas.items()
-            ]
-        )
-        self.types = {
-            self._name(identifier): self._type(identifier)
-            for identifier, schema in self.schemas.items()
-            if "x-default-mode" in schema
-        }
+    Raises
+    ------
+    ValueError
+        If a schema declares no dialect, or a type names an unknown or retired mode.
+    """
 
-    @classmethod
-    def load(cls, folder: Path) -> IndexTypes:
-        """Read every schema of a folder, keyed by its ``$id``."""
-        if not folder.is_dir():
-            raise ValueError(f"index-types directory does not exist: {folder}")
-        schemas: dict[str, dict[str, Any]] = {}
-        for path in sorted(folder.glob("*.schema.yaml")):
-            try:
-                parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
-            except OSError as error:
-                raise ValueError(f"cannot read index-type schema {path}: {error}") from error
-            except yaml.YAMLError as error:
-                raise ValueError(f"cannot parse index-type schema {path}: {error}") from error
-            if not isinstance(parsed, dict):
-                raise ValueError(f"{path} must contain a YAML mapping")
-            identifier = parsed.get("$id")
-            if not isinstance(identifier, str) or not identifier:
-                raise ValueError(f"{path} must declare a non-empty $id")
-            if identifier in schemas:
-                raise ValueError(f"duplicate index-type schema identifier: {identifier}")
-            schemas[identifier] = parsed
-        if not schemas:
-            raise ValueError(f"index-types directory contains no schema files: {folder}")
+    def __init__(
+        self, schemas: Mapping[str, Mapping[str, Any]], placement: TypePlacement | None = None
+    ) -> None:
+        self.schemas = {identifier: dict(schema) for identifier, schema in schemas.items()}
+        self.placement = placement or TypePlacement()
         try:
-            loaded = cls(schemas)
-        except (CannotDetermineSpecification, KeyError, TypeError, ValueError) as error:
-            raise ValueError(f"invalid index-type schemas in {folder}: {error}") from error
-        if DEFAULT_TYPE not in loaded.types:
-            raise ValueError(f"index-types must declare the default type {DEFAULT_TYPE}")
-        return loaded
-
-    @staticmethod
-    def _name(identifier: str) -> str:
-        return Path(identifier).name.removesuffix(".schema.yaml")
+            self.registry: Registry = Registry().with_resources(
+                [
+                    (identifier, Resource.from_contents(schema))
+                    for identifier, schema in self.schemas.items()
+                ]
+            )
+        except CannotDetermineSpecification as error:
+            undeclared = sorted(
+                identifier for identifier, schema in self.schemas.items() if "$schema" not in schema
+            )
+            raise ValueError(
+                f"invalid index-type schemas: {', '.join(undeclared)} declare no $schema dialect"
+            ) from error
+        self.types = {PLAIN: PLAIN_TYPE} | {
+            type_name(identifier): self._type(identifier)
+            for identifier, schema in self.schemas.items()
+            if MODE_ANNOTATION in schema
+        }
 
     def _parts(self, identifier: str) -> list[dict[str, Any]]:
         """Return a schema and the parts that it references through ``allOf``, recursively."""
@@ -169,28 +127,21 @@ class IndexTypes:
     def _type(self, identifier: str) -> IndexType:
         parts = self._parts(identifier)
         schema = parts[0]
-        mode = str(schema["x-default-mode"])
+        mode = str(schema[MODE_ANNOTATION])
         if mode in RETIRED_MODES:
-            raise ValueError(f"{identifier}: x-default-mode: {retired_mode(mode)}")
+            raise ValueError(f"{identifier}: {MODE_ANNOTATION}: {retired_mode(mode)}")
         if mode not in MODES:
             raise ValueError(
-                f"{identifier}: x-default-mode must be one of {', '.join(MODES)}, not {mode}"
+                f"{identifier}: {MODE_ANNOTATION} must be one of {', '.join(MODES)}, not {mode}"
             )
         return IndexType(
-            name=self._name(identifier),
+            name=type_name(identifier),
             version=int(schema.get("schema_version", 1)),
             default_mode=mode,
             keys=frozenset(key for part in parts for key in part.get("properties", {})),
             expected=tuple(
-                ExpectedFile(
-                    name=str(spec["name"]),
-                    role=spec.get("role"),
-                    required=bool(spec.get("required", False)),
-                )
-                for part in parts
-                for spec in part.get("x-expected-files", ())
+                str(spec["name"]) for part in parts for spec in part.get(FILES_ANNOTATION, ())
             ),
-            location=schema.get("x-location"),
         )
 
     @property
@@ -201,22 +152,16 @@ class IndexTypes:
     def resolve(self, rel: str, declared: str | None) -> tuple[IndexType, list[str]]:
         """Return the type of an index, and the problems of its declaration.
 
-        A declared type outside the schemas, or one disagreeing with the type that the location
-        fixes, is a problem. The type returned is then the one fixed by the location, or the
-        default type.
+        The read side resolves the type, so the type of an index is the same for every tool.
         """
-        located = next((kind for kind in self.types.values() if kind.fixed_by(rel)), None)
-        problems: list[str] = []
-        if declared is not None and declared not in self.types:
-            problems.append(f"unknown index type: {declared}")
-        elif declared is not None and located is not None and declared != located.name:
-            problems.append(f"the location {located.location} fixes the type {located.name}")
-        elif declared is not None:
-            return (self.types[declared], [])
-        return (located or self.types[DEFAULT_TYPE], problems)
+        resolution = self.placement.resolve(rel, declared)
+        problems = [resolution.problem] if resolution.problem is not None else []
+        return (self.types[resolution.name], problems)
 
     def validate(self, kind: IndexType, data: Mapping[str, Any]) -> list[str]:
         """Return the messages of the schema of a type, applied to a frontmatter.
+
+        The built-in type ``plain`` holds no schema, so it returns no message.
 
         Examples
         --------
@@ -229,10 +174,15 @@ class IndexTypes:
         >>> types.validate(types.types["series"], {"date": datetime.date(2001, 2, 3),
         ...                                        "url": "example.org"})
         ["url: 'example.org' does not match '^https?://\\\\\\\\S+$'"]
+        >>> types.validate(types.types["plain"], {"url": 1})
+        []
         """
         identifier = next(
-            identifier for identifier in self.schemas if self._name(identifier) == kind.name
+            (identifier for identifier in self.schemas if type_name(identifier) == kind.name),
+            None,
         )
+        if identifier is None:
+            return []
         validator = Draft202012Validator(self.schemas[identifier], registry=self.registry)
         return [
             f"{'.'.join(str(step) for step in error.absolute_path) or 'frontmatter'}: "
@@ -242,3 +192,4 @@ class IndexTypes:
                 key=lambda error: list(error.absolute_path),
             )
         ]
+

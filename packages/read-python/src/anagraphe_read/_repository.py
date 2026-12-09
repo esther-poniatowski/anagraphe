@@ -27,6 +27,8 @@ from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.metadata import MetadataReader
 from anagraphe_read._core.published import ADDRESSING_FILE, schema
 from anagraphe_read._core.schemas import DEFAULT_BINDING
+from anagraphe_read._indexes.configuration import IndexReading
+from anagraphe_read._indexes.fields import IndexField
 from anagraphe_read._resolution.context import ResolutionContext, build_context
 from anagraphe_read._resolution.git import GitProvider, default_cache
 from anagraphe_read._resolution.provider import StateProvider
@@ -342,6 +344,49 @@ class Repository:
             If the path is absolute, or leaves the repository.
         """
         return self._composition.metadata(_inside(path))
+
+    def index_type(self, path: str) -> str:
+        """Return the name of the type of the index at a repository-relative path.
+
+        The type is the one that the first matching glob of ``indexes.index_type_locations``
+        fixes, else the ``index_type`` that the index declares when it names a loaded type, else
+        ``indexes.default_index_type``, else the built-in type ``plain``. A repository without the
+        section ``indexes`` loads no type, so each index takes ``plain``. The key ``index_type``
+        belongs to the index itself, so no field key rebinds it.
+
+        Raises
+        ------
+        ValueError
+            If the path is absolute, or leaves the repository.
+        """
+        rel = _inside(path)
+        declared = self.metadata(rel).get("index_type")
+        return self._indexes.placement.resolve(
+            rel, str(declared) if declared is not None else None
+        ).name
+
+    def field_key(self, name: str) -> str | None:
+        """Return the key of the members that holds a field of the index protocol.
+
+        The key is the one that ``indexes.field_keys`` binds, else the name of the field, and
+        ``aliases`` for the field ``title``. A field that the configuration removes has no key.
+
+        Raises
+        ------
+        ValueError
+            If the name is no field of the index protocol.
+        """
+        try:
+            item = IndexField(name)
+        except ValueError as error:
+            fields = ", ".join(item.value for item in IndexField)
+            raise ValueError(f"no field of the index protocol: {name}; the fields are {fields}") from error
+        return self._indexes.field_keys.key(item)
+
+    @property
+    def _indexes(self) -> IndexReading:
+        """Return the field keys and the index types, the defaults without the section."""
+        return self._composition.configuration.indexes or IndexReading()
 
     def exempt(self, path: str) -> bool:
         """Return whether the shared exclusions leave a repository-relative file out.

@@ -7,8 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The key `indexes.field_keys` binds each field of the index protocol to a key of the members, or
+  removes it with `null`, as ADR 0013 decides. Each field takes its own name as default key, and
+  the title takes the first item of `aliases`. Each key named by a group is a key of the members,
+  except the sort names `title` and `file`. The keys bound to `description`, `status`, `blocked_by`
+  and `details` take the display of their field, and the key bound to `date` sorts by date. An entry
+  of `files` takes its description under the key bound to `description`.
+- The keys `indexes.default_index_type` and `indexes.index_type_locations` place the index types, as
+  the configuration guide states. An index placed by no key takes the built-in type `plain`, a
+  registry without control files.
+- The distribution `anagraphe-read` publishes `Repository.index_type(path)` and
+  `Repository.field_key(name)`, and resolves the type of an index for the command line, as ADR 0014
+  decides.
+- The warning `undeclared-field-key` reports each key bound to a field and absent from the
+  configured metadata schema.
+
 ### Changed
 
+- The configuration format becomes `anagraphe:configuration@4`. A configuration in the format `@3`
+  stops the command, and its message names each change to write, among them:
+  - `x-location` moves to `indexes.index_type_locations`;
+  - `default_index_type: module` keeps the former default type;
+  - `field_keys: {description: purpose, details: contribution}` keeps the former keys.
+- The fields `purpose` and `contribution` become `description` and `details`, and the kind
+  `missing-purpose` becomes `missing-description`. The archived statuses must lie among the
+  enumerated values of the key bound to `status`.
+- The configuration rejects a setting that reads a removed field: `archived_statuses` and
+  `superseded_by` read `status`, `unlisted_roles` reads `role`, and `task_states` reads
+  `blocked_by`.
+- The key `indexes.index_types` becomes optional, and a repository no longer needs the type
+  `module`.
+- Among the keywords declared to Kleisis, `x-expected-files` names the control files alone.
+- The parameter `show` of the control block names the keys bound to `description`, `status`,
+  `blocked_by` and `details`, so under the default keys a control block writes `show=description` in
+  place of `show=purpose`.
 - The TypeScript tests of `@anagraphe/read` read each schema registry through `@kleisis/registry`,
   the TypeScript reader that Kleisis owns, and keep no reading of the format of their own. The
   tarball of a release of Kleisis pins the reader as a development dependency, by its URL and its
@@ -49,6 +83,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `profile` of the citing samples becomes `planner`. Each case keeps its verdict; the offset of the
   case `below-an-absent-key` follows its shorter pointer. A consumer that runs the cases at an
   earlier tag keeps the former sample data.
+
+### Removed
+
+- The command stops on an index-type schema holding `x-location`, and on an entry of
+  `x-expected-files` holding `required` or `role`. The files required in a folder, and their roles,
+  belong to a layout tool, so the kinds `missing-control-file` and `control-file-role` are removed.
+- The keyword `x-location` leaves the keywords declared to Kleisis.
+- The uncalled check `check_blocked_by` and its pattern `TASK_ID` are deleted.
 
 ## [0.11.0] - 2026-12-07
 

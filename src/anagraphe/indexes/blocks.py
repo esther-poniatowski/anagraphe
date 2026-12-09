@@ -9,7 +9,9 @@ exist, as the decision on index slots fixes:
   of each group belong to its declaration;
 - ``control`` lists the control files present in the folder: the files that the type of the index
   expects, then the files of a role that the index never lists as entries. It admits
-  ``show=<field>,<field>``, naming the fields displayed beside each title.
+  ``show=<key>,<key>``, naming the keys displayed beside each title: the keys that
+  ``indexes.field_keys`` binds to the fields ``description``, ``status``, ``blocked_by`` and
+  ``details``.
 
 Everything outside the markers belongs to the author, and the generator rewrites only the lines
 between them.
@@ -28,6 +30,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from anagraphe_read._indexes.fields import FieldKeys, IndexField
+
 #: An opening marker, its parameters, the body, and the closing marker.
 BLOCK = re.compile(
     r"(?P<open><!-- index(?P<params>(?: [^\s>]+)*) -->\n)(?P<body>.*?)"
@@ -35,7 +39,12 @@ BLOCK = re.compile(
     re.DOTALL,
 )
 #: The fields that the control block may display beside each title, in their display order.
-DISPLAY_FIELDS = ("purpose", "status", "blocked_by", "contribution")
+DISPLAY_FIELDS = (
+    IndexField.DESCRIPTION,
+    IndexField.STATUS,
+    IndexField.BLOCKED_BY,
+    IndexField.DETAILS,
+)
 #: The parameters admitted by an opening marker.
 PARAMETERS = frozenset({"control", "groups", "show"})
 
@@ -44,7 +53,7 @@ PARAMETERS = frozenset({"control", "groups", "show"})
 class Block:
     """One generated region of an index, between its two markers."""
 
-    #: The fields displayed beside each title by the control block, in display order.
+    #: The keys displayed beside each title by the control block, in the order of their fields.
     show: tuple[str, ...]
     #: The current text between the two markers.
     body: str
@@ -58,17 +67,24 @@ class Block:
     problems: tuple[str, ...] = ()
 
 
-def parse_blocks(text: str) -> list[Block]:
+def parse_blocks(text: str, keys: FieldKeys | None = None) -> list[Block]:
     """Return the regions of an index text, in their order of appearance.
+
+    ``keys`` binds the displayed fields to their keys, by default under the default keys.
 
     Examples
     --------
-    >>> block = parse_blocks("<!-- index control show=status,purpose colour=red -->\\n<!-- /index -->")[0]
+    >>> block = parse_blocks("<!-- index control show=status,description colour=red -->\\n<!-- /index -->")[0]
     >>> block.show, block.problems
-    (('purpose', 'status'), ('unknown parameter: colour',))
+    (('description', 'status'), ('unknown parameter: colour',))
+    >>> vault = FieldKeys.parse({"description": "purpose"}, "field_keys")
+    >>> parse_blocks("<!-- index control show=purpose -->\\n<!-- /index -->", vault)[0].show
+    ('purpose',)
     >>> parse_blocks("<!-- index group=core -->\\n<!-- /index -->")[0].problems
     ('unknown parameter: group', 'a marker opens either the region of groups or the control block')
     """
+    keys = keys or FieldKeys()
+    displayed = [key for key in map(keys.key, DISPLAY_FIELDS) if key is not None]
     blocks = []
     for match in BLOCK.finditer(text):
         values: dict[str, str] = {}
@@ -83,13 +99,16 @@ def parse_blocks(text: str) -> list[Block]:
             problems.append("a marker opens either the region of groups or the control block")
         if "groups" in values and "show" in values:
             problems.append("the region of groups takes its fields from the declared groups")
-        shown = [field for field in values.get("show", "").split(",") if field]
+        shown = [key for key in values.get("show", "").split(",") if key]
         problems.extend(
-            f"unknown field in show: {field}" for field in shown if field not in DISPLAY_FIELDS
+            f"show names a key bound to no displayed field: {key}; the keys are "
+            f"{', '.join(displayed)}"
+            for key in shown
+            if key not in displayed
         )
         blocks.append(
             Block(
-                show=tuple(field for field in DISPLAY_FIELDS if field in shown),
+                show=tuple(key for key in displayed if key in shown),
                 body=match["body"],
                 line=text.count("\n", 0, match.start()) + 1,
                 control="control" in values,

@@ -52,10 +52,12 @@ GROUP_KEYS = frozenset(
 )
 #: The ordering modes that a group may name with ``mode``.
 MODES = ("registry", "sequence")
-#: The sort keys handled apart from the keys of the members, the first being the default.
-SORT_KEYS = ("title", "file", "date")
-#: The keys of one file listed by an index without being a note, the group alone being optional.
-FILE_KEYS = frozenset({"file", "title", "purpose", "group"})
+#: The sort names handled apart from the keys of the members, the first being the default: the
+#: title and the file name. The key bound to the field ``date`` also sorts by date (ADR 0013).
+SORT_KEYS = ("title", "file")
+#: The keys of one file listed by an index without being a note, the group alone being optional;
+#: an entry also takes the key bound to the field ``description``.
+FILE_KEYS = frozenset({"file", "title", "group"})
 #: The keys of one contextual relation, ``for`` alone being optional.
 RELATION_KEYS = frozenset({"source", "relation", "target", "for"})
 #: The keys of one dependency listed by ``external``, both required.
@@ -133,7 +135,8 @@ class FileSpec:
 
     file: str
     title: str
-    purpose: str | None = None
+    #: The value of the key bound to the field ``description``.
+    description: str | None = None
     group: str = "*"
 
 
@@ -335,13 +338,19 @@ def parse_external(value: Any) -> tuple[tuple[ExternalSpec, ...], list[str]]:
     return (tuple(entries), problems)
 
 
-def parse_files(value: Any) -> tuple[tuple[FileSpec, ...], list[str]]:
+def parse_files(
+    value: Any, description: str | None = "description"
+) -> tuple[tuple[FileSpec, ...], list[str]]:
     """Parse the key ``files`` of an index, and list its problems.
+
+    ``description`` is the key bound to the field ``description``, None when the field is removed.
 
     Examples
     --------
     >>> parse_files([{"file": "guide.pdf", "title": "User guide"}, {"file": "x.pdf"}])
-    ((FileSpec(file='guide.pdf', title='User guide', purpose=None, group='*'),), ['file 2: must be a mapping with a file and a title'])
+    ((FileSpec(file='guide.pdf', title='User guide', description=None, group='*'),), ['file 2: must be a mapping with a file and a title'])
+    >>> parse_files([{"file": "g.pdf", "title": "Guide", "purpose": "Read it"}], "purpose")[0]
+    (FileSpec(file='g.pdf', title='Guide', description='Read it', group='*'),)
     """
     if value is None:
         return ((), [])
@@ -353,14 +362,14 @@ def parse_files(value: Any) -> tuple[tuple[FileSpec, ...], list[str]]:
         if not isinstance(entry, Mapping) or not {"file", "title"} <= set(entry):
             problems.append(f"file {number}: must be a mapping with a file and a title")
             continue
-        unknown = sorted(set(entry) - FILE_KEYS)
+        unknown = sorted(set(entry) - FILE_KEYS - {description})
         if unknown:
             problems.append(f"file {number}: unknown keys: {', '.join(unknown)}")
         files.append(
             FileSpec(
                 str(entry["file"]),
                 str(entry["title"]),
-                str(entry["purpose"]) if entry.get("purpose") else None,
+                str(entry[description]) if description and entry.get(description) else None,
                 str(entry.get("group") or "*"),
             )
         )

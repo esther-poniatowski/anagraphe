@@ -57,9 +57,9 @@ def _repository(
         configuration = "metadata_schema: config/metadata.schema.yml\n" + configuration
     _write(
         root / "anagraphe.yml",
-        "_schema: anagraphe:configuration@3\nindexes:\n  entry_point: _index.md\n"
-        "  index_types: config/index-types\n  inspect_git: false\n"
-        + textwrap.indent(configuration, "  "),
+        "_schema: anagraphe:configuration@4\nindexes:\n  entry_point: _index.md\n"
+        "  index_types: config/index-types\n  default_index_type: module\n"
+        "  inspect_git: false\n" + textwrap.indent(configuration, "  "),
     )
 
 
@@ -92,7 +92,7 @@ def _note(root: Path, name: str, **keys: Any) -> None:
     """Write one member of the folder ``m``, titled by its name."""
     title = name.removesuffix(".md").capitalize()
     data = {"role": "note", "index": "[Module](m/_index.md)", "aliases": [title], **keys}
-    data.setdefault("purpose", f"records {title.lower()}")
+    data.setdefault("description", f"records {title.lower()}")
     _write(root / "m" / name, _markdown(data, f"# {title}\n"))
 
 
@@ -778,7 +778,7 @@ def test_superseded_note_must_hold_an_archived_status(tmp_path: Path) -> None:
     _index(tmp_path, [{"id": "minors", "where": {"kind": "minor"}}])
     _note(tmp_path, "a.md", kind="minor", status="archived", superseded_by=_link("b.md"))
     _note(tmp_path, "b.md", kind="minor", status="new", superseded_by=_link("a.md"))
-    _note(tmp_path, "c.md", purpose=None, superseded_by=_link("a.md"))
+    _note(tmp_path, "c.md", description=None, superseded_by=_link("a.md"))
     found = _found(_run(tmp_path), "unarchived-superseded")
     assert [(issue.rel, issue.detail, issue.blocking) for issue in found] == [
         (

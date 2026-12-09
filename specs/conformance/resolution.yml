@@ -330,7 +330,7 @@ cases:
       from: other-lab
       remove: [anagraphe.yml]
       files:
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: other-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: other-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   contracts: [[test:person]]
   outcome: record
@@ -346,7 +346,7 @@ cases:
       from: other-lab
       remove: [anagraphe.yml]
       files:
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: other-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: other-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   outcome: unresolved
   findings: [unverified-target]
@@ -359,7 +359,7 @@ cases:
     c1:
       from: other-lab
       files:
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: third-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: third-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   outcome: unresolved
   findings: [invalid-target-repository]
@@ -382,7 +382,7 @@ cases:
       from: other-lab
       remove: [anagraphe.yml]
       files:
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: other-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: other-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   contracts: [[test:person]]
   outcome: record
@@ -400,8 +400,8 @@ cases:
       from: other-lab
       remove: [anagraphe.yml]
       files:
-        named/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: other-lab}\nrecords: {}\n"
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: third-lab}\nrecords: {}\n"
+        named/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: other-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: third-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   contracts: [[test:person]]
   outcome: record
@@ -414,7 +414,7 @@ cases:
     c1:
       from: other-lab
       files:
-        settings/anagraphe.yml: "_schema: anagraphe:configuration@3\nrepository: {id: third-lab}\nrecords: {}\n"
+        settings/anagraphe.yml: "_schema: anagraphe:configuration@4\nrepository: {id: third-lab}\nrecords: {}\n"
   target: {repository: other-lab, id: ada}
   contracts: [[test:person]]
   outcome: record
