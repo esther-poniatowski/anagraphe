@@ -56,5 +56,5 @@ adr/0009-record-resolver
 adr/0010-state-provider
 adr/0011-read-distribution
 adr/0012-repository-rename
-adr/0013-index-vocabulary-presets
+adr/0013-index-field-keys
 ```

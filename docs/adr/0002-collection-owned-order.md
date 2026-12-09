@@ -9,6 +9,9 @@ points 3 and 8 below become the enumerations of a metadata schema named by
 `relation`, and the statuses of an archived note the key `indexes.archived_statuses`. Each amended
 passage below carries the date and keeps the former text beside it.
 
+**Amended** on 2026-12-09 by [ADR 0013](0013-index-field-keys.md): point 8 bounds the archived
+statuses by the enumeration of the key bound to the field `status`.
+
 ---
 
 ## Problem Statement
@@ -146,7 +149,8 @@ of this implementation, adopts the first four, and the last four stay choices of
    beside the closed value sets of `key_values`. A status is a value of the vocabulary, so the
    vocabulary can check that each archived status is a declared status. *Amended on 2026-11-19*:
    the statuses are declared under `indexes.archived_statuses`, and each must belong to the
-   enumeration of `status` when the metadata schema declares one.
+   enumeration of `status` when the metadata schema declares one. *Amended on 2026-12-09*: each
+   must belong to the enumeration of the key bound to the field `status`.
 
 #### Retired constructions
 
