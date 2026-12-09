@@ -37,6 +37,7 @@
 - [ ] Implement [ADR 0013](docs/adr/0013-index-field-keys.md):
   - [ ] read each field of the index protocol under its default key, or under the key that `indexes.field_keys` binds;
   - [ ] read the default index type from `indexes.default_index_type`;
+  - [ ] read the locations that fix a type from `indexes.index_type_locations`, report an index-type schema that holds `x-location`, and remove `x-location` from the keywords of `config/kleisis.yml`;
   - [ ] raise the format to `anagraphe:configuration@4`, and the version of `anagraphe-read`;
   - [ ] delete the uncalled check `check_blocked_by` of `indexes/fields.py`
 - [ ] Remove the field `blocked_by`, its checks `unknown-task` and `finished-blocker`, and the key `indexes.task_states` with its reader, once the tasks of Geonexus have migrated to records of Horai

@@ -17,6 +17,9 @@
 - the finding kind `missing-purpose` becomes `missing-description`;
 - Anagraphe ships the neutral index type `plain`; when the configuration sets no default index
   type, an index takes `plain` silently;
+- the locations that fix the type of an index move from `x-location` in the index-type schemas
+  to an ordered map of the configuration, as the [decision of Geonexus on tool roles][tool-roles]
+  requires;
 - the configuration format becomes `anagraphe:configuration@4`;
 - the tasks of the vault migrate to records of Horai, after which `blocked_by` leaves Anagraphe;
 - the uncalled check of the pattern of `blocked_by` is deleted now.
@@ -27,6 +30,8 @@ researcher has not ratified them separately:
 - the field `id`, and the title read under `aliases`;
 - the required fields, and the errors of the configuration;
 - the scope of the warning on undeclared keys;
+- the name `index_type_locations`, the first match among its globs, and the retirement of
+  `x-location`;
 - the format raise at the removal of `blocked_by`.
 
 The ratified points amend the division of the metadata schema in the [decision of Geonexus on tool
@@ -52,7 +57,8 @@ generated index entries][entries] chose `purpose`, `contribution` and `blocked_b
 - `indexes/generator.py` names `purpose`, `blocked_by` and `superseded_by` in its checks, among
   them `missing-purpose`, `unknown-task` and `unarchived-superseded`;
 - `indexes/types.py` falls back to the type `module`, and refuses a folder of index types that
-  lacks it;
+  lacks it. It also reads `x-location` in each index-type schema: the glob of the indexes whose
+  location fixes the type;
 - `indexes/configuration.py` bounds `archived_statuses` by the enumeration of the key `status`;
 - `indexes/slots.py` admits `purpose` as an item key of the slot `files`;
 - `indexes/relocation.py` and the refactoring read `index` and `aliases` when a file moves.
@@ -66,13 +72,15 @@ These facts bear on the place of these names:
 - an index names member keys in `show`, `sort`, `where`, `order` and `nest`, and many groups of
   the vault display `purpose`;
 - [ADR 0005](0005-text-bindings.md) already maps a role read by a tool to the key holding it;
+- the [decision of Geonexus on tool roles][tool-roles] moves the policy of a consumer, such as
+  `x-location`, out of the schemas into the configuration of the consumer;
 - Horai records tasks as YAML records, and rejects the notation of the Obsidian Tasks plugin that
   declares the identifiers named by `blocked_by`.
 
 **Questions to be addressed**:
 
 1. Which fields does Anagraphe read from the members, and under which keys?
-2. How does a configuration name these keys and the default index type?
+2. How does a configuration name these keys and the type of each index?
 3. What does a name in the declaration of an index refer to?
 
 ---
@@ -121,6 +129,8 @@ These facts bear on the place of these names:
    _schema: anagraphe:configuration@4
    indexes:
      default_index_type: module
+     index_type_locations:
+       conferences/*/_index.md: event
      field_keys:
        description: purpose
        details: contribution
@@ -207,12 +217,19 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
    | `details` | `details` | no | each clause displayed on a line below the entry |
    | `blocked_by` | `blocked_by` | no | displayed in parentheses, until it moves to Horai |
 
-2. How does a configuration name these keys and the default index type?
+2. How does a configuration name these keys and the type of each index?
    The section `indexes` takes these new keys:
    - `field_keys` maps a field to a key of the members, or to `null`, which removes the field;
    - `default_index_type` names the type of an index that declares no type or an unknown type and
      stands outside every location fixing a type. Without it, such an index takes the built-in
-     type `plain`: the mode `registry`, no expected control files, and no frontmatter schema.
+     type `plain`: the mode `registry`, no expected control files, and no frontmatter schema;
+   - `index_type_locations` maps a glob of index paths to a type; `*` matches within one folder
+     name. The first glob that matches an index fixes its type, and an index that declares
+     another type is reported as `index-type`.
+
+   Therefore, the type of an index is its declared type, else the type fixed by its location, else
+   the default index type. An index-type schema describes the content of its type, and no longer
+   its locations.
 
    Each of these cases is an error of the configuration:
    - an unknown field, or the removal of a required field;
@@ -220,7 +237,9 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
    - a bound key that [ADR 0002](0002-collection-owned-order.md) retires, `group` or `cites`;
    - a setting that reads a removed field: `archived_statuses` or `superseded_by` without
      `status`, `unlisted_roles` without `role`, `task_states` without `blocked_by`;
-   - a `default_index_type` that names no loaded type.
+   - a `default_index_type`, or a type of `index_type_locations`, that names no loaded type;
+   - an index-type schema that still holds `x-location`; the message names the entry of
+     `index_type_locations` that replaces it.
 
    When a metadata schema is configured, Anagraphe warns on each effective key that the schema
    does not declare.
@@ -240,7 +259,8 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
 - **Code**:
   - `notes.py`, `render.py`, `order.py`, `blocks.py`, the checks of `generator.py`,
     `relocation.py` and the refactoring read each field through the resolved map of keys;
-  - `types.py` ships the type `plain`, and no longer requires `module`;
+  - `types.py` ships the type `plain`, no longer requires `module`, and reads the locations from
+    `index_type_locations`; `x-location` leaves the keywords that Anagraphe declares to Kleisis;
   - `configuration.py` bounds `archived_statuses` by the enumeration of the key bound to
     `status`, which amends item 8 of ADR 0002;
   - the kind `missing-purpose` becomes `missing-description`;
@@ -249,10 +269,14 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
   `anagraphe-read`, so the version of `anagraphe-read` rises, as
   [ADR 0011](0011-read-distribution.md) requires. The messages for `@2` and `@3` name every
   migration up to `@4`.
-- **Consumers**: the vault and each research project with a section `indexes` write
-  `default_index_type: module`, and bind `description` to `purpose` and `details` to
-  `contribution`; a project without that section changes `_schema` only. The renamed kind voids
-  the baselines that name it, so each consumer regenerates them once.
+- **Consumers**: the vault and each research project with a section `indexes` migrate by these
+  changes:
+  - write `default_index_type: module`;
+  - move each `x-location` of their index-type schemas into `index_type_locations`;
+  - bind `description` to `purpose` and `details` to `contribution`.
+
+  A project without that section changes `_schema` only. The renamed kind voids the baselines
+  that name it, so each consumer regenerates them once.
 - **Description**: once the notes of the vault declare `description`, the vault removes its
   binding; Anagraphe needs no change.
 - **Tasks**: Horai fixes the form of the blocking relation. The [decision of Geonexus on generated
@@ -260,7 +284,7 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
   ground is that a task naming a file does not always block it; the form in Horai keeps that
   ground and amends that decision. Once the tasks of the vault migrate to Horai, the field
   `blocked_by` leaves Anagraphe with its checks `unknown-task` and `finished-blocker` and the key
-  `indexes.task_states`. A binding of the removed field then becomes an error, so the removal
+  `indexes.task_states`. Then a binding of the removed field becomes an error, so the removal
   takes a new format.
 - **Documentation**: the [index specification](../guide/index-specification.md) and the
   [configuration guide](../guide/configuration.md) describe the fields, `field_keys`,
