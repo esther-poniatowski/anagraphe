@@ -1,6 +1,6 @@
 {
   "name": "@anagraphe/read",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Reads the logical targets, identifier declarations, units, repository identities and record registries of Anagraphe in TypeScript.",
   "author": "Esther Poniatowski",
   "license": "GPL-3.0-or-later",
