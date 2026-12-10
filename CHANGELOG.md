@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-10
+
 ### Changed
 
 - Anagraphe and `anagraphe-read` pin Kleisis at its release 0.1.0, so that a consumer
