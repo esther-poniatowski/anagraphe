@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The command line and the Python read package `anagraphe-read` 0.10.2 require Kleisis 0.2.0,
+  so that a consumer selecting resources by their `$id` installs one Kleisis with Anagraphe.
+
 ## [0.13.0] - 2026-12-10
 
 ### Added
