@@ -80,6 +80,7 @@ def run(
         generated_areas=config.generated_areas,
         is_member=config.is_member,
         keys=config.field_keys,
+        closure=config.closure,
     )
     indexes = _indexes(root, paths, settings, strict)
     if config.inspect_git:

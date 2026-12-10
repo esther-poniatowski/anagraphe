@@ -53,6 +53,7 @@ from anagraphe_read._indexes.types import (
     type_name,
 )
 
+from anagraphe.indexes.keywalk import KeyWalk
 from anagraphe.indexes.retired import RETIRED_MODES, retired_mode
 from anagraphe.indexes.slots import MODES
 
@@ -192,6 +193,50 @@ class IndexTypes:
         problems = [resolution.problem] if resolution.problem is not None else []
         return (self.types[resolution.name], problems)
 
+    def identifier(self, kind: IndexType) -> str | None:
+        """Return the identifier of the schema of a type; None for the built-in type ``plain``."""
+        return next(
+            (identifier for identifier in self.schemas if type_name(identifier) == kind.name),
+            None,
+        )
+
+    def _resolve(self, reference: str, base: str) -> tuple[Any, str] | None:
+        """Return the node that a ``$ref`` of the schema ``base`` names, with its schema."""
+        address, _, fragment = urllib.parse.urljoin(base, reference).partition("#")
+        address = address or base
+        if address not in self.schemas:
+            return None
+        node: Any = self.schemas[address]
+        for part in [part for part in urllib.parse.unquote(fragment).split("/") if part]:
+            key = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(node, Mapping) and key in node:
+                node = node[key]
+            elif isinstance(node, list) and key.isdigit() and int(key) < len(node):
+                node = node[int(key)]
+            else:
+                return None
+        return node, address
+
+    def declared_keys(self, kind: IndexType, data: Mapping[str, Any]) -> frozenset[str]:
+        """Return the keys of the metadata of an index that the schema of its type declares, as
+        :class:`~anagraphe.indexes.keywalk.KeyWalk` reads them.
+
+        The built-in type ``plain`` declares no key.
+
+        Raises
+        ------
+        LookupError
+            If a ``$ref`` of the schema names no loaded node.
+        """
+        identifier = self.identifier(kind)
+        if identifier is None:
+            return frozenset()
+        walk = KeyWalk(
+            self._resolve,
+            lambda base: Draft202012Validator(self.schemas[base], registry=self.registry),
+        )
+        return walk.declared(self.schemas[identifier], identifier, data)
+
     def validate(self, kind: IndexType, data: Mapping[str, Any]) -> list[SchemaViolation]:
         """Return the errors of the schema of a type, applied to a frontmatter, in key order.
 
@@ -211,10 +256,7 @@ class IndexTypes:
         >>> types.validate(types.types["plain"], {"url": 1})
         []
         """
-        identifier = next(
-            (identifier for identifier in self.schemas if type_name(identifier) == kind.name),
-            None,
-        )
+        identifier = self.identifier(kind)
         if identifier is None:
             return []
         validator = Draft202012Validator(self.schemas[identifier], registry=self.registry)

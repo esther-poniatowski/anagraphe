@@ -4,7 +4,9 @@ The section ``indexes`` of ``anagraphe.yml``.
 The read distribution parses the index-type schemas, the placement of the types and the field keys
 of the section, as :mod:`anagraphe_read._indexes.configuration` states; this module receives them
 parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
-sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. It declares the file name of an index under
+sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. Under
+``closed_metadata``, the same schema declares the keys that an index may hold beside the keys of
+its type, as :mod:`anagraphe.indexes.closure` reads them. It declares the file name of an index under
 ``entry_point``, the areas whose indexes are generated, the statuses of an archived note, the roles
 that an index lists in its control block alone, the types of the files that an index lists, the
 task states, the build manifests and the migration classes. Its paths are exempted in addition to
@@ -39,6 +41,7 @@ from anagraphe_read._core.metadata import MetadataReader
 from anagraphe_read._indexes.configuration import READ_KEYS, IndexReading
 from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
+from anagraphe.indexes.closure import MetadataClosure, read_closure
 from anagraphe.indexes.retired import MIGRATABLE_KEYS, MigrationClass
 from anagraphe.indexes.value_sets import ValueSets, read_value_sets
 
@@ -47,6 +50,7 @@ SECTION_KEYS = READ_KEYS | frozenset(
     {
         "entry_point",
         "metadata_schema",
+        "closed_metadata",
         "generated_areas",
         "archived_statuses",
         "unlisted_roles",
@@ -114,6 +118,9 @@ class IndexConfig:
     identifiers: Callable[[str], Any] | None = None
     #: The warnings ``undeclared-field-key``, at the path of the metadata schema.
     warnings: tuple[Issue, ...] = ()
+    #: The keys that an index may hold, read from the metadata schema; None unless the section sets
+    #: ``closed_metadata``.
+    closure: MetadataClosure | None = None
 
     @property
     def field_keys(self) -> FieldKeys:
@@ -258,6 +265,14 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
     inspect_git = raw.get("inspect_git", True)
     if not isinstance(inspect_git, bool):
         raise ConfigurationError(f"{field}.inspect_git must be a boolean")
+    closed = raw.get("closed_metadata", False)
+    if not isinstance(closed, bool):
+        raise ConfigurationError(f"{field}.closed_metadata must be a boolean")
+    if closed and raw.get("metadata_schema") is None:
+        raise ConfigurationError(
+            f"{field}.closed_metadata requires {field}.metadata_schema, which declares the keys"
+            " that an index may hold beside the keys of its type"
+        )
     if "entry_point" not in raw:
         raise ConfigurationError(
             f"{field}.entry_point must name the file of an index, such as _index.md"
@@ -292,6 +307,7 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
         inspect_git=inspect_git,
         members=_members(raw.get("members"), f"{field}.members"),
         metadata=metadata,
+        closure=read_closure(root, schema, registry) if closed and schema is not None else None,
     )
 
 

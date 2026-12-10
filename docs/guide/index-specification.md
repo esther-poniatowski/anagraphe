@@ -236,6 +236,7 @@ raises none of the issues of a listed file:
 | `ungenerated-index` | an index of a generated area, or an index created since the last commit, holds no region of groups |
 | `index-type` | the index declares a type that is not loaded, or a type other than the type fixed by its location |
 | `index-schema` | the metadata of the index breaks the schema of its type, reported at the key in error; the built-in type `plain` checks no metadata |
+| `undeclared-index-key` | under `closed_metadata`, the index holds a key that neither the schema of its type nor the metadata schema declares, reported at that key |
 | `index-prose` | the index holds a unit other than its slots, its title, its control block and its embedded views (warning) |
 | `unknown-file` | an entry of `files` names no file of the folder |
 | `missing-alias` | a listed file declares no title |

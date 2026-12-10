@@ -48,7 +48,7 @@ references: {}
 
 A configuration in a former format stops the command. The message of the command names each change
 to write. The format `anagraphe:configuration@4` adds the keys stated in the sections "Place the
-index types" and "Bind the fields to keys" below. The section "Migrate from a vocabulary" lists the
+index types", "Bind the fields to keys" and "Close the metadata of an index" below. The section "Migrate from a vocabulary" lists the
 changes from `anagraphe:configuration@2`.
 
 The metadata sources and the shared `exclude` apply to every section, and each section may
@@ -381,6 +381,76 @@ properties:
       properties:
         relation: {enum: [contrasts, visualizes]}
 ```
+
+## Close the metadata of an index
+
+By default, an index may hold any key that the schema of its type admits. The Boolean setting
+`closed_metadata` of the section `indexes` restricts an index to the keys declared by the schema of
+its type or by the metadata schema. `anagraphe indexes check` reports each other key as
+`undeclared-index-key`, at that key. Like every blocking issue, an undeclared key also stops
+`anagraphe indexes write`. `closed_metadata` defaults to `false`, and requires `metadata_schema`:
+
+```yaml
+indexes:
+  metadata_schema: specs/schemas/metadata.schema.yml
+  closed_metadata: true
+```
+
+The schema of the type and the metadata schema declare keys by one rule. A keyword declares keys,
+or applies further subschemas, as follows:
+
+- `properties` declares the keys that it names;
+- `patternProperties` declares the keys that one of its patterns matches;
+- `additionalProperties` and `unevaluatedProperties` declare every key, unless they are `false`;
+- `allOf` applies each of its subschemas, and `$ref` applies the subschema that it names;
+- `dependentSchemas` applies the subschema of each key that the index holds;
+- `anyOf` applies each subschema that the index matches, and `oneOf` applies its subschema when the
+  index matches exactly one;
+- `if` and `then` apply when the index matches `if`, and `else` applies otherwise.
+
+Only `anyOf`, `oneOf` and `if` depend on the values of the index, since they select a subschema by
+matching it. A value that breaks a subschema of `allOf`, of `$ref` or of `properties` leaves its
+key declared. `closed_metadata` reports no error of these values, which the validator of the
+repository checks.
+
+Every key of the index counts, the keys of the index protocol included, such as `groups`, `files`
+or `external`. When no type declares them, the metadata schema declares them. In particular, an
+index of the built-in type `plain` declares no key through its type.
+
+A metadata schema shared by every file can declare the keys of each role under a branch selected
+by the role. The branch tests the key bound to the field `role`, as the section "Bind the fields to
+keys" states, and the index holds that key:
+
+```yaml
+# specs/schemas/metadata.schema.yml
+properties:
+  role: {}
+  aliases: {}
+  tags: {}
+anyOf:
+  - required: [role]
+    properties:
+      role: {const: index}
+      index_type: {}
+  - required: [role]
+    properties:
+      role: {const: talk}
+      day: {}
+```
+
+Under this schema, an index of the type `series` whose `role` is `index` may hold the keys of the
+schema of `series`. The same index may also hold four keys of the metadata schema: `role`,
+`aliases`, `tags` and `index_type`. `anagraphe indexes check` reports the key `day` on that index.
+
+A branch of `anyOf` declares its keys only when the index matches the whole branch, its values
+included. To keep its keys declared, the branch of an index should constrain only the key that
+selects the branch. The keys under `then` count when the index matches `if`, even when their values
+break `then`. However, the walk that reads the categorical values gives a node under `then` no key
+path, so an `enum` under `then` gives no categorical values.
+
+An index whose `index_type` names an unknown type, or a type other than the type that its location
+fixes, receives the issue `index-type` alone. The type that replaces the declared type may lack the
+keys that the index meant to hold.
 
 ## Archived statuses
 

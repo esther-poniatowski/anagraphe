@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The Boolean setting `indexes.closed_metadata` restricts each index to the keys that the schema
+  of its type or the metadata schema declares, and `anagraphe indexes check` reports each other
+  key as `undeclared-index-key`, a blocking kind that also stops `anagraphe indexes write`. The
+  setting requires `indexes.metadata_schema`, and reads the keys of both schemas by one walk
+  ([ADR 0015](docs/adr/0015-closed-index-metadata.md)).
+
 ## [0.13.1] - 2026-12-10
 
 ### Changed

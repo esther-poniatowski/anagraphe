@@ -18,6 +18,10 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind("ungenerated-index", "An index that must be generated holds no region of groups."),
     IssueKind("index-type", "An index declares an unknown or invalid index type."),
     IssueKind("index-schema", "The metadata of an index breaks the schema of its type."),
+    IssueKind(
+        "undeclared-index-key",
+        "An index holds a key that neither its type nor the metadata schema declares.",
+    ),
     IssueKind("malformed-block", "A marker of a generated region is malformed."),
     IssueKind("malformed-groups", "The declaration of the groups of an index is malformed."),
     IssueKind("index-prose", "An index holds prose outside its slots.", blocking=False),

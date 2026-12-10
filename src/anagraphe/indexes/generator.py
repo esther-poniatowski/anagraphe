@@ -36,6 +36,7 @@ from anagraphe_read._indexes.fields import FieldKeys, IndexField
 from anagraphe_read._core.links import link_target, value_link
 from anagraphe_read._core.paths import normalize
 from anagraphe.indexes.blocks import Block, parse_blocks, replace_bodies
+from anagraphe.indexes.closure import MetadataClosure
 from anagraphe.indexes.fields import FieldRules
 from anagraphe.indexes.membership import Membership, assign
 from anagraphe.indexes.notes import Note, NoteReader
@@ -78,6 +79,9 @@ class Settings:
     )
     #: The key that holds each field of the index protocol.
     keys: FieldKeys = field(default_factory=FieldKeys)
+    #: The keys that an index may hold beside the keys of its type; None when the metadata of an
+    #: index stays open.
+    closure: MetadataClosure | None = None
 
 
 @dataclass
@@ -231,6 +235,21 @@ class IndexGenerator:
                 else ()
             )
         ]
+        # An index whose type declaration fails is reported by index-type alone, since the keys of
+        # the fallback type say nothing of the keys that the index meant to hold.
+        if index_note is not None and self.settings.closure is not None and not type_problems:
+            typed += [
+                Issue(
+                    index_rel,
+                    None,
+                    "undeclared-index-key",
+                    f"neither the type {kind.name} nor the metadata schema declares the key {key}",
+                    locus=pointer(key),
+                )
+                for key in self.settings.closure.undeclared(
+                    self.settings.types, kind, index_note.data
+                )
+            ]
         # The expected files are listed by the control block, never as entries, and a file declared
         # under the key files takes its declared entry, never a second one as a member.
         controls = {normalize(PurePosixPath(folder) / name) for name in kind.expected}
