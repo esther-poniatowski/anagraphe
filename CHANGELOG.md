@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-10
+
 ### Added
 
 - The Boolean setting `indexes.closed_metadata` restricts each index to the keys that the schema
