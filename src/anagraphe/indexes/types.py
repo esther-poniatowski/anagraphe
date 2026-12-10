@@ -6,8 +6,8 @@ that it adds to the frontmatter of an index, and a type schema adds two annotati
 ordering mode (``x-default-mode``) and the control files that the control block of its index lists
 (``x-expected-files``), each named by ``name`` alone. The read side loads the schemas and resolves
 the type of an index, as :mod:`anagraphe_read._indexes.types` states; this module reads the content
-of each type from the same schemas, so the frontmatter checker and the index generator apply one
-definition of each type.
+of each type from the same schemas, and the index check validates the metadata of each index
+against the schema of its type.
 
 The built-in type ``plain`` lists no control file and checks no frontmatter, under the mode
 ``registry``. An index takes it when the repository sets no default type, outside every location,
@@ -63,6 +63,20 @@ def iso_values(data: Mapping[str, Any]) -> dict[str, Any]:
         key: (value.isoformat() if isinstance(value, (datetime.date, datetime.datetime)) else value)
         for key, value in data.items()
     }
+
+
+@dataclass(frozen=True)
+class SchemaViolation:
+    """One error of the schema of a type on the metadata of an index, located by its key path."""
+
+    #: The keys and items leading from the root of the metadata to the value in error.
+    path: tuple[str | int, ...]
+    message: str
+
+    @property
+    def detail(self) -> str:
+        """Return the message prefixed by the dotted path, or by ``frontmatter`` at the root."""
+        return f"{'.'.join(str(step) for step in self.path) or 'frontmatter'}: {self.message}"
 
 
 @dataclass(frozen=True)
@@ -178,10 +192,10 @@ class IndexTypes:
         problems = [resolution.problem] if resolution.problem is not None else []
         return (self.types[resolution.name], problems)
 
-    def validate(self, kind: IndexType, data: Mapping[str, Any]) -> list[str]:
-        """Return the messages of the schema of a type, applied to a frontmatter.
+    def validate(self, kind: IndexType, data: Mapping[str, Any]) -> list[SchemaViolation]:
+        """Return the errors of the schema of a type, applied to a frontmatter, in key order.
 
-        The built-in type ``plain`` holds no schema, so it returns no message.
+        The built-in type ``plain`` holds no schema, so it returns no error.
 
         Examples
         --------
@@ -191,8 +205,8 @@ class IndexTypes:
         ...           "properties": {"url": {"type": "string",
         ...                                  "pattern": "^https?://\\\\S+$"}}}
         >>> types = IndexTypes({"series.schema.yaml": series})
-        >>> types.validate(types.types["series"], {"date": datetime.date(2001, 2, 3),
-        ...                                        "url": "example.org"})
+        >>> [violation.detail for violation in types.validate(
+        ...     types.types["series"], {"date": datetime.date(2001, 2, 3), "url": "example.org"})]
         ["url: 'example.org' does not match '^https?://\\\\\\\\S+$'"]
         >>> types.validate(types.types["plain"], {"url": 1})
         []
@@ -205,8 +219,7 @@ class IndexTypes:
             return []
         validator = Draft202012Validator(self.schemas[identifier], registry=self.registry)
         return [
-            f"{'.'.join(str(step) for step in error.absolute_path) or 'frontmatter'}: "
-            f"{error.message}"
+            SchemaViolation(tuple(error.absolute_path), error.message)
             for error in sorted(
                 validator.iter_errors(iso_values(data)),
                 key=lambda error: list(error.absolute_path),

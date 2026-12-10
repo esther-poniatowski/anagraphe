@@ -235,6 +235,7 @@ raises none of the issues of a listed file:
 | `malformed-block` | a marker of a generated region is malformed |
 | `ungenerated-index` | an index of a generated area, or an index created since the last commit, holds no region of groups |
 | `index-type` | the index declares a type that is not loaded, or a type other than the type fixed by its location |
+| `index-schema` | the metadata of the index breaks the schema of its type, reported at the key in error; the built-in type `plain` checks no metadata |
 | `index-prose` | the index holds a unit other than its slots, its title, its control block and its embedded views (warning) |
 | `unknown-file` | an entry of `files` names no file of the folder |
 | `missing-alias` | a listed file declares no title |

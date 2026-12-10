@@ -305,6 +305,38 @@ def test_a_location_fixes_the_type_and_reports_a_contrary_declaration(tmp_path: 
     assert _found(result, "missing-sequence")
 
 
+def test_the_metadata_of_an_index_is_checked_against_its_type(tmp_path: Path) -> None:
+    """A key of an index breaking the schema of its type is reported at the key, and blocks."""
+    _repository(tmp_path, "default_index_type: module\n")
+    _type(tmp_path, "module", properties={"website": {"type": "string", "pattern": "^https?://"}})
+    _index(tmp_path, [{"id": "*"}], website="example.org")
+    _note(tmp_path, "a.md", description="a")
+    result = _run(tmp_path)
+    found = _found(result, "index-schema")
+    assert [(issue.detail, issue.locus) for issue in found] == [
+        ("website: 'example.org' does not match '^https?://'", "/website")
+    ]
+    assert all(issue.blocking for issue in found)
+
+
+def test_an_index_without_a_region_is_typed_and_checked(tmp_path: Path) -> None:
+    """The type and the metadata belong to the index, so an index without a region is checked."""
+    _repository(tmp_path, "index_type_locations: {'m/_index.md': module}\n")
+    _type(tmp_path, "module", properties={"website": {"type": "string"}})
+    _write(
+        tmp_path / "m" / "_index.md",
+        _markdown({"aliases": ["Module"], "index_type": "series", "website": 1}, "# Module\n"),
+    )
+    result = _run(tmp_path)
+    assert [issue.detail for issue in _found(result, "index-type")] == [
+        "unknown index type: series"
+    ]
+    # The location still fixes the type module, whose schema the metadata breaks.
+    assert [issue.detail for issue in _found(result, "index-schema")] == [
+        "website: 1 is not of type 'string'"
+    ]
+
+
 def test_without_a_default_an_index_takes_the_plain_registry(tmp_path: Path) -> None:
     """An index outside every location and declaring no type takes plain, a registry."""
     _repository(tmp_path)

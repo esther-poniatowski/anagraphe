@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `anagraphe indexes check` validates the metadata of each index against the schema of its
+  type, and reports each error as `index-schema` at its key.
+
+### Changed
+
+- The type and the metadata of an index are checked whether or not the index holds a
+  generated region, so `index-type` is also reported on an index without a region.
+
 ## [0.12.1] - 2026-12-10
 
 ### Changed

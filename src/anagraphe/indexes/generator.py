@@ -218,6 +218,19 @@ class IndexGenerator:
         kind, type_problems = self.settings.types.resolve(
             index_rel, index_note.index_type if index_note is not None else None
         )
+        # The type and the metadata of an index are checked whether or not it holds a region, since
+        # they belong to the index itself rather than to its rendering.
+        typed = [
+            Issue(index_rel, None, "index-type", problem, locus=pointer("index_type"))
+            for problem in type_problems
+        ] + [
+            Issue(index_rel, None, "index-schema", violation.detail, locus=pointer(*violation.path))
+            for violation in (
+                self.settings.types.validate(kind, index_note.data)
+                if index_note is not None
+                else ()
+            )
+        ]
         # The expected files are listed by the control block, never as entries, and a file declared
         # under the key files takes its declared entry, never a second one as a member.
         controls = {normalize(PurePosixPath(folder) / name) for name in kind.expected}
@@ -230,15 +243,8 @@ class IndexGenerator:
             unreadable(note) for note in members if note.metadata_problem is not None
         ]
         if not blocks:
-            return Result(text=text, changed=False, issues=ungenerated + retired)
-        issues: list[Issue] = (
-            ungenerated
-            + [
-                Issue(index_rel, None, "index-type", problem, locus=pointer("index_type"))
-                for problem in type_problems
-            ]
-            + retired
-        )
+            return Result(text=text, changed=False, issues=ungenerated + typed + retired)
+        issues: list[Issue] = ungenerated + typed + retired
         declared = index_note.groups if index_note is not None else ()
         membership = (
             assign(index_rel, declared, members, self.rules.values, self.exists)
