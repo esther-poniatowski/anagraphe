@@ -37,7 +37,7 @@ function service(
   files = new MemoryFiles(vault),
   repository: string | null = null,
 ): RepositoryIndex {
-  return memoryIndex(files, REGISTRY, "record-registry.yml", repository);
+  return memoryIndex(files, REGISTRY, ".record-registry.yml", repository);
 }
 
 describe("the indexing of identifiers", () => {
@@ -365,7 +365,7 @@ describe("the resolution of targets", () => {
       "      id: {type: string}",
       "",
     ].join("\n"),
-    "record-registry.yml": [
+    ".record-registry.yml": [
       "_schema: anagraphe:record-registry@1",
       "repository: lab",
       "records: {}",
@@ -445,8 +445,8 @@ describe("the resolution of targets", () => {
     expect(index.repository).toBe("lab-two");
     expect(index.resolve({ repository: "lab-two", id: "course.one" }).status).toBe("resolved");
     expect(index.resolve({ repository: "lab", id: "course.one" }).status).toBe("unverified");
-    files["record-registry.yml"] = "records: {\n";
-    await index.indexFile("record-registry.yml");
+    files[".record-registry.yml"] = "records: {\n";
+    await index.indexFile(".record-registry.yml");
     expect(index.registry.problems.map((problem) => problem.pointer)).toEqual([""]);
     expect(index.resolve({ id: "gone" }).status).toBe("unknown");
   });

@@ -48,7 +48,7 @@ describe.each(CASES.filter((check) => check.check === "targets"))("the check cas
     const { issues } = await findings(
       caseFiles(FILES, check),
       "specs/schema-registry.yml",
-      "records" in sections ? "record-registry.yml" : null,
+      "records" in sections ? ".record-registry.yml" : null,
       deriveIdentity({ remote: null, folder: null, declared }).id,
     );
     expect(issues).toEqual(check.issues);

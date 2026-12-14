@@ -337,7 +337,13 @@ records: {}
 
 | Key | Content | Default |
 | --- | --- | --- |
-| `path` | the file of the registry, relative to the root | `record-registry.yml` at the root |
+| `path` | the file of the registry, relative to the root | `.record-registry.yml` at the root |
+
+The default name is hidden, since tools alone read and write the registry. The file must still be
+committed, because no command can recover its retired identifiers. A repository that holds the
+former default, `record-registry.yml`, either renames it to `.record-registry.yml` or declares
+`records: {path: record-registry.yml}`. Until then, every command that reads the configuration
+stops with the two remedies.
 
 The command `anagraphe records write` creates the registry once the section is declared, and the
 repository commits the file. The command generates the registry from the walk of

@@ -1,5 +1,5 @@
 /**
- * The record registry of a repository, `record-registry.yml` under the contract
+ * The record registry of a repository, `.record-registry.yml` under the contract
  * `anagraphe:record-registry@1`: its reading, its validation, and the lookup of an identifier.
  *
  * A registry maps the identifier of each record to its path and its format, and keeps the
@@ -14,8 +14,11 @@ import type { RecordFormat } from "./records.js";
 import { REGISTRY_CONTRACT } from "./resources.js";
 import { violations } from "./validation.js";
 
-/** The file of the registry at the root, unless the configuration of the host names another. */
-export const REGISTRY_FILE = "record-registry.yml";
+/**
+ * The file of the registry at the root, unless the configuration of the host names another. The
+ * name is hidden, so the file port of the host must read a hidden file.
+ */
+export const REGISTRY_FILE = ".record-registry.yml";
 
 /** The file of one record: its path relative to the root, and its format. */
 export interface RegistryEntry {

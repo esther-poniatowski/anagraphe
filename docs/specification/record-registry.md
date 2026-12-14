@@ -11,10 +11,15 @@ fix the defects of each registry and the findings of the checks that read it. Th
 ## Reading
 
 In the configuration file `anagraphe.yml`, the section `records` names the registry under its key
-`path`, by default the file `record-registry.yml` at the root. When that file is absent, the read side finds no registry and
-reports no defect. A read side reads the file as YAML, and reads each date as the string written in
-the file, such as `2026-11-20`. When the file cannot be read, or YAML cannot parse it, the read side
-finds no registry and one defect at the root pointer `''`.
+`path`, by default the file `.record-registry.yml` at the root. When that file is absent, the read
+side finds no registry and reports no defect. The former default, `record-registry.yml`, remains
+readable in one case: a target into a selected commit whose section `records` names no path and
+whose tree holds only the former file. In the open repository, the Python read side refuses a
+section without `path` when only the former file exists.
+
+A read side reads the file as YAML, and reads each date as the string written in the file, such as
+`2026-11-20`. When the file cannot be read, or YAML cannot parse it, the read side finds no registry
+and one defect at the root pointer `''`.
 
 A parsed registry is valid when it passes two checks:
 

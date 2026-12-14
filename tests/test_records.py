@@ -47,7 +47,7 @@ CASES_FILE = PROJECT / "specs" / "conformance" / "record-registry.yml"
 SUITE: dict[str, Any] = yaml.safe_load(CASES_FILE.read_text(encoding="utf-8"))
 DOCUMENTS = {case["id"]: case for case in SUITE["documents"]}
 CASES = {case["id"]: case for case in SUITE["cases"]}
-REGISTRY = "record-registry.yml"
+REGISTRY = ".record-registry.yml"
 #: The findings of ADR 0007, each with a planted case.
 FINDINGS = (
     "invalid-record-registry",
@@ -460,15 +460,34 @@ def test_cli_write_then_check(tmp_path: Path) -> None:
     checked = _invoke("records", "check", "--root", str(tmp_path))
     assert checked.exit_code == 1
     assert (
-        "record-registry.yml:1: stale-registry: /records/new: the record notes/new.md holds new, "
+        ".record-registry.yml:1: stale-registry: /records/new: the record notes/new.md holds new, "
         "which records omits; run anagraphe records write"
     ) in checked.output
     written = _invoke("records", "write", "--root", str(tmp_path))
     assert written.exit_code == 0, written.output
     assert (
-        "records: wrote record-registry.yml, with 3 records and 5 retired identifiers"
+        "records: wrote .record-registry.yml, with 3 records and 5 retired identifiers"
         in written.output
     )
+    assert _invoke("records", "check", "--root", str(tmp_path)).exit_code == 0
+
+
+def test_cli_refuses_a_registry_at_the_former_default(tmp_path: Path) -> None:
+    """Read as absent, the former file would be generated again without its retired list."""
+    _repository(tmp_path)
+    former = tmp_path / "record-registry.yml"
+    (tmp_path / REGISTRY).rename(former)
+    declared = {"_schema": "anagraphe:configuration@4", **SUITE["sections"]}
+    (tmp_path / "anagraphe.yml").write_text(yaml.safe_dump(declared), encoding="utf-8")
+    refused = _invoke("records", "write", "--root", str(tmp_path))
+    assert refused.exit_code == 2
+    assert "rename record-registry.yml to .record-registry.yml" in refused.output
+    assert not (tmp_path / REGISTRY).exists()
+    # Each remedy of the message is accepted: the declared path, then the renamed file.
+    _configure(tmp_path, {**SUITE["sections"], "records": {"path": "record-registry.yml"}})
+    assert _invoke("records", "check", "--root", str(tmp_path)).exit_code == 0
+    former.rename(tmp_path / REGISTRY)
+    _configure(tmp_path)
     assert _invoke("records", "check", "--root", str(tmp_path)).exit_code == 0
 
 
@@ -478,10 +497,10 @@ def test_cli_write_reports_what_blocks_it(tmp_path: Path) -> None:
     result = _invoke("records", "write", "--root", str(tmp_path))
     assert result.exit_code == 1
     assert (
-        "record-registry.yml:1: vanished-identifier: /records/note-n: no record holds"
+        ".record-registry.yml:1: vanished-identifier: /records/note-n: no record holds"
         in result.output
     )
-    assert "records: wrote no record-registry.yml, since issues block the write" in result.output
+    assert "records: wrote no .record-registry.yml, since issues block the write" in result.output
 
 
 def test_cli_retire_and_its_refusal(tmp_path: Path) -> None:
@@ -495,7 +514,7 @@ def test_cli_retire_and_its_refusal(tmp_path: Path) -> None:
     retired = _invoke("records", "retire", "note-n", "--root", str(tmp_path))
     assert retired.exit_code == 0, retired.output
     assert (
-        f"records: retired note-n on {datetime.date.today().isoformat()}, in record-registry.yml"
+        f"records: retired note-n on {datetime.date.today().isoformat()}, in .record-registry.yml"
         in retired.output
     )
 
@@ -517,10 +536,10 @@ def test_cli_writes_the_sarif_result_of_one_finding(tmp_path: Path) -> None:
     vanished = findings["records/vanished-identifier"]
     assert vanished["level"] == "error"
     assert vanished["locations"][0]["logicalLocations"] == [
-        {"name": "path:record-registry.yml#/records/note-n"}
+        {"name": "path:.record-registry.yml#/records/note-n"}
     ]
     assert vanished["locations"][0]["physicalLocation"] == {
-        "artifactLocation": {"uri": "record-registry.yml", "uriBaseId": "SRCROOT"}
+        "artifactLocation": {"uri": ".record-registry.yml", "uriBaseId": "SRCROOT"}
     }
     assert run["invocations"] == [{"executionSuccessful": True}]
     rules = {rule["id"] for rule in run["tool"]["driver"]["rules"]}
@@ -543,4 +562,4 @@ def test_cli_check_runs_the_records_and_reads_the_retired_identifiers(tmp_path: 
     assert [(item["ruleId"], item["level"]) for item in results] == [
         ("targets/renamed-target", "warning")
     ]
-    assert "records: checked record-registry.yml against 2 records" in result.stderr
+    assert "records: checked .record-registry.yml against 2 records" in result.stderr

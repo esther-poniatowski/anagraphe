@@ -72,7 +72,7 @@ from anagraphe_read._targets.kinds import (
 )
 from anagraphe_read._targets.model import Target
 from anagraphe_read._targets.records import Record, parse_record
-from anagraphe_read._targets.registry.configuration import DEFAULT_PATH
+from anagraphe_read._targets.registry.configuration import DEFAULT_PATH, FORMER_DEFAULT_PATH
 from anagraphe_read._targets.registry.contract import (
     SUFFIX_FORMATS,
     Entry as RegistryEntry,
@@ -412,7 +412,8 @@ class RecordResolver:
 
     def _read_registry(self, entry: Entry, identity: Identity) -> RecordRegistry | Finding:
         """Read the configuration of a state, then the registry that its section ``records``
-        names; a state without either holds no registry, as ADR 0007 admits."""
+        names; a state without either holds no registry, as ADR 0007 admits. When the section
+        names no path, a state without the default file is read at the former default."""
         at = f"the state {entry.state.commit} of {entry.repository}"
         configuration = self._configuration(entry)
         if isinstance(configuration, Finding):
@@ -439,6 +440,10 @@ class RecordResolver:
                 f"{at}: {name} names no registry inside the repository",
             )
         registry_text = self._text(entry, normal, INVALID_RECORD_REGISTRY)
+        if registry_text is None and "path" not in records:
+            former = self._text(entry, FORMER_DEFAULT_PATH, INVALID_RECORD_REGISTRY)
+            if former is not None:
+                registry_text, normal = former, FORMER_DEFAULT_PATH
         if isinstance(registry_text, Finding):
             return registry_text
         if registry_text is None:

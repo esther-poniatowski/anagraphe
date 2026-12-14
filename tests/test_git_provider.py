@@ -203,7 +203,7 @@ def _workspace(tmp_path: Path) -> Path:
         sub,
         {
             "anagraphe.yml": _configuration_text("x-lab", "records: {}\n"),
-            "record-registry.yml": (
+            ".record-registry.yml": (
                 "_schema: anagraphe:record-registry@1\nrepository: x-lab\n"
                 "records:\n  ada: {path: people/ada.yml, format: yaml}\nretired: {}\n"
             ),

@@ -94,7 +94,7 @@ const declared = readDeclaredIdentity(configuration.repository);
 const identity = deriveIdentity({ remote: null, folder: vaultFolderName, declared });
 const index = new RepositoryIndex(
   { files, bindings, schemas },
-  { registry: "record-registry.yml", repository: identity.id },
+  { registry: ".record-registry.yml", repository: identity.id },
 );
 await index.rebuild(allPaths); // reads the registry and the records
 await index.indexFile(path); // a file created or changed
@@ -107,7 +107,10 @@ if (reading.ok) console.log(index.resolve(reading.target));
 ```
 
 The option `registry` holds the path of the record registry, named by the section `records` of
-`anagraphe.yml`, and the value `null` declares no registry. The option `repository` holds the
+`anagraphe.yml`, and the value `null` declares no registry. When that section names no path, the
+path is the constant `REGISTRY_FILE`, `.record-registry.yml`. The name is hidden, so the file port
+of the host must read a hidden file, and the host must report its changes to the index, even when
+the file index of the host leaves out hidden files. The option `repository` holds the
 identifier of the repository, which the package reads from no file. The host derives it with
 `deriveIdentity`, as the Python read side derives it. The identifier is the override `repository.id`
 of `anagraphe.yml`, else the name of the remote `origin`, else the name of the folder of the root,

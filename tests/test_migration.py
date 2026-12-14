@@ -93,7 +93,7 @@ def _repository(root: Path, files: dict[str, str] | None = None, records: bool =
 def _service(root: Path) -> MigrationService:
     config = load_config(root, root / "anagraphe.yml")
     assert config.targets is not None
-    return MigrationService(root, config.targets, frozenset({"plan.yml", "record-registry.yml"}))
+    return MigrationService(root, config.targets, frozenset({"plan.yml", ".record-registry.yml"}))
 
 
 def _texts(root: Path) -> dict[str, bytes]:
@@ -324,7 +324,7 @@ def test_cli_never_rewrites_the_plan_or_the_record_registry(tmp_path: Path) -> N
         "  - {from: 'anagraphe:record-registry@1', to: 'tool:item@2'}\n"
     )
     registry = "_schema: anagraphe:record-registry@1\nrepository: lab\nrecords: {}\nretired: {}\n"
-    _repository(tmp_path, {"plan.yml": plan, "record-registry.yml": registry})
+    _repository(tmp_path, {"plan.yml": plan, ".record-registry.yml": registry})
     result = _invoke(tmp_path, "--dry-run")
     assert result.exit_code == 0, result.output
     assert "0 records to migrate in 0 files" in result.output

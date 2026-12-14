@@ -20,6 +20,15 @@ included, reads as a repository with an identity. The key
 another identifier as `stale-registry`, so a change of a derived identifier is detected, and
 `anagraphe records write` refuses a repository without identity as `unidentified-repository`.
 
+**Amended** on 2026-12-14 by the researcher: the registry defaults to the hidden file
+`.record-registry.yml`, because tools alone read and write it. The key `path` still names any other
+file. Two rules protect the registries under the former default, `record-registry.yml`:
+
+- In the open repository, a section `records` without `path` is refused when only the former file
+  exists. Read as absent, the registry would be generated again without its retired identifiers.
+- In a selected commit, the resolver reads the former file when the section names no path and the
+  default file is absent, since a commit cannot be renamed.
+
 ---
 
 ## Problem Statement
@@ -189,7 +198,7 @@ resolution must drop the digest from the entry of the registry in the same chang
 #### Configuration and commands
 
 The section `records` of `anagraphe.yml` enables the commands. Its key `path` names the file,
-`record-registry.yml` at the root by default. The file name keeps its qualifier, and the section
+`.record-registry.yml` at the root by default. The file name keeps its qualifier, and the section
 does not take the name `registry`, because each repository also holds a schema registry, which the
 section `targets` already names by its key `registry`. The configuration keeps
 `anagraphe:configuration@2`.
@@ -238,8 +247,8 @@ These two findings replace `unknown-record` for a retired identifier.
    state or the manifest of a bundle binds the bytes.
 3. The registry keeps a permanent list of retired identifiers, extended only by the command
    `retire`, with the successor of a rename.
-4. The section `records` of `anagraphe.yml` names the file, `record-registry.yml` at the root by
-   default. The commands `write`, `check` and
+4. The section `records` of `anagraphe.yml` names the file, `.record-registry.yml` at the root by
+   default, as amended on 2026-12-14. The commands `write`, `check` and
    `retire` maintain it, and the check reports the five findings of the table.
 
 ---
@@ -266,7 +275,8 @@ The researcher answered the open questions of the proposal on 2026-11-14:
 1. An entry drops its digest. The decision on cross-repository resolution is amended in the same
    change.
 2. A vanished identifier is retired by the command `retire` only.
-3. The registry defaults to `record-registry.yml` at the root, under the section `records`.
+3. The registry defaults to `record-registry.yml` at the root, under the section `records`. Amended
+   on 2026-12-14: the default is the hidden file `.record-registry.yml`.
 4. Every repository with a manifest, or with an identity since 2026-11-19, commits a registry, so
    that any of its records can be cited from another repository without a further step. Amended on
    2026-11-16: the registry is committed once the repository declares a record identifier or another

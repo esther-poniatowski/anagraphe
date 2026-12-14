@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The record registry defaults to the hidden file `.record-registry.yml`, in place of
+  `record-registry.yml`, in the command line, in `anagraphe-read` and in the constant
+  `REGISTRY_FILE` of `@anagraphe/read`. The key `records.path` still names any other file
+  ([ADR 0007](docs/adr/0007-record-registry.md)). To migrate, a repository renames its file, or
+  declares `records: {path: record-registry.yml}`. A configuration that names no path while only
+  the former file exists stops the command, which protects the retired identifiers from a new
+  generation. The resolver still reads the former file in a selected commit. A host of
+  `@anagraphe/read` must read the hidden file and report its changes to the index.
+
 ## [0.14.0] - 2026-12-10
 
 ### Added
