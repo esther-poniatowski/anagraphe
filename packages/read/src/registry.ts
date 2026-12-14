@@ -20,6 +20,12 @@ import { violations } from "./validation.js";
  */
 export const REGISTRY_FILE = ".record-registry.yml";
 
+/**
+ * The default before `REGISTRY_FILE`. A host whose configuration names no path refuses a root that
+ * holds this file alone: read as absent, the registry would retire no identifier.
+ */
+export const FORMER_REGISTRY_FILE = "record-registry.yml";
+
 /** The file of one record: its path relative to the root, and its format. */
 export interface RegistryEntry {
   readonly path: string;

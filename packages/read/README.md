@@ -110,7 +110,9 @@ The option `registry` holds the path of the record registry, named by the sectio
 `anagraphe.yml`, and the value `null` declares no registry. When that section names no path, the
 path is the constant `REGISTRY_FILE`, `.record-registry.yml`. The name is hidden, so the file port
 of the host must read a hidden file, and the host must report its changes to the index, even when
-the file index of the host leaves out hidden files. The option `repository` holds the
+the file index of the host leaves out hidden files. The constant `FORMER_REGISTRY_FILE` holds the
+former default, `record-registry.yml`: a host refuses a section without a path when the root holds
+that file alone, as the command line does. The option `repository` holds the
 identifier of the repository, which the package reads from no file. The host derives it with
 `deriveIdentity`, as the Python read side derives it. The identifier is the override `repository.id`
 of `anagraphe.yml`, else the name of the remote `origin`, else the name of the folder of the root,
@@ -154,7 +156,7 @@ The functions, the class and the constants are grouped by reading:
 | records | `parseRecord`, `readRecord`, `formatOf` |
 | metadata sources | `builtInSource`, `defaultIdentifier`, `holders`, `IDENTIFIER_KEY`, `NO_SOURCE`, `TOP` |
 | identity of a repository | `deriveIdentity`, `readDeclaredIdentity`, `remoteName`, `IdentityError`, `RETIRED_MANIFEST_FILE` |
-| record registry | `readRegistry`, `checkRegistry`, `lookup`, `follow`, `REGISTRY_FILE` |
+| record registry | `readRegistry`, `checkRegistry`, `lookup`, `follow`, `REGISTRY_FILE`, `FORMER_REGISTRY_FILE` |
 | live index | `RepositoryIndex` |
 | key paths and YAML | `valuesAt`, `pointer`, `readYaml` |
 | field paths | `parseFieldPath`, `parseFieldPathPattern`, `printFieldPath`, `isFieldPath`, `isFieldPathPattern`, `toPointer`, `fromPointer`, `pointerTokens`, `matchNodes`, `expand`, `ANY_ITEM`, `ANY_KEY`, `FieldPathError`, `PointerError` |

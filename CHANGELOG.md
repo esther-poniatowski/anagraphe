@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   declares `records: {path: record-registry.yml}`. A configuration that names no path while only
   the former file exists stops the command, which protects the retired identifiers from a new
   generation. The resolver still reads the former file in a selected commit. A host of
-  `@anagraphe/read` must read the hidden file and report its changes to the index.
+  `@anagraphe/read` must read the hidden file and report its changes to the index, and takes the
+  former name from the new constant `FORMER_REGISTRY_FILE`.
+- The Python read package `anagraphe-read` takes the version 0.11.0.
 
 ## [0.14.0] - 2026-12-10
 

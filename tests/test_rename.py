@@ -173,9 +173,9 @@ def test_the_rename_records_the_identity_and_rewrites_every_citer(tmp_path: Path
         "  id: x-lab  # kept\n  retired: [x-first]\n",
         "  id: x-hub  # kept\n  retired: [x-first, x-lab]\n",
     )
-    assert (renamed / ".record-registry.yml").read_text() == RENAMED[".record-registry.yml"].replace(
-        "repository: x-lab", "repository: x-hub"
-    )
+    assert (renamed / ".record-registry.yml").read_text() == RENAMED[
+        ".record-registry.yml"
+    ].replace("repository: x-lab", "repository: x-hub")
     assert (renamed / "notes/self.md").read_text() == RENAMED["notes/self.md"].replace(
         "x-lab", "x-hub"
     )
@@ -439,7 +439,8 @@ def test_a_registry_key_that_cannot_be_rewritten_refuses_the_rename(tmp_path: Pa
         "repository: x-lab\n", "repository: other\nrepository: x-lab\n"
     )
     root = _workspace(
-        tmp_path, {"projects/x": {**RENAMED, ".record-registry.yml": registry}, "projects/y": CITING}
+        tmp_path,
+        {"projects/x": {**RENAMED, ".record-registry.yml": registry}, "projects/y": CITING},
     )
     before = _snapshot(root)
     status, output = _rename(

@@ -112,6 +112,7 @@ export {
   type IdentitySource,
 } from "./identity.js";
 export {
+  FORMER_REGISTRY_FILE,
   REGISTRY_FILE,
   checkRegistry,
   follow,
