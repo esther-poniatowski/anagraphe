@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
 ### Changed
 
 - The record registry defaults to the hidden file `.record-registry.yml`, in place of
