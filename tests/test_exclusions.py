@@ -185,3 +185,16 @@ def test_move_leaves_an_excluded_holder_and_reports_it(tmp_path: Path) -> None:
     assert (tmp_path / "live.md").read_text(encoding="utf-8") == "[a](b.md)\n"
     assert "[a](a.md)" in (tmp_path / "sketch.md").read_text(encoding="utf-8")
     assert [residue.rel for residue in result.residues] == ["sketch.md"]
+
+
+def test_move_without_references_leaves_a_shared_exclusion(tmp_path: Path) -> None:
+    """Without the section references, a move still leaves a holder of the shared exclusion."""
+    _write(
+        tmp_path,
+        {"a.md": "# A\n", "live.md": "[a](a.md)\n", "evidence/renames.tsv": "a.md\ta.md\n"},
+    )
+    _configure(tmp_path, exclude={"paths": ["evidence/"]}, indexes={"entry_point": "_index.md"})
+    config = load_config(tmp_path, tmp_path / "anagraphe.yml")
+    assert config.references is None
+    plan = MoveService(tmp_path, config, "anagraphe.yml").plan("a.md", "b.md")
+    assert sorted(plan.texts) == ["live.md"]

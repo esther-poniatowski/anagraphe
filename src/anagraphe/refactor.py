@@ -116,7 +116,9 @@ class MoveService:
         self.root = root.resolve()
         self.config = config
         self.config_rel = config_rel
-        self.references = config.references or ReferenceConfig()
+        # Without the section references, the pointers are still rewritten, outside the shared
+        # exclusions, so that an excluded file, such as a record of an earlier move, keeps its text.
+        self.references = config.references or ReferenceConfig(exemptions=config.exclusions)
         self.mover = mover or GitMover()
 
     def plan(self, old_given: str, new_given: str) -> MovePlan:

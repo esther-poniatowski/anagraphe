@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `anagraphe move` leaves the files of the key `exclude` unchanged when the configuration declares
+  no section `references`, as the [configuration guide](docs/guide/configuration.md) states. It
+  rewrote them before, so a move changed the file names held by a record of an earlier move or by
+  code; it now reports each old path that such a file keeps.
+
 ## [0.16.0] - 2026-12-15
 
 ### Added

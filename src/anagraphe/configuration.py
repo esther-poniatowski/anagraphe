@@ -28,6 +28,7 @@ from pathlib import Path
 from anagraphe_read._bindings.configuration import BindingConfig
 from anagraphe_read._configuration import load_configuration
 from anagraphe_read._core.configuration import ConfigurationError, mapping
+from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.metadata import MetadataReader
 from anagraphe_read._indexes.configuration import IndexReading
 from anagraphe_read._repository import Composition, compose
@@ -87,6 +88,11 @@ class RepositoryConfig:
     def metadata(self) -> MetadataReader | None:
         """Return the reader of the metadata of each file."""
         return self.reading.configuration.metadata
+
+    @property
+    def exclusions(self) -> Exemptions:
+        """Return the shared exclusions, the key ``exclude`` that every section adds its own to."""
+        return self.reading.configuration.exclusions or Exemptions()
 
 
 def load_config(root: Path, path: Path, provider: StateProvider | None = None) -> RepositoryConfig:
