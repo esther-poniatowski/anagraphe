@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-15
+
 ### Fixed
 
 - A move keeps the entry of an explicit list, `members` or `sequence`, whose file did not belong
