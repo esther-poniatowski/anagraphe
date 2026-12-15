@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-15
+
 ### Added
 
 - An entry of `resolution.repositories` may omit `commit`, and then names its repository by its
