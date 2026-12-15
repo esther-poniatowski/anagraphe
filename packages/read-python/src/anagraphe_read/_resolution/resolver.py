@@ -16,6 +16,11 @@ The record resolver: the operations ``resolve`` and ``read`` on the targets of o
    A target naming the repository itself resolves once the identity of the state is verified;
 4. look up the identifier in the registry, and follow a chain of ``replaced_by`` to a live record.
 
+A repository that the context names by its address alone has no state to read. A target naming
+the repository itself resolves without a finding, since the configuration of the root declares
+that no state is read; a target naming a record of it yields ``unknown-repository``, since no
+state is selected where the record could be verified.
+
 ``read`` reads the registered path through the provider, never through a symbolic link, then
 verifies that the record parses, holds the identifier of the target and the unit that it names,
 and follows a contract that the citing field admits. The schemas of a contract come from the schema
@@ -88,7 +93,8 @@ class Outcome(StrEnum):
 
     #: The target names the root, so the check of the root resolves it.
     LOCAL = "local"
-    #: The target names another repository itself, whose state declares its identifier.
+    #: The target names another repository itself: one whose state declares its identifier, or
+    #: one that the context names by its address alone, which has no provenance.
     REPOSITORY = "repository"
     #: The registry of the state places the record of the target.
     RECORD = "record"
@@ -183,6 +189,20 @@ class RecordResolver:
         if repository in context.retired:
             current = replace(target, repository=context.repository)
             return Resolution(current, Outcome.LOCAL, (_renamed(written, repository, current),))
+        address = context.addresses.get(repository)
+        if address is not None:
+            if target.id is None:
+                return Resolution(target, Outcome.REPOSITORY)
+            return _stop(
+                target,
+                written,
+                Finding(
+                    UNKNOWN_REPOSITORY,
+                    f"{address.origin} names {repository} by its address alone, so the context "
+                    "selects no state where its records could be read; add the commit of the "
+                    "state to read",
+                ),
+            )
         warnings: list[Finding] = []
         entry = context.entries.get(repository)
         if entry is None:

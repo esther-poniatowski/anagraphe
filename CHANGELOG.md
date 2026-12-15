@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An entry of `resolution.repositories` may omit `commit`, and then names its repository by its
+  `remote` alone, without selecting a state of it
+  ([ADR 0009](docs/adr/0009-record-resolver.md#repositories-named-by-their-address)). A target
+  that names that repository itself, such as a connected project, resolves without reading the
+  repository and without a finding, so the gate of a root needs no access to a private repository
+  that it only names. A target naming a record of that repository receives `unknown-repository`,
+  since no state holds the record. The key `config` of such an entry stops the command with status
+  `2`, `anagraphe states fetch` skips the entry, and a submodule of the same repository stops the
+  command. The format `anagraphe:configuration@4` admits the entry in place; an earlier release
+  stops on it. The Python read package `anagraphe-read` takes the version 0.12.0.
+
 ## [0.15.0] - 2026-12-14
 
 ### Changed

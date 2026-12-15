@@ -9,7 +9,8 @@
 # when the case declares one under remotes, the place of the configuration of a selected state when
 # the case declares one under configs, as the key config of a declared repository names it, the
 # default place of every configuration when the case declares one under fallback, as the key
-# resolution.config names it, and the submodules whose state names no repository. The identity of a state is the override repository.id of its configuration, else the name of its
+# resolution.config names it, the submodules whose state names no repository, and, under addresses,
+# each repository named by its remote alone, without a selected state. The identity of a state is the override repository.id of its configuration, else the name of its
 # remote. A commit is an opaque name here. The provider serves the states of
 # the case: each state starts from the files of a named shared state, or from no file, then adds the
 # files of the case and drops those listed under remove. A file is its text, or {link: path} for a
@@ -129,6 +130,22 @@ cases:
   outcome: repository
   provenance: {repository: other-lab, commit: c1, path: null}
   findings: []
+- id: repository-named-by-its-address
+  note: >-
+    A repository named by its address alone resolves without a read and without provenance, since
+    the configuration declares that no state is read.
+  context: {repository: lab, commits: {}, addresses: {other-lab: 'https://h.org/o.git'}}
+  states: {}
+  target: {repository: other-lab}
+  outcome: repository
+  findings: []
+- id: record-of-a-repository-named-by-its-address
+  note: A record of a repository named by its address alone has no selected state to be read in.
+  context: {repository: lab, commits: {}, addresses: {other-lab: 'https://h.org/o.git'}}
+  states: {}
+  target: {repository: other-lab, id: person.ada}
+  outcome: unresolved
+  findings: [unknown-repository]
 - id: unit-declared-by-the-contract
   context: {repository: lab, commits: {other-lab: c1}}
   states: {c1: {from: other-lab}}

@@ -20,6 +20,7 @@ from anagraphe_read._core.configuration import ConfigurationError
 from anagraphe_read._core.schemas import SchemaReader
 from anagraphe_read._resolution.configuration import MACHINE_VARIABLE, parse_section
 from anagraphe_read._resolution.context import (
+    Address,
     Entry,
     ResolutionContext,
     Unnamed,
@@ -106,6 +107,10 @@ def _context(case: Mapping[str, Any]) -> ResolutionContext:
         tuple(
             Unnamed(item["path"], item["commit"], "unread") for item in declared.get("unnamed", [])
         ),
+        {
+            identifier: Address(identifier, remote)
+            for identifier, remote in declared.get("addresses", {}).items()
+        },
     )
 
 
@@ -279,14 +284,40 @@ def test_a_derived_and_a_declared_entry_of_one_repository_stop_the_command(
         build_context(tmp_path, ROOT_IDENTITY, config, provider)
 
 
-def test_an_entry_naming_the_root_stops_the_command(tmp_path: Path) -> None:
+@pytest.mark.parametrize("entry", [{"commit": COMMIT}, {}])
+def test_an_entry_naming_the_root_stops_the_command(tmp_path: Path, entry: dict[str, str]) -> None:
     config = parse_section(
         tmp_path,
-        {"repositories": {"lab": {"commit": COMMIT, "remote": "https://h.org/lab.git"}}},
+        {"repositories": {"lab": {**entry, "remote": "https://h.org/lab.git"}}},
         environment={},
     )
     with pytest.raises(ConfigurationError, match="the repository of the root itself"):
         build_context(tmp_path, ROOT_IDENTITY, config, EmptyProvider())
+
+
+def test_an_entry_without_commit_names_its_repository_by_its_address(tmp_path: Path) -> None:
+    config = parse_section(
+        tmp_path,
+        {"repositories": {"x-lab": {"remote": "https://h.org/x.git"}}},
+        environment={},
+    )
+    assert config.repositories["x-lab"].commit is None
+    context = build_context(tmp_path, ROOT_IDENTITY, config, EmptyProvider())
+    assert context.entries == {}
+    assert context.addresses == {"x-lab": Address("x-lab", "https://h.org/x.git")}
+    assert context.states() == []
+
+
+def test_a_submodule_and_an_address_of_one_repository_stop_the_command(tmp_path: Path) -> None:
+    _root_with_gitlink(tmp_path)
+    provider = MemoryProvider({COMMIT: {"anagraphe.yml": _configuration_bytes("x-lab")}})
+    config = parse_section(
+        tmp_path, {"repositories": {"x-lab": {"remote": "https://h.org/x.git"}}}, environment={}
+    )
+    with pytest.raises(
+        ConfigurationError, match="x-lab, which resolution.repositories names by its address alone"
+    ):
+        build_context(tmp_path, ROOT_IDENTITY, config, provider)
 
 
 # --- The section resolution and the machine file.
@@ -299,8 +330,13 @@ def test_an_entry_naming_the_root_stops_the_command(tmp_path: Path) -> None:
         ({"commit": COMMIT, "remote": "https://token@h.org/x.git"}, "credentials"),
         ({"commit": COMMIT, "remote": "https://u:p@h.org/x.git"}, "credentials"),
         ({"commit": COMMIT, "remote": "/Users/lab/x"}, "names no remote address"),
-        ({"commit": COMMIT}, "the keys commit and remote"),
-        ({"commit": COMMIT, "remote": "https://h.org/x.git", "file": "a.yml"}, "optionally config"),
+        ({"commit": COMMIT}, "the key remote"),
+        ({"commit": None, "remote": "https://h.org/x.git"}, "full commit"),
+        ({"remote": "https://h.org/x.git", "config": "x.yml"}, "selects no state"),
+        (
+            {"commit": COMMIT, "remote": "https://h.org/x.git", "file": "a.yml"},
+            "optionally commit and config",
+        ),
         (
             {"commit": COMMIT, "remote": "https://h.org/x.git", "config": "/x.yml"},
             "relative to the root of x-lab",

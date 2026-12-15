@@ -81,3 +81,18 @@ def test_the_default_place_names_the_configuration_of_a_state(tmp_path: Path) ->
     resolution["config"] = "settings/anagraphe.yml"
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}", {"resolution": resolution})
     assert _issues(tmp_path, _state_with_configuration_in_settings()) == []
+
+
+def _addressing() -> dict[str, object]:
+    """Return the section ``resolution`` naming other-lab by its address alone."""
+    return {"resolution": {"repositories": {"other-lab": {"remote": "https://h.org/o.git"}}}}
+
+
+def test_a_repository_named_by_its_address_is_cited_without_a_read(tmp_path: Path) -> None:
+    consumer_repository(tmp_path, "{repository: other-lab}", _addressing())
+    assert _issues(tmp_path, EmptyProvider()) == []
+
+
+def test_a_record_of_a_repository_named_by_its_address_is_an_error(tmp_path: Path) -> None:
+    consumer_repository(tmp_path, "{repository: other-lab, id: bo}", _addressing())
+    assert _issues(tmp_path, other_lab_state()) == [("unknown-repository", "error", "/planner")]

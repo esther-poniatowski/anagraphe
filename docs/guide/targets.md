@@ -505,7 +505,7 @@ resolution:
 
 | Key | Content | Default |
 | --- | --- | --- |
-| `repositories` | each cited repository identifier with its `commit`, 40 or 64 hexadecimal digits, its `remote`, an address in the form `https://`, `http://`, `ssh://`, `git://` or `user@host:path`, without credentials, and optionally its `config`, the path of `anagraphe.yml` in the selected state, relative to the root of that repository | no declared repository |
+| `repositories` | each cited repository identifier with its `remote`, an address in the form `https://`, `http://`, `ssh://`, `git://` or `user@host:path`, without credentials; optionally its `commit`, 40 or 64 hexadecimal digits, which selects the state to read; and optionally, with `commit`, its `config`, the path of `anagraphe.yml` in the selected state, relative to the root of that repository | no declared repository |
 | `local` | the machine file of the local clones, relative to the root, which Git must ignore | no machine file |
 | `config` | the default place of `anagraphe.yml` in every selected state, submodules included, relative to the root of that state, read only when no accepted place of the state holds the file | no default place |
 
@@ -514,6 +514,21 @@ does an entry naming the repository of the root. A key `config`, of an entry or 
 that is not a path inside the repository, such as an absolute path or a path climbing above its
 root, stops the command too. The commit of a declared repository moves when the researcher edits
 it, so two clones of one commit select the same states.
+
+A declared repository without `commit` is named by its address alone, and the context selects no
+state of it ([ADR 0009](../adr/0009-record-resolver.md#repositories-named-by-their-address)).
+A target that names the repository itself, such as a connected project, then resolves without any
+reading and without a finding, so a root may name a private repository that its gate cannot read.
+A target naming a record of that repository receives `unknown-repository`, since no state holds
+the record. The entry admits no `config`, `anagraphe states fetch` skips it, and a submodule of the
+same repository stops the command:
+
+```yaml
+resolution:
+  repositories:
+    symmetry-lens-on-representations:
+      remote: https://github.com/lab/symmetry-lens-on-representations.git
+```
 
 The machine file maps a repository identifier to the path of a local clone, relative to the folder
 of the file or absolute, as in `mixture-input-encoding: ../mixture-input-encoding`. Its paths

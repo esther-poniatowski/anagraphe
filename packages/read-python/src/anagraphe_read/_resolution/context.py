@@ -10,15 +10,20 @@ alike in every clone of it. It holds two kinds of entry:
   ``repository.id`` of the configuration at that commit, read through the provider at the accepted
   places, else at the default place ``resolution.config``, else the name of its remote. A gitlink whose state cannot be read, or yields no identity, names no repository,
   and the context keeps it as unnamed, with its remote, so that a fetch can supply its state;
-- a declared entry for each repository of the section ``resolution``, with its full commit, its
-  remote address, the place of its configuration when the entry names one, and, when the machine
-  file names one, its local clone.
+- a declared entry for each repository of the section ``resolution`` with a commit: its full
+  commit, its remote address, the place of its configuration when the entry names one, and, when
+  the machine file names one, its local clone.
 
 Each entry also carries the default place ``resolution.config``, read in its state only when no
 accepted place of the state holds a configuration and the entry names no place of its own.
 
+A repository of the section ``resolution`` declared without a commit is an address: the context
+names the repository and its remote, and selects no state of it, so nothing of the repository is
+read, and a local clone named by the machine file is left unused.
+
 A derived and a declared entry of one identifier, or two derived entries of one identifier, stop
-the command, since the context would select two states of one repository.
+the command, since the context would select two states of one repository; a derived entry and an
+address of one identifier stop it too, since the address declares that no state is read.
 """
 
 from __future__ import annotations
@@ -75,8 +80,19 @@ class Unnamed:
 
 
 @dataclass(frozen=True)
+class Address:
+    """A repository that the context names by its address alone, without selecting a state."""
+
+    repository: str
+    remote: str
+    #: The origin of the address: ``resolution.repositories``.
+    origin: str = "resolution.repositories"
+
+
+@dataclass(frozen=True)
 class ResolutionContext:
-    """The repositories that the targets of one root may name, each with its selected state."""
+    """The repositories that the targets of one root may name: each with its selected state, or
+    by its address alone."""
 
     #: The identifier of the root, None when it has no identity.
     repository: str | None = None
@@ -85,6 +101,8 @@ class ResolutionContext:
     entries: Mapping[str, Entry] = field(default_factory=dict)
     #: The submodules naming no repository, which leave the context incomplete.
     unnamed: tuple[Unnamed, ...] = ()
+    #: The repositories named by their address alone, whose state the context does not select.
+    addresses: Mapping[str, Address] = field(default_factory=dict)
 
     def states(self) -> list[tuple[str, State]]:
         """Return every state of the context, each with the label that a report names it by: the
@@ -114,12 +132,18 @@ def build_context(
     Raises
     ------
     ConfigurationError
-        If two entries select states of one repository, or an entry names the root itself.
+        If two entries select states of one repository, a submodule selects a state of a
+        repository named by its address alone, or an entry or an address names the root itself.
     """
     config = config if config is not None else ResolutionConfig()
     entries: dict[str, Entry] = {}
     unnamed: list[Unnamed] = []
     own = identity.id if identity is not None else None
+    addresses = {
+        identifier: Address(identifier, declared.remote)
+        for identifier, declared in sorted(config.repositories.items())
+        if declared.commit is None
+    }
 
     def add(entry: Entry) -> None:
         if entry.repository == own:
@@ -131,7 +155,17 @@ def build_context(
                 f"{entries[entry.repository].origin} and {entry.origin} both select a state of "
                 f"{entry.repository}; keep one"
             )
+        if entry.repository in addresses:
+            raise ConfigurationError(
+                f"{entry.origin} selects a state of {entry.repository}, which "
+                f"{addresses[entry.repository].origin} names by its address alone; keep one"
+            )
         entries[entry.repository] = entry
+
+    if own is not None and own in addresses:
+        raise ConfigurationError(
+            f"{addresses[own].origin} names {own}, the repository of the root itself"
+        )
 
     links = gitlinks(root) or ()
     urls = submodule_urls(root) if links else {}
@@ -145,6 +179,8 @@ def build_context(
         else:
             unnamed.append(Unnamed(link.path, link.commit, named.detail, remote))
     for identifier, declared in sorted(config.repositories.items()):
+        if declared.commit is None:
+            continue
         add(
             Entry(
                 identifier,
@@ -159,6 +195,7 @@ def build_context(
         identity.retired if identity is not None else (),
         entries,
         tuple(unnamed),
+        addresses,
     )
 
 

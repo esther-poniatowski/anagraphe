@@ -13,6 +13,10 @@ the name of the remote of the state. Its former identifiers come from `repositor
 configuration. Each passage below that named the manifest of a state carries the date of the
 amendment.
 
+**Amended** on 2026-12-15, by the researcher's request that a repository name another repository
+without reading it: a declared repository may omit its commit, as the section "Repositories named
+by their address" below states.
+
 ---
 
 ## Problem Statement
@@ -347,6 +351,42 @@ case that the decision above leaves open, and the table of outcomes states its f
 4. **The local clone of a submodule**. The machine file serves the declared repositories alone. A
    submodule is read from its own folder, which the gitlink of the root locates. That folder holds
    the commit that the gitlink selects, whereas another clone named by a machine file may lack it.
+
+### Repositories named by their address
+
+A referential target, such as the target `{repository: R}` that names a connected project, may need
+no reading of R: the decision on cross-repository resolution of Geonexus keeps a target valid when
+no local copy of R exists. Before this amendment, every declared repository selected a commit, so
+the context of a root that named R either read the state of R, with the credentials that a private
+R requires, or received `unknown-repository`.
+
+An entry of `resolution.repositories` may therefore omit `commit`. Such an entry names R by its
+`remote` alone, and the context selects no state of R:
+
+- a target `{repository: R}` resolves with the outcome `repository`, without provenance and
+  without a finding, since the configuration of the root declares that no state of R is read;
+- a target naming a record of R receives `unknown-repository`, since no selected state holds the
+  record, and the detail asks for the commit of the state to read;
+- the key `config` of the entry names a place in a state, so it requires `commit`;
+- `anagraphe states fetch` fetches nothing for the entry, and a local clone named by the machine
+  file stays unused;
+- the entry takes no part in the search for a renamed repository, since the former identifiers
+  of R lie in its state;
+- a submodule whose state names R stops the command, as two entries of one repository do.
+
+The format `anagraphe:configuration@4` admits the entry in place, as the format `@3` admitted the
+optional keys `config`. A command earlier than this amendment stops on such an entry with status 2.
+
+The outcome of a target `{repository: R}` compared two options:
+
+| Criterion | No finding | Note `unverified-target` |
+| --- | --- | --- |
+| Explicit availability | the configuration states the absence of the state | each report repeats the absence |
+| Usable gates | no result | one result for each target, never resolved |
+
+No finding is chosen, since the entry itself records that R is not read, and a note that no edit
+can remove would remain in every gate of the root. A root that requires the verification of R
+declares its commit.
 
 ---
 

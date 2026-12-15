@@ -4,10 +4,12 @@ The section ``resolution`` of ``anagraphe.yml``, and the machine file of the loc
 The section declares three optional keys:
 
 - ``repositories``, which maps each cited repository identifier, other than those of the
-  submodules, to its selected state: ``commit``, a full commit, and ``remote``, an address without
-  credentials. The optional key ``config`` names the configuration of Anagraphe inside that state,
-  by its path relative to the root of the repository; without it, the accepted places of the state
-  are searched;
+  submodules, to ``remote``, an address without credentials, and optionally to ``commit``, a full
+  commit, which selects the state of the repository. The optional key ``config`` names the
+  configuration of Anagraphe inside that state, by its path relative to the root of the repository;
+  without it, the accepted places of the state are searched. An entry without ``commit`` names the
+  repository by its address alone: the context selects no state of it, so the key ``config``
+  requires ``commit``;
 - ``local``, the path, relative to the root, of the machine file inside the repository;
 - ``config``, the path of the configuration of Anagraphe in every selected state, relative to the
   root of that state, read only when no accepted place of the state holds one, and replaced by the
@@ -44,9 +46,10 @@ from anagraphe_read._targets.resource import matches
 #: The keys of the section ``resolution``.
 SECTION_KEYS = frozenset({"repositories", "local", "config"})
 #: The keys that one declared repository requires.
-REPOSITORY_KEYS = frozenset({"commit", "remote"})
-#: The keys that one declared repository may add.
-OPTIONAL_REPOSITORY_KEYS = frozenset({"config"})
+REPOSITORY_KEYS = frozenset({"remote"})
+#: The keys that one declared repository may add: ``commit`` selects its state, and ``config``,
+#: which names a place in that state, requires ``commit``.
+OPTIONAL_REPOSITORY_KEYS = frozenset({"commit", "config"})
 #: The environment variable naming the machine file, which replaces the key ``local``.
 MACHINE_VARIABLE = "ANAGRAPHE_REPOSITORIES"
 #: A full commit: the 40 hexadecimal digits of SHA-1, or the 64 of SHA-256.
@@ -59,9 +62,11 @@ SCP_FORM = re.compile(r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^/].*")
 
 @dataclass(frozen=True)
 class DeclaredRepository:
-    """The selected state of one cited repository, as the section declares it."""
+    """One cited repository as the section declares it: its address, and the state it selects."""
 
-    commit: str
+    #: The full commit of the selected state; None when the entry names the repository by its
+    #: address alone, without a state.
+    commit: str | None
     remote: str
     #: The path of the configuration of Anagraphe in the state, relative to its root, in its
     #: normal form; None to search the accepted places of the state.
@@ -98,8 +103,9 @@ def parse_section(
     ConfigurationError
         If the section declares another key, an identifier outside the pattern of
         ``repository-id``, an abbreviated commit, a remote address holding credentials or naming a
-        local path, a configuration path leaving the repository or the state, or a machine file that Git would record, that cannot be read, or that maps a
-        key outside the pattern of ``repository-id``.
+        local path, a configuration path leaving the repository or the state, a configuration path
+        in an entry without commit, or a machine file that Git would record, that cannot be read,
+        or that maps a key outside the pattern of ``repository-id``.
     """
     root = root.resolve()
     section = mapping(raw, field_name)
@@ -123,8 +129,8 @@ def parse_section(
 
 
 def _repositories(value: Any, field_name: str) -> dict[str, DeclaredRepository]:
-    """Validate the declared repositories: identifier, full commit, remote address and the
-    optional path of the configuration in the state."""
+    """Validate the declared repositories: identifier, remote address, and the optional full
+    commit and path of the configuration in the state."""
     declared: dict[str, DeclaredRepository] = {}
     for identifier, item in mapping(value, field_name).items():
         at = f"{field_name}.{identifier}"
@@ -133,13 +139,18 @@ def _repositories(value: Any, field_name: str) -> dict[str, DeclaredRepository]:
         entry = mapping(item, at)
         if not REPOSITORY_KEYS <= set(entry) <= REPOSITORY_KEYS | OPTIONAL_REPOSITORY_KEYS:
             raise ConfigurationError(
-                f"{at} must be a mapping with the keys commit and remote, and optionally config"
+                f"{at} must be a mapping with the key remote, and optionally commit and config"
             )
-        commit, remote = entry["commit"], entry["remote"]
-        if not isinstance(commit, str) or not FULL_COMMIT.fullmatch(commit):
+        commit, remote = entry.get("commit"), entry["remote"]
+        if "commit" in entry and (not isinstance(commit, str) or not FULL_COMMIT.fullmatch(commit)):
             raise ConfigurationError(
                 f"{at}.commit must be a full commit of 40 or 64 lowercase hexadecimal digits, "
                 f"not {commit!r}"
+            )
+        if commit is None and "config" in entry:
+            raise ConfigurationError(
+                f"{at}.config names a place in the state of {identifier}, and the entry selects "
+                "no state: add its commit, or remove config"
             )
         problem = remote_problem(remote)
         if problem is not None:
