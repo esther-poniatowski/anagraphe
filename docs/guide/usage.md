@@ -54,7 +54,9 @@ file. A declined confirmation exits with status `1` and changes no file. The thr
 1. **Rewrite and rename.** The command rewrites every pointer to the moved files, and renames the
    path with `git mv` when Git tracks it. A failed rename restores every edited file.
 2. **Update the indexes.** The key `index` of each moved member names the index of its new folder.
-   An explicit list or a build manifest drops a member moved out of its folder. The generated
+   An explicit list drops a member that the move takes out of its index; a member of an index is
+   a file of its folder or the index of a direct subfolder. A build manifest drops a member moved
+   out of its folder. The generated
    regions of the old and the new parent indexes are written again.
 3. **Check.** The command checks the moved and edited files, and prints each old path left in a
    file as a warning `residue`, such as a path held by an excluded file.

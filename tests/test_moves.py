@@ -146,6 +146,44 @@ def test_rename_within_a_folder_keeps_the_lists(tmp_path: Path) -> None:
     assert _fields(_read(tmp_path, "m/alpha.md"))["index"] == "[Module](m/_index.md)"
 
 
+def test_renamed_nested_index_stays_in_the_list_of_its_parent(tmp_path: Path) -> None:
+    """A nested index renamed to the entry point stays listed, and the block spells it unencoded.
+
+    The parent lists the nested index by path. The rename keeps the file in its subfolder, so the
+    explicit list follows it instead of dropping it, and the regenerated block spells the new name
+    as the pointers do.
+    """
+    _write(
+        tmp_path,
+        {
+            "config/index-types/module.schema.yaml": yaml.safe_dump(SCHEMA),
+            "m/!index.md": _index(
+                "Module",
+                "  - id: parts\n    heading: Parts\n    mode: registry\n    members:\n"
+                '      - "[Sub](m/sub/_index.md)"\n',
+            ),
+            "m/sub/_index.md": _note("Sub", "[Module](m/!index.md)"),
+            "anagraphe.yml": yaml.safe_dump(
+                {
+                    "_schema": "anagraphe:configuration@4",
+                    "indexes": {
+                        "entry_point": "!index.md",
+                        "index_types": "config/index-types",
+                        "inspect_git": False,
+                        "exclude": {"paths": ["config/"]},
+                    },
+                }
+            ),
+        },
+    )
+    service = _service(tmp_path)
+    result = service.apply(service.plan("m/sub/_index.md", "m/sub/!index.md"))
+    parent = _read(tmp_path, "m/!index.md")
+    assert _fields(parent)["groups"][0]["members"] == ["[Sub](m/sub/!index.md)"]
+    assert "(sub/!index.md)" in parent.split("<!-- index groups -->")[1]
+    assert result.regions is not None and result.regions.blocking_count == 0, result.regions
+
+
 def test_folder_move_rewrites_every_file_below_it(tmp_path: Path) -> None:
     """A moved folder carries its index, its manifest key, and every pointer into it."""
     _repository(tmp_path)

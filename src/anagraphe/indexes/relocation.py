@@ -4,7 +4,8 @@ Edits of the indexes owed by a move of files (ADR 0003).
 A move changes the folder of its members, so four facts of the indexes change with it:
 
 - the key ``index`` of each moved member names the index of its new folder;
-- an explicit list of a group, ``members`` or ``sequence``, drops a member moved out of its folder;
+- an explicit list of a group, ``members`` or ``sequence``, drops a member that the move takes out
+  of its index, a member being a file of the folder of the index or the index of a direct subfolder;
 - a build manifest under ``indexes.sequences`` follows a renamed member, and drops a member moved
   out of its folder;
 - the generated regions of the old and the new parent indexes are written again.
@@ -164,14 +165,32 @@ class IndexRelocator:
         edit = replace_scalar(node, f"[{label}]({expected})", offset)
         return [IndexEdit(holder, _line(node, offset), f"index names {expected}", edit)]
 
+    def _placed(self, member: str, folder: str) -> bool:
+        """Return whether a file belongs to the index of a folder: a file of the folder, or the
+        index of one of its direct subfolders."""
+        parent = posixpath.dirname(member)
+        if parent == folder:
+            return True
+        return (
+            posixpath.dirname(parent) == folder and posixpath.basename(member) == self.entry_point
+        )
+
     def _lists(self, holder: str, text: str) -> list[IndexEdit]:
-        """Return the edits dropping, from the lists of an index, each member moved out of its folder."""
+        """Return the edits dropping, from the lists of an index, each member that the move takes
+        out of the index.
+
+        A member leaves the index when it belonged to it before the move and no longer belongs to
+        it after the move, as :meth:`_placed` defines belonging. A listed file that did not belong
+        to the index before the move, such as a nested index renamed to the entry point, keeps its
+        entry, which the rewriting of the pointers updates.
+        """
         located = self._node(holder, text, ("groups",))
         if located is None:
             return []
         groups, body, offset = located
         if not isinstance(groups, yaml.SequenceNode):
             return []
+        before = posixpath.dirname(holder)
         folder = posixpath.dirname(self.new_path(holder))
         found: list[IndexEdit] = []
         for group in groups.value:
@@ -184,7 +203,7 @@ class IndexRelocator:
                     if target is None or self.new_path(target) == target:
                         continue
                     moved = self.new_path(target)
-                    if posixpath.dirname(moved) == folder:
+                    if not self._placed(target, before) or self._placed(moved, folder):
                         continue
                     found.append(
                         IndexEdit(

@@ -38,12 +38,17 @@ def title_of(note: Note) -> str:
 def link_to(note: Note, index_dir: str) -> str:
     """Return the path of a file relative to the folder of an index, encoded for a link.
 
+    A link destination admits ``!`` as written, so a file named ``!index.md`` keeps its name, as
+    the rewriting of the pointers spells it.
+
     Examples
     --------
     >>> link_to(Note("persons/Jane Doe.md"), "persons")
     'Jane%20Doe.md'
+    >>> link_to(Note("m/sub/!index.md"), "m")
+    'sub/!index.md'
     """
-    return urllib.parse.quote(posixpath.relpath(note.rel, index_dir or "."), safe="/#^")
+    return urllib.parse.quote(posixpath.relpath(note.rel, index_dir or "."), safe="/#^!")
 
 
 def render_entry(

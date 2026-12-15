@@ -215,7 +215,8 @@ an unrelated issue of an index never blocks a move.
 The option `--dry-run` prints the plan and changes no file. A move edits the indexes in four ways:
 
 - the key `index` of each moved member names the index of its new folder;
-- an explicit list of a group, `members` or `sequence`, drops a member moved out of its folder;
+- an explicit list of a group, `members` or `sequence`, drops a member that the move takes out of
+  its index, a member being a file of the folder of the index or the index of a direct subfolder;
 - a build manifest under `indexes.sequences` follows a renamed member, and drops a member moved out;
 - the generated regions of the old and the new parent indexes are written again.
 

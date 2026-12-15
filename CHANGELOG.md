@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A move keeps the entry of an explicit list, `members` or `sequence`, whose file did not belong
+  to the index before the move, such as a nested index renamed to the entry point. It dropped every
+  listed file whose new path lay outside the folder of the index. A list now drops a member only
+  when the move takes it out of the index: a member is a file of the folder of the index or the
+  index of a direct subfolder ([ADR 0003](docs/adr/0003-pointers-across-moves.md)).
+- A generated region spells `!` in a link destination as written, as the rewriting of the pointers
+  does. It wrote `%21`, so a region whose links a move rewrote differed from its rendering.
+
 ## [0.16.1] - 2026-12-15
 
 ### Fixed
