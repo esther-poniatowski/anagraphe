@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-15
+
 ### Fixed
 
 - `anagraphe move` leaves the files of the key `exclude` unchanged when the configuration declares
