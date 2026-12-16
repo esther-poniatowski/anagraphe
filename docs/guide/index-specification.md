@@ -62,7 +62,9 @@ displayed fields take the display of their field:
 - the keys bound to `status` and `blocked_by` stand in parentheses;
 - each clause of the key bound to `details` forms a nested item under the entry.
 
-Any other key stands in parentheses when it holds a scalar or a list of scalars. Among the sort
+Any other key stands in parentheses when it holds a scalar or a list of scalars. A value written as
+one link to a file, such as `superseded_by`, names the file from the repository root, as every
+frontmatter link does, so the region writes its path relative to the index. Among the sort
 keys, the key bound to `date` sorts by date, as the next section states.
 
 ## Assign the members

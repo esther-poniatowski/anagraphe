@@ -5,7 +5,9 @@ Each entry opens with the title of the member, linked by its path relative to th
 keys named by the block follow, each rendered as the field that ``indexes.field_keys`` binds to it
 (ADR 0013): the description after a colon, then the status, the blockers and any other displayed
 key inside parentheses, in the order of the block, then one nested item per clause of the details.
-A key bound to no field keeps the generic rendering. The rendering is a pure function of the
+A key bound to no field keeps the generic rendering. A displayed value written as one link names its
+file from the repository root, as every frontmatter link does, so the region writes its path
+relative to the index, as it writes the link of each entry. The rendering is a pure function of the
 members and of the block, so a second run writes the same text.
 """
 
@@ -16,6 +18,7 @@ import urllib.parse
 from pathlib import PurePosixPath
 from typing import Any, Sequence
 
+from anagraphe_read._core.links import SCHEME, VALUE_LINK
 from anagraphe_read._indexes.fields import FieldKeys, IndexField
 
 from anagraphe.indexes.notes import Note
@@ -72,6 +75,10 @@ def render_entry(
     ...                   data={"authors": ["Ann Lee", "Bo Wu"], "done": False}),
     ...              "", ("authors", "done", "status"))
     ['- [Item](s.md) (Ann Lee, Bo Wu, not done, open)']
+    >>> render_entry(Note("m/archive/old.md", title="Old",
+    ...                   data={"superseded_by": "[New](m/new.md#^claim)"}),
+    ...              "m/archive", ("superseded_by",))
+    ['- [Old](old.md) ([New](../new.md#^claim))']
     """
     keys = keys or FieldKeys()
     fields = {name: keys.field_of(name) for name in show}
@@ -88,7 +95,7 @@ def render_entry(
         elif item is IndexField.BLOCKED_BY:
             shown.extend(["blocked by " + ", ".join(note.blocked_by)] if note.blocked_by else [])
         else:
-            shown.extend(_display(name, note.data.get(name)))
+            shown.extend(_display(name, note.data.get(name), index_dir))
     if shown:
         line += f" ({', '.join(shown)})"
     lines = [line]
@@ -117,18 +124,45 @@ def render_body(
     return "".join(f"{line}\n" for line in lines)
 
 
-def _display(name: str, value: Any) -> list[str]:
+def _display(name: str, value: Any, index_dir: str = "") -> list[str]:
     """Return the displayed form of one key: a boolean by its name, a list joined by commas.
+
+    A link to a file of the repository is written relative to the folder of the index.
 
     >>> _display("done", True), _display("done", False), _display("day", None)
     (['done'], ['not done'], [])
+    >>> _display("see", ["[A](m/a.md)", "[Site](https://example.org)"], "m/sub")
+    ['[A](../a.md), [Site](https://example.org)']
     """
     if isinstance(value, bool):
         return [name if value else f"not {name}"]
     values = value if isinstance(value, list) else [value]
     shown = [
-        item.isoformat() if hasattr(item, "isoformat") else str(item)
+        item.isoformat() if hasattr(item, "isoformat") else _relative_link(str(item), index_dir)
         for item in values
         if item not in (None, "") and not isinstance(item, (list, dict))
     ]
     return [", ".join(shown)] if shown else []
+
+
+def _relative_link(text: str, index_dir: str) -> str:
+    """Return a value written as one link to a repository file, its path relative to the index.
+
+    A frontmatter link names its file from the repository root, whereas a link of the body names it
+    from the folder that holds the index. The fragment and the title of the link are kept; a value
+    that is not one link, a URL or a fragment alone is returned unchanged.
+
+    >>> _relative_link("[B](m/a%20b.md#^c)", "m/sub"), _relative_link("plain", "m")
+    ('[B](../a%20b.md#^c)', 'plain')
+    >>> _relative_link("[Top](!index.md)", "m"), _relative_link("[Here](#^c)", "m")
+    ('[Top](../!index.md)', '[Here](#^c)')
+    """
+    match = VALUE_LINK.match(text)
+    if match is None or SCHEME.match(match.group(1)):
+        return text
+    path, hash_, fragment = match.group(1).partition("#")
+    if not path:
+        return text
+    rel = posixpath.relpath(urllib.parse.unquote(path), index_dir or ".")
+    target = urllib.parse.quote(rel, safe="/!") + hash_ + fragment
+    return text[: match.start(1)] + target + text[match.end(1) :]

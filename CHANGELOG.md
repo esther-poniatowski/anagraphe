@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A generated region writes a displayed value that is one link to a file, such as `superseded_by`,
+  with its path relative to the index. It copied the frontmatter value, whose path starts at the
+  repository root, so the link of the region left its folder.
+
 ## [0.16.2] - 2026-12-15
 
 ### Fixed
