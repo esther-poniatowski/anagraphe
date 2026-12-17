@@ -61,10 +61,10 @@ jobs:
 
     steps:
       - name: Checkout Package Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Conda Environment
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           miniforge-variant: Miniforge3
           use-mamba: true
