@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-17
+
 ### Fixed
 
 - A generated region writes a displayed value that is one link to a file, such as `superseded_by`,
