@@ -59,4 +59,5 @@ adr/0012-repository-rename
 adr/0013-index-field-keys
 adr/0014-index-type-scope
 adr/0015-closed-index-metadata
+adr/0016-latex-compile-folder
 ```

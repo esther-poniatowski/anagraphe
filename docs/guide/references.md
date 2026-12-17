@@ -23,7 +23,23 @@ command or no path at all. Four syntaxes are built in:
 The Markdown syntaxes read the regions of [Merismos](https://github.com/esther-poniatowski/merismos), the
 span library, under its Obsidian syntax. No syntax reads a link inside a code block, a code span or
 mathematics. A link written in a frontmatter value is read as in the body.
-The syntax `latex` skips comments. Besides the declared syntaxes, a move rewrites every **bare path**
+The syntax `latex` skips comments and resolves each path from the compile folder of LaTeX, the
+folder of the main document. A **main document** is a file holding `\documentclass`. LaTeX
+compiles each file reached from a main document through `\input`, `\include` or `\subfile`, at any
+depth, from the folder of the main document. For example, `tex/main.tex` includes
+`tex/parts/body.tex`, and `body.tex` names `tex/parts/table.tex` as `\input{parts/table}`. LaTeX
+also searches a graphic of `\includegraphics` or `\includepdf` in each folder listed by a
+`\graphicspath` declaration that the main document reaches. When several main documents reach one
+file, a path in that file names its target as soon as one main document finds it.
+
+The check reads neither a command whose path holds a macro, such as `\input{\RootPath/style}`, nor
+a search path that the build sets, such as `TEXINPUTS`. Three constructions therefore hide a folder
+from the search of a graphic: an input whose path holds a macro, an input that leaves the
+repository, and a `\graphicspath` folder built from a macro. When the files of a main document hold
+one of them, a graphic that no searched folder holds counts as `unevaluated-search-path`, a warning,
+instead of `broken`.
+
+Besides the declared syntaxes, a move rewrites every **bare path**
 of every text file, such as a path in a Python string or a configuration value, when the path
 resolves to a moved file. A token counts as a path when it holds a slash or names a file with a
 suffix, so a bare word is never rewritten.
@@ -110,6 +126,7 @@ styles**, and which syntaxes are **strict**. The path styles are the starting po
 | `absolute` | the repository root, after a slash | `/docs/b.md` |
 | `shortest` | the shortest end of the path naming one file, as Obsidian writes wikilinks | `b` |
 | `{base: folder}` | a declared folder, such as the root of a project inside a vault | `b.md`, under `{base: docs}` |
+| `document` | for LaTeX, the folder of a main document compiling the file, or a folder of its `\graphicspath` for a graphic | `docs/b.md`, when `main.tex` at the root compiles the file |
 
 The section `conventions` lists rules. Each rule holds an optional condition under `when`, and sets
 `format`, `path` or `strict`, each as one value or as a list of admitted values:
@@ -145,7 +162,8 @@ The rules cascade. The built-in rules come first:
 
 - every syntax is admitted, and each syntax keeps its default strictness;
 - a pointer of the content is `relative`, and a pointer of the metadata is `root`;
-- a backticked path admits both `relative` and `root`, as backticked paths are customarily written.
+- a backticked path admits both `relative` and `root`, as backticked paths are customarily written;
+- a LaTeX path admits `document` and `relative`.
 
 Each declared rule follows in its order, and a matching rule overrides only the keys set by that
 rule. A rule setting a format alone therefore keeps the path style of an earlier rule. The keys of
@@ -226,7 +244,8 @@ the repair are as follows:
 
 | Kind | Cause | Repair |
 | --- | --- | --- |
-| `broken` | the path of a strict syntax names no file, from the folder of the file nor from the root | correct the path, or restore the file |
+| `broken` | the path of a strict syntax names no file under any path style | correct the path, or restore the file |
+| `unevaluated-search-path` | a warning: a LaTeX graphic names no file in the folders searched, and the files of its main document hide a folder of the search | none when the build finds the graphic; otherwise correct the path |
 | `ambiguous-link` | the end of a path names several files, and no other style names one | write a longer end, or a path from the root |
 | `link-format` | the pointer is written in a syntax left out by its convention | rewrite the pointer in an admitted syntax |
 | `outside-repository` | the path names a file outside the repository, so it resolves on one machine only | move the file into the repository, or cite it by a URL |

@@ -17,7 +17,14 @@ from anagraphe_read._core.files import walk
 from anagraphe_read._core.links import Target
 from anagraphe_read._core.metadata import MetadataReader
 from anagraphe_read._references.configuration import ReadReferences
-from anagraphe_read._references.model import SHORTEST, WIKILINK, Reference, Style, StyleKind
+from anagraphe_read._references.model import (
+    LATEX,
+    SHORTEST,
+    WIKILINK,
+    Reference,
+    Style,
+    StyleKind,
+)
 from anagraphe_read._references.resolution import FileIndex, Resolver
 from anagraphe_read._references.syntaxes import references_of
 
@@ -117,7 +124,11 @@ class PointerReader:
             return None
         path = named
         if path is None and not target.scheme and reference.format != WIKILINK:
-            path = _named(reference.holder, target.path, convention.styles)
+            folders: tuple[str, ...] = ()
+            if reference.format == LATEX:
+                compiles = self.resolver.latex_documents().compiles(reference.holder)
+                folders = tuple(compile.folder for compile in compiles)
+            path = _named(reference.holder, target.path, convention.styles, folders)
         return Pointer(
             reference.holder,
             reference.line,
@@ -136,25 +147,34 @@ def _inside(path: str) -> str | None:
     return None if normal in (".", "") or normal.split("/")[0] == ".." else normal
 
 
-def _named(holder: str, path: str, styles: tuple[Style, ...]) -> str | None:
+def _named(
+    holder: str, path: str, styles: tuple[Style, ...], documents: tuple[str, ...] = ()
+) -> str | None:
     """Return the path that a target naming no file names, under the first admitted style that
     applies to it; a path that no admitted style reads is read from the folder of the holder, or
-    from the root when it opens on ``/``.
+    from the root when it opens on ``/``. The style ``document`` reads it from the first of the
+    folders of the main documents compiling the holder, and applies when one compiles it.
 
     Examples
     --------
-    >>> from anagraphe_read._references.model import RELATIVE, ROOT
+    >>> from anagraphe_read._references.model import DOCUMENT, RELATIVE, ROOT
     >>> _named("a/b/note.md", "../../c/gone.md", (RELATIVE,))
     'c/gone.md'
     >>> _named("a/note.md", "c/gone.md", (ROOT, RELATIVE)), _named("a/note.md", "/c/gone.md", (RELATIVE,))
     ('c/gone.md', 'c/gone.md')
     >>> _named("note.md", "../outside.md", (RELATIVE,)) is None
     True
+    >>> _named("doc/parts/a.tex", "parts/gone", (DOCUMENT, RELATIVE), ("doc",))
+    'doc/parts/gone'
+    >>> _named("doc/parts/a.tex", "gone", (DOCUMENT, RELATIVE))
+    'doc/parts/gone'
     """
     folder = posixpath.dirname(holder)
     rooted = path[2:] if path.startswith("./") else path
     climbs = path.startswith("../")
     for style in styles:
+        if style.kind is StyleKind.DOCUMENT and documents and not path.startswith("/"):
+            return _inside(posixpath.join(documents[0], path))
         if style.kind is StyleKind.RELATIVE and not path.startswith("/"):
             return _inside(posixpath.join(folder, path))
         if style.kind is StyleKind.ABSOLUTE and path.startswith("/"):

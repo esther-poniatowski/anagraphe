@@ -33,6 +33,9 @@ class StyleKind(StrEnum):
     SHORTEST = "shortest"
     #: A declared folder of the repository, such as the root of a project or of a build.
     BASE = "base"
+    #: The folder of a LaTeX main document reaching the file, from which LaTeX compiles, or a
+    #: folder of its ``\graphicspath`` for a graphic.
+    DOCUMENT = "document"
 
 
 @dataclass(frozen=True, order=True)
@@ -56,6 +59,7 @@ RELATIVE = Style(StyleKind.RELATIVE)
 ROOT = Style(StyleKind.ROOT)
 ABSOLUTE = Style(StyleKind.ABSOLUTE)
 SHORTEST = Style(StyleKind.SHORTEST)
+DOCUMENT = Style(StyleKind.DOCUMENT)
 
 
 class Fragments(StrEnum):

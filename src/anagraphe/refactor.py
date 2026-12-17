@@ -35,6 +35,7 @@ from anagraphe.core.writes import write_atomically
 from anagraphe.indexes.relocation import IndexEdit, IndexRelocator
 from anagraphe.indexes.service import RunResult, run
 from anagraphe.references.configuration import ReferenceConfig
+from anagraphe_read._references.latex import LatexDocuments
 from anagraphe_read._references.resolution import FileIndex
 from anagraphe.references.rewrite import PointerEdit, PointerRewriter, Relocation
 from anagraphe.references.service import ReferenceChecker
@@ -151,6 +152,7 @@ class MoveService:
             FileIndex(every),
             FileIndex(after),
             self.references.conventions.bases(),
+            LatexDocuments(self.root, every),
         )
         relocator = self._relocator(relocation, after)
         texts: dict[str, str] = {}

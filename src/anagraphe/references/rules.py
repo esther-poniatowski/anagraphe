@@ -24,7 +24,7 @@ from anagraphe_read._core.published import body
 
 from anagraphe_read._core.links import Target
 from anagraphe_read._references.conventions import Convention
-from anagraphe_read._references.model import MARKDOWN, WIKILINK, Fragments, Reference
+from anagraphe_read._references.model import LATEX, MARKDOWN, WIKILINK, Fragments, Reference
 from anagraphe_read._references.resolution import Resolution
 
 
@@ -188,9 +188,35 @@ class Broken:
             or resolution.resolved
             or resolution.outside is not None
             or resolution.ambiguous
+            or resolution.unevaluated
         ):
             return None
+        if subject.reference.format == LATEX:
+            return Breach(
+                "names no file, from the folder of the file, from the folder of a main document "
+                "compiling it, nor from the repository root"
+            )
         return Breach("names no file, from the folder of the file nor from the repository root")
+
+
+@dataclass(frozen=True)
+class UnevaluatedSearchPath:
+    """A LaTeX graphic names no file, while its main document hides a folder of the search."""
+
+    kind: str = "unevaluated-search-path"
+    description: str = (
+        "A LaTeX graphic names no file, while its main document hides a folder of the search."
+    )
+
+    def check(self, subject: Subject, context: RuleContext) -> Breach | None:
+        resolution = subject.resolution
+        if resolution is None or resolution.resolved or not resolution.unevaluated:
+            return None
+        return Breach(
+            "names no file in the folders searched, and the files of its main document hide a "
+            "folder of the search behind a macro or an input leaving the repository",
+            blocking=False,
+        )
 
 
 @dataclass(frozen=True)
@@ -397,6 +423,7 @@ RULES: tuple[Rule, ...] = (
     LinkFormat(),
     HeadingFragment(),
     Broken(),
+    UnevaluatedSearchPath(),
     AmbiguousLink(),
     OutsideRepository(),
     PathStyle(),

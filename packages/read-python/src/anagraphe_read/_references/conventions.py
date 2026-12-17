@@ -3,16 +3,16 @@ Conventions of the references: the syntaxes, the path styles and the strictness 
 
 A convention admits a set of syntaxes (``format``), such as ``markdown``, ``wikilink``, ``code`` or a
 declared syntax, and a set of path styles (``path``): ``relative``, ``root``, ``absolute``,
-``shortest``, or a declared ``base`` folder. It also names the syntaxes whose targets naming no file
-are reported (``strict``). The repository declares a list of rules under ``references.conventions``.
-Each rule holds a condition on the path, the type, the metadata or the region of a pointer, and sets
-one or more of these keys.
+``shortest``, ``document`` for LaTeX, or a declared ``base`` folder. It also names the syntaxes
+whose targets naming no file are reported (``strict``). The repository declares a list of rules
+under ``references.conventions``. Each rule holds a condition on the path, the type, the metadata or
+the region of a pointer, and sets one or more of these keys.
 
 The rules cascade: the built-in rules come first, then each declared rule in its order, and each
 matching rule overrides the keys that it sets. The built-in rules admit every syntax, the style
 ``relative`` in the content of a file and the style ``root`` in its metadata, both styles for a
-backticked path, and leave the strictness to each syntax. A condition may also name the syntaxes of
-the pointers to which its rule applies.
+backticked path, the styles ``document`` and ``relative`` for LaTeX, and leave the strictness to
+each syntax. A condition may also name the syntaxes of the pointers to which its rule applies.
 
 Examples
 --------
@@ -38,7 +38,16 @@ from typing import Any, Callable, Iterable, Mapping
 from anagraphe_read._core.conditions import FILE_KEYS, Condition, parse_condition
 from anagraphe_read._core.configuration import ConfigurationError, known_keys, mapping, strings
 
-from anagraphe_read._references.model import CODE, RELATIVE, ROOT, Region, Style, StyleKind
+from anagraphe_read._references.model import (
+    CODE,
+    DOCUMENT,
+    LATEX,
+    RELATIVE,
+    ROOT,
+    Region,
+    Style,
+    StyleKind,
+)
 
 #: The keys of a rule, and of its condition.
 RULE_KEYS = frozenset({"when", "format", "path", "strict"})
@@ -92,11 +101,13 @@ class ConventionRule:
 
 
 #: The built-in rules, before every declared rule. A backticked path is customarily written from
-#: its file or from the root, so both styles are admitted for it.
+#: its file or from the root, so both styles are admitted for it. LaTeX resolves a path from the
+#: folder of its main document, which is the folder of the file itself in a main document.
 BUILT_IN = (
     ConventionRule(styles=(RELATIVE,)),
     ConventionRule(regions=frozenset({Region.METADATA}), styles=(ROOT,)),
     ConventionRule(syntaxes=frozenset({CODE}), styles=(RELATIVE, ROOT)),
+    ConventionRule(syntaxes=frozenset({LATEX}), styles=(DOCUMENT, RELATIVE)),
 )
 
 

@@ -10,6 +10,7 @@ from the new folder of the file.
 
 from __future__ import annotations
 
+import bisect
 import posixpath
 import re
 import urllib.parse
@@ -18,9 +19,11 @@ from typing import Callable, Iterator, Mapping
 
 from anagraphe_read._core.links import SCHEME
 from anagraphe.core.structured import Edit
+from anagraphe_read._references.latex import LatexDocuments
 from anagraphe_read._references.model import (
     ABSOLUTE,
     BARE,
+    LATEX,
     MARKDOWN,
     RELATIVE,
     ROOT,
@@ -129,6 +132,7 @@ class PointerRewriter:
         before: FileIndex | None = None,
         after: FileIndex | None = None,
         bases: tuple[str, ...] = (),
+        documents: LatexDocuments | None = None,
     ) -> None:
         self.relocation = relocation
         self.exists = exists
@@ -136,6 +140,25 @@ class PointerRewriter:
         self.before = before
         self.after = after
         self.bases = bases
+        self.documents = documents
+
+    def _searched(self, holder: str, line: int, column: int) -> tuple[str, ...]:
+        """Return the folders from which LaTeX resolves the target at a line and a column of a
+        holder: the folder of each main document compiling it, and for a graphic the folders of
+        its ``\\graphicspath``."""
+        if self.documents is None:
+            return ()
+        graphic = self.documents.graphic(holder, line, column)
+        folders: list[str] = []
+        for compile in self.documents.compiles(holder):
+            folders.append(compile.folder)
+            if graphic:
+                folders.extend(
+                    folder
+                    for entry in compile.search
+                    if (folder := join(compile.folder, entry)) is not None
+                )
+        return tuple(dict.fromkeys(folders))
 
     def edits(self, holder: str, text: str, reserved: tuple[Edit, ...] = ()) -> list[PointerEdit]:
         """Return the rewrites of the pointers of one holder, outside the reserved spans."""
@@ -149,7 +172,11 @@ class PointerRewriter:
             taken.append((start, start + len(path)))
             encoded = fmt == MARKDOWN
             decoded = urllib.parse.unquote(path) if encoded else path
-            new = self._respell(holder, decoded, fmt, omit)
+            searched: tuple[str, ...] = ()
+            if fmt == LATEX:
+                line = bisect.bisect_right(starts, start)
+                searched = self._searched(holder, line, start - starts[line - 1] + 1)
+            new = self._respell(holder, decoded, fmt, omit, searched)
             if new is None:
                 continue
             if encoded and (decoded != path or any(char in new for char in " ()<>")):
@@ -189,10 +216,16 @@ class PointerRewriter:
                 )
 
     def _resolve(
-        self, holder: str, stem: str, omit: tuple[str, ...], fmt: str
+        self,
+        holder: str,
+        stem: str,
+        omit: tuple[str, ...],
+        fmt: str,
+        searched: tuple[str, ...] = (),
     ) -> tuple[str, Style, str] | None:
         """Return the file that a path names before the move, the style naming it, and the suffix
-        added to the path to name it."""
+        added to the path to name it. A LaTeX path is also tried from each searched folder, under
+        the style ``document`` carrying that folder."""
         candidates: list[tuple[str | None, Style]] = [
             (join(posixpath.dirname(holder), stem), RELATIVE)
         ]
@@ -203,6 +236,10 @@ class PointerRewriter:
             candidates.append((rooted, ROOT))
             candidates.extend(
                 (posixpath.join(base, rooted), Style(StyleKind.BASE, base)) for base in self.bases
+            )
+        if not stem.startswith("/"):
+            candidates.extend(
+                (join(folder, stem), Style(StyleKind.DOCUMENT, folder)) for folder in searched
             )
         for rel, style in candidates:
             if not rel:
@@ -219,7 +256,14 @@ class PointerRewriter:
                 return ends[0], SHORTEST, added
         return None
 
-    def _respell(self, holder: str, path: str, fmt: str, omit: tuple[str, ...]) -> str | None:
+    def _respell(
+        self,
+        holder: str,
+        path: str,
+        fmt: str,
+        omit: tuple[str, ...],
+        searched: tuple[str, ...] = (),
+    ) -> str | None:
         """Return the new spelling of a path held by a holder, None when it needs none.
 
         The new spelling keeps the style by which the path named its file, a leading ``./``, a
@@ -227,7 +271,7 @@ class PointerRewriter:
         """
         trailing = "/" if path.endswith("/") and len(path) > 1 else ""
         stem = path.rstrip("/") or path
-        resolved = self._resolve(holder, stem, omit, fmt)
+        resolved = self._resolve(holder, stem, omit, fmt, searched)
         if resolved is None:
             return None
         target, style, added = resolved
@@ -253,6 +297,8 @@ class PointerRewriter:
             return f"/{target}"
         if style.kind is StyleKind.BASE and target.startswith(f"{style.folder}/"):
             return target[len(style.folder) + 1 :]
+        if style.kind is StyleKind.DOCUMENT:
+            return posixpath.relpath(target, self.relocation.new_path(style.folder) or ".")
         if style.kind is StyleKind.SHORTEST and self.after is not None:
             parts = target.split("/")
             for start in range(len(parts) - 1, -1, -1):

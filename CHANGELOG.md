@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The path style `document` resolves a LaTeX path from the folder in which LaTeX compiles the
+  file: the folder of each main document that reaches the file, and for a graphic also each folder
+  of `\graphicspath` ([ADR 0016](docs/adr/0016-latex-compile-folder.md)). The built-in conventions
+  admit `document` and `relative` for LaTeX. The Python read package `anagraphe-read` 0.13.0
+  carries the style.
+- The warning `unevaluated-search-path` replaces `broken` for a LaTeX graphic found in no searched
+  folder when a macro or an input leaving the repository hides a folder of the search.
+
+### Fixed
+
+- The check no longer reports as `broken` an input of an included LaTeX file written from the
+  folder of its main document. The check used to resolve the path only from the folder of the
+  included file and from the root.
+- A move now rewrites such an input from the folder of its main document. The move used to leave
+  the input unchanged, because the input named no file under the styles of the move.
+
 ## [0.16.3] - 2026-12-17
 
 ### Fixed
