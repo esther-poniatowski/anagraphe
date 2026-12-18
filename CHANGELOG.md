@@ -18,11 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   of Git commits. pip finds these tools on no index, so a consumer that installs through pip names
   each of them at a commit of its own, as the
   [installation guide](docs/guide/installation.md#pin-the-distributions-in-a-consumer) shows.
+  The read distribution `anagraphe-read` takes the version 0.14.0.
 - The command line no longer requires Hodegos and Merismos directly, since its code imports
   neither. The read distribution, which imports both, still installs them.
 
 ### Fixed
 
+- The key `nest` of a group reads a parent written as a logical target, such as
+  `{id: pastry-cooks}`. The generator took the target for an unknown name, so the member stood at
+  the first level.
 - The conda recipes require the sibling tools by version ranges. The recipe of the command
   line used to pass the Git URLs of Hodegos and Kleisis to conda, which rejects them, so the
   channel received no release after 0.10.0.
