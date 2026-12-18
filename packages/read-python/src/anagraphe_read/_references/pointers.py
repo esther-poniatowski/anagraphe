@@ -31,44 +31,36 @@ from anagraphe_read._references.syntaxes import references_of
 
 @dataclass(frozen=True)
 class Pointer:
-    """One target written in a file, and the file of the repository that it names.
-
-    Attributes
-    ----------
-    source : str
-        The repository-relative POSIX path of the file holding the pointer.
-    line : int
-        The line of the target, counted from 1.
-    column : int
-        The column of the first character of the target, counted from 1, in code points.
-    raw : str
-        The target as written.
-    syntax : str
-        The syntax that found it: ``markdown``, ``wikilink``, ``code``, ``latex``, or a syntax
-        declared under ``references.syntaxes``.
-    region : str
-        ``metadata`` when the target lies where the source of the file writes its metadata, such as
-        a frontmatter, ``content`` otherwise.
-    target : str | None
-        The repository-relative POSIX path of the file named, without fragment; None when the
-        target names no file of the repository, carries a URL scheme, or lies outside it.
-    named : str | None
-        The repository-relative POSIX path that the target names under the conventions of the
-        repository, whether or not a file lies there: equal to ``target`` for an existing file;
-        otherwise the path read under the first admitted style that applies, such as the path from
-        the folder of the citing file for a relative link, normalized, or the path from the root for
-        a root link. None for a URL, a path that leaves the repository, or a shortest-path link,
-        such as a wikilink, that names no existing file.
-    """
+    """One target written in a file, and the file of the repository that it names."""
 
     source: str
+    """The repository-relative POSIX path of the file holding the pointer."""
     line: int
+    """The line of the target, counted from 1."""
     column: int
+    """The column of the first character of the target, counted from 1, in code points."""
     raw: str
+    """The target as written."""
     syntax: str
+    """The syntax that found it, either ``markdown``, ``wikilink``, ``code``, ``latex``, or a syntax
+    declared under ``references.syntaxes``.
+    """
     region: str
+    """``metadata`` when the target lies where the source of the file writes its metadata, such as a
+    frontmatter, ``content`` otherwise.
+    """
     target: str | None
+    """The repository-relative POSIX path of the file named, without fragment; None when the target
+    names no file of the repository, carries a URL scheme, or lies outside it.
+    """
     named: str | None = None
+    """The repository-relative POSIX path that the target names under the conventions of the
+    repository, whether or not a file lies there. For an existing file, it equals ``target``.
+    Otherwise, it is the path read under the first admitted style that applies, such as the path
+    from the folder of the citing file for a relative link, normalized, or the path from the root
+    for a root link. None for a URL, a path that leaves the repository, or a shortest-path link,
+    such as a wikilink, that names no existing file.
+    """
 
 
 class PointerReader:

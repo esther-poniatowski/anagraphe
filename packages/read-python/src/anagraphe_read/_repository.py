@@ -68,28 +68,20 @@ def addressing_schema() -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class RecordFile:
-    """A record of the repository read as a file: its path, the contract that it names, its data.
-
-    Attributes
-    ----------
-    path : str
-        The path of the file, relative to the root, written with ``/``.
-    contract : str | None
-        The value of the binding key of the record, None when the record names no contract.
-    data : Mapping[str, Any]
-        The frontmatter of a note, or the top-level mapping of a document; empty when it holds none.
-    identifier : str | None
-        The identifier of the record when its schema declares the field by ``x-identifier`` and
-        the record holds a string there, None otherwise.
-    problem : str | None
-        Why the record cannot be read, None when it can.
-    """
+    """A record of the repository read as a file: its path, the contract that it names, its data."""
 
     path: str
+    """The path of the file, relative to the root, written with ``/``."""
     contract: str | None
+    """The value of the binding key of the record, None when the record names no contract."""
     data: Mapping[str, Any]
+    """The frontmatter of a note, or the top-level mapping of a document; empty when it holds none."""
     identifier: str | None = None
+    """The identifier of the record when its schema declares the field by ``x-identifier`` and the
+    record holds a string there, None otherwise.
+    """
     problem: str | None = None
+    """Why the record cannot be read, None when it can."""
     root: Path = field(default=Path("."), repr=False, compare=False)
 
     def position(self, path: Sequence[str | int]) -> tuple[int, int] | None:

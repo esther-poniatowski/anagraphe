@@ -132,9 +132,9 @@ jobs:
           pip install $(grep -oE 'git\+https://[^ ]+' environment.yml)
           pip install -e packages/read-python
           pip install -e .
-          pip install sphinx myst-parser sphinx-rtd-theme
+          pip install sphinx myst-parser sphinx-rtd-theme sphinx-markdown-builder
       - name: Build documentation
-        run: sphinx-build -b html docs/ docs/_build/html
+        run: sphinx-build -b html docs/_src docs/_build/html
       - name: Upload documentation artifact
         uses: actions/upload-artifact@v7
         with:

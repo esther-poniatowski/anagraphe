@@ -2,62 +2,47 @@
 
 Generates repository indexes from record metadata, and checks their drift and the references between files.
 
-```{toctree}
-:maxdepth: 2
-:caption: User Guide
+## User Guide
 
-guide/installation
-guide/usage
-guide/cli-reference
-guide/configuration
-guide/index-specification
-guide/references
-guide/bindings
-guide/targets
-```
+- [Installation](guide/installation.md)
+- [Usage](guide/usage.md)
+- [CLI Reference](guide/cli-reference.md)
+- [Configuration](guide/configuration.md)
+- [Index Specification](guide/index-specification.md)
+- [Reference specification](guide/references.md)
+- [Bindings](guide/bindings.md)
+- [Logical targets](guide/targets.md)
 
-```{toctree}
-:maxdepth: 2
-:caption: Specifications
+## Specifications
 
-specification/bindings-contract
-specification/logical-targets
-specification/record-registry
-specification/field-paths
-```
+- [Bindings contract](specification/bindings-contract.md)
+- [Logical targets specification](specification/logical-targets.md)
+- [Record registry specification](specification/record-registry.md)
+- [Field paths specification](specification/field-paths.md)
 
-```{toctree}
-:maxdepth: 2
-:caption: API Reference
+## API Reference
 
-api/index
-```
+- [API Reference](api/index.md)
 
-```{toctree}
-:maxdepth: 2
-:caption: Developer Internals
+## Developer Internals
 
-internals/index
-```
+- [Internals](internals/index.md)
 
-```{toctree}
-:maxdepth: 1
-:caption: Architecture Decisions
+## Architecture Decisions
 
-adr/0001-repository-boundary
-adr/0002-collection-owned-order
-adr/0003-pointers-across-moves
-adr/0004-findings-output
-adr/0005-text-bindings
-adr/0006-logical-targets
-adr/0007-record-registry
-adr/0008-field-paths
-adr/0009-record-resolver
-adr/0010-state-provider
-adr/0011-read-distribution
-adr/0012-repository-rename
-adr/0013-index-field-keys
-adr/0014-index-type-scope
-adr/0015-closed-index-metadata
-adr/0016-latex-compile-folder
-```
+- [0001 — Repository boundary](adr/0001-repository-boundary.md)
+- [ADR 0002: Collection-owned order](adr/0002-collection-owned-order.md)
+- [ADR 0003: Pointers preserved across moves](adr/0003-pointers-across-moves.md)
+- [ADR 0004: Findings output](adr/0004-findings-output.md)
+- [ADR 0005: Text bindings](adr/0005-text-bindings.md)
+- [ADR 0006: Logical targets](adr/0006-logical-targets.md)
+- [ADR 0007: Record registry](adr/0007-record-registry.md)
+- [ADR 0008: Field paths](adr/0008-field-paths.md)
+- [ADR 0009: Record resolver](adr/0009-record-resolver.md)
+- [ADR 0010: Repository-state provider](adr/0010-state-provider.md)
+- [ADR 0011: Read distribution](adr/0011-read-distribution.md)
+- [ADR 0012: Repository rename](adr/0012-repository-rename.md)
+- [ADR 0013: Index field keys](adr/0013-index-field-keys.md)
+- [ADR 0014: Scope of index types](adr/0014-index-type-scope.md)
+- [ADR 0015: Closed metadata of an index](adr/0015-closed-index-metadata.md)
+- [ADR 0016: Compile folder of a LaTeX path](adr/0016-latex-compile-folder.md)
