@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-18
+
 ### Added
 
 - The read distribution `anagraphe-read` has a conda recipe of its own, which the publication
