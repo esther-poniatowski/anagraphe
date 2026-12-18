@@ -11,10 +11,10 @@ dependencies:
   - referencing            # local JSON Schema registry
   - pathspec               # exclusions in .gitignore syntax
   # Development tools
-  - black                  # code formatting
-  - mypy                   # static type checking
+  - black==26.10.1         # code formatting
+  - mypy==2.4.1            # static type checking
   - mypy_extensions
-  - pylint                 # code linting
+  - pylint==4.1.3          # code linting
   - pyright                # static type analysis
   - python-semantic-release # release versioning from conventional commits
   # Testing
