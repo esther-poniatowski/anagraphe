@@ -30,15 +30,17 @@ dependencies:
   # CLI
   - typer                  # command line interface
   - rich                   # terminal output formatting
-  # Sibling tools, pinned by commit as pyproject.toml pins them; pip installs a Git reference,
-  # which a conda dependency cannot name.
+  # Sibling tools, in the ranges of both pyproject.toml files, pinned at exact commits; pip installs a
+  # Git reference, which a conda dependency cannot name.
   - pip
   - pip:
-      - kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@e69a5ecdbd41560177803e71a724712abb62adfb
+      - hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@8b79ceea43169478ec1210c5670616b0de665b86
+      - kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@17ffcb6fcb972c5729b318061b97a0f2a28c2d82
+      - merismos @ git+https://github.com/esther-poniatowski/merismos.git@74267731c172676ace9cee9ea224d74d118b1f32
       # The profile interface of Elenchos, which the tests of the findings logs use, without its
-      # extra validate, which would replace the read distribution of this clone.
-      - elenchos @ git+https://github.com/esther-poniatowski/elenchos.git@33160b25e26226f50283a0503ba9c39796901ea2
-      # The read distribution of this clone, which the command line requires by name and which
-      # installs Hodegos and Merismos; pip reads the path from the folder of this file.
+      # extra validate, which the tests do not use.
+      - elenchos @ git+https://github.com/esther-poniatowski/elenchos.git@9be0e5708d286705b93ac91078f4d8a259c213b2
+      # The read distribution of this clone, which the command line requires by name; pip reads the
+      # path from the folder of this file.
       - -e packages/read-python
 variables:

@@ -19,13 +19,17 @@ Anagraphe, the distribution `anagraphe`, depends on it.
 
 A consumer pins the distribution by a commit of the repository of Anagraphe and the subdirectory
 that holds it. The `dependencies` of the `pyproject.toml` of the consumer, or the `pip` section of
-its `environment.yml`, hold this requirement:
+its `environment.yml`, hold this requirement, with the commits of the three tools that the
+distribution requires by version ranges, since pip finds them on no index:
 
 ```text
+hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@<commit>
+kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@<commit>
+merismos @ git+https://github.com/esther-poniatowski/merismos.git@<commit>
 anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@<commit>#subdirectory=packages/read-python
 ```
 
-The commit is a full commit identifier. Each release of Anagraphe also attaches the wheel of the
+Each commit is a full commit identifier. Each release of Anagraphe also attaches the wheel of the
 distribution, `anagraphe_read-<version>-py3-none-any.whl`, to its GitHub release.
 
 When a consumer and Anagraphe change together, the consumer installs a local clone of Anagraphe in

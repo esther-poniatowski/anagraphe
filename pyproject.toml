@@ -36,7 +36,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anagraphe-read==0.13.0",
     "jsonschema>=4.23",
-    "kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@e69a5ecdbd41560177803e71a724712abb62adfb",
+    "kleisis>=0.2,<1",
     "PyYAML>=6.0",
     "referencing>=0.35",
     "typer>=0.12",
@@ -44,10 +44,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # The tests check the findings logs of the command line with the profile interface of Elenchos,
-# pinned by commit. The extra `validate` of Elenchos is left out, since it requires a pinned copy of
-# anagraphe-read, which would replace the read distribution of the clone.
+# without its extra `validate`, which the tests do not use.
 test = [
-    "elenchos @ git+https://github.com/esther-poniatowski/elenchos.git@33160b25e26226f50283a0503ba9c39796901ea2",
+    "elenchos>=0.1,<1",
 ]
 
 

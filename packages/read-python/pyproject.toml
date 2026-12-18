@@ -32,12 +32,13 @@ urls = {homepage = "https://github.com/esther-poniatowski/anagraphe"}
 
 requires-python = ">=3.12"
 
-# The pin of Kleisis equals that of the root pyproject.toml of Anagraphe.
+# The range of Kleisis equals that of the root pyproject.toml of Anagraphe. The file environment.yml
+# at the root pins the commits that the tests use.
 dependencies = [
-    "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c",
+    "hodegos>=0.1,<1",
     "jsonschema>=4.23",
-    "kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@e69a5ecdbd41560177803e71a724712abb62adfb",
-    "merismos @ git+https://github.com/esther-poniatowski/merismos.git@74267731c172676ace9cee9ea224d74d118b1f32",
+    "kleisis>=0.2,<1",
+    "merismos>=0.1,<1",
     "pathspec>=0.12",
     "PyYAML>=6.0",
     "referencing>=0.35",

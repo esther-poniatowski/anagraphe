@@ -17,12 +17,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
+        # The sibling tools are published on no index that pip reads, so pyproject.toml declares a
+        # range for each, and environment.yml pins the exact Git commits that the tests use.
         run: |
           python -m pip install --upgrade pip
+          pip install $(grep -oE 'git\+https://[^ ]+' environment.yml)
           # The command line requires anagraphe-read by name; the read distribution of the same
           # commit satisfies it.
           pip install -e packages/read-python
-          # The extra test installs Elenchos, whose profile interface checks the findings logs.
+          # The extra test requires Elenchos, whose profile interface checks the findings logs.
           pip install -e ".[test]"
           pip install black pylint mypy pytest pytest-cov types-PyYAML
       - name: Check formatting (black)
@@ -50,8 +53,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the read distribution
+        # Only the siblings that the read distribution requires, so that an import of another one
+        # fails here.
         run: |
           python -m pip install --upgrade pip
+          pip install $(grep -oE 'git\+https://[^ ]+/(hodegos|kleisis|merismos)\.git@[^ ]+' environment.yml)
           pip install ./packages/read-python
           pip install pytest
       - name: Run tests
@@ -121,6 +127,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
+          pip install $(grep -oE 'git\+https://[^ ]+' environment.yml)
           pip install -e packages/read-python
           pip install -e .
           pip install sphinx myst-parser sphinx-rtd-theme

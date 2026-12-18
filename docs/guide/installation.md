@@ -24,12 +24,8 @@ pip install -e .
 ```
 
 The tests check the findings logs with the profile interface of Elenchos, which the environment
-declaration installs at a pinned commit. Outside that environment, the extra `test` installs the
-same commit:
-
-```sh
-pip install -e ".[test]"
-```
+declaration installs at a pinned commit. The extra `test` declares the range of Elenchos that the
+tests accept.
 
 ## Pin the distributions in a consumer
 
@@ -39,14 +35,19 @@ When a tool only reads records, the tool pins the read distribution alone, as th
 When a repository runs the command line, the repository pins both distributions at the same commit.
 The command line imports internal modules of the read distribution, so the two distributions must be
 installed from the same commit. The `pip` section of the `environment.yml` of the consumer, or the
-`dependencies` of its `pyproject.toml`, holds two requirements:
+`dependencies` of its `pyproject.toml`, holds these requirements. Anagraphe requires Hodegos, Kleisis
+and Merismos by version ranges, and pip finds them on no index, so the consumer also names their
+commits:
 
 ```text
+hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@<commit>
+kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@<commit>
+merismos @ git+https://github.com/esther-poniatowski/merismos.git@<commit>
 anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@<commit>#subdirectory=packages/read-python
 anagraphe @ git+https://github.com/esther-poniatowski/anagraphe.git@<commit>
 ```
 
-The first requirement satisfies the dependency of the command line on `anagraphe-read`. When a
+The requirement `anagraphe-read` satisfies the dependency of the command line on it. When a
 consumer names the command line alone, pip stops with an error naming the version that the command
 line pins:
 
