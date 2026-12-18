@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The read distribution `anagraphe-read` has a conda recipe of its own, which the publication
+  builds before the recipe of the command line.
+
+### Fixed
+
+- The conda recipe requires the conda releases of Hodegos and Kleisis. The recipe used to pass
+  their Git URLs to conda, which rejects them, so the channel received no release after 0.10.0.
+
 ## [0.17.0] - 2026-12-17
 
 ### Added

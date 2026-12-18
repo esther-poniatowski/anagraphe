@@ -140,3 +140,11 @@ not stamp. A commit that changes the interface or the behaviour of `anagraphe_re
 version in `packages/read-python/pyproject.toml`, and the pin `anagraphe-read==<version>` of the
 root `pyproject.toml` with it; the test `tests/test_distributions.py` fails while the two differ.
 Each release attaches the wheel and the sdist of both distributions.
+
+After a release, the workflow `publish-noarch.yml` builds the conda packages of both distributions
+and publishes them to the channel `eresthanaconda`. A conda recipe cannot require a Git commit, so
+each recipe names the conda release of every dependency pinned by a Git commit. When a commit
+raises the Git pin of Hodegos, Kleisis or Merismos, the same commit must raise the version under
+`released` in `conda.recipe/meta.yaml` and in `packages/read-python/conda.recipe/meta.yaml`. The
+channel must already serve that version. The job `conda-packages` of `ci.yml` builds both packages
+without publishing them, and fails while the channel lacks a required version.

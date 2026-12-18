@@ -1,0 +1,85 @@
+# ==================================================================================================
+# Conda Recipe for anagraphe-read Package
+#
+# File: `packages/read-python/conda.recipe/meta.yaml`
+#
+# Build recipe for the Python read distribution, which the conda package of the command line
+# requires. The recipe at the root of the repository builds the command line.
+#
+# Notes
+# -----
+# Metadata is dynamically extracted from the `pyproject.toml` file of the read distribution to
+# ensure consistency with its configuration.
+#
+# Synchronized fields:
+#
+# - `name`
+# - `version`
+# - `description`
+# - `license`
+# - `license_file`      (from `license-files`)
+# - `requirements: run` (runtime dependencies, from `dependencies`)
+# - `url`               ("homepage" URL)
+#
+# The source is the whole repository, since the license of the read distribution is a symbolic link
+# to the license at the root, which a copy of `packages/read-python` alone would break.
+#
+# Variables
+# ---------
+# - `pyproject`: Loaded metadata from `pyproject.toml` using Jinja2 templating. The path starts from
+#   the folder of the recipe; a path from the source would name the file of the command line.
+# - `released`: Conda requirement of each dependency pinned by a Git commit.
+#
+# See Also
+# --------
+# `conda.recipe/meta.yaml`: Recipe of the command line.
+# ==================================================================================================
+
+{% set pyproject = load_file_data('../pyproject.toml', from_recipe_dir=True) %}
+{#- A run requirement takes conda match specifications only, so each dependency that pyproject.toml
+    pins by a Git commit is required here by the conda release of that commit. Raise the version
+    together with the commit of the pin, here and in the recipe of the command line. -#}
+{% set released = {
+    "hodegos": "hodegos >=0.1.0",
+    "kleisis": "kleisis >=0.2.0",
+    "merismos": "merismos >=0.1.0",
+} %}
+
+package:
+  name: {{ pyproject.project.name | lower }}
+  version: {{ pyproject.project.version }}
+
+source:
+  path: {{ RECIPE_DIR }}/../../..
+
+build:
+  script: python -m pip install ./packages/read-python --no-deps --ignore-installed --no-build-isolation -vv
+  noarch: python
+
+requirements:
+  host:
+    - python {{ pyproject.project["requires-python"] }}
+    - pip
+    - setuptools >=61
+    - wheel
+  run:
+    - python {{ pyproject.project["requires-python"] }}
+    {% for dep in pyproject.project["dependencies"] %}
+    {% set name = dep.split(" @ ")[0] %}
+    - {{ released.get(name, dep) }}
+    {% endfor %}
+
+# The test environment holds the run requirements, so the build fails when no channel serves one.
+test:
+  imports:
+    - anagraphe_read
+
+about:
+  summary: {{ pyproject.project.description }}
+  license: {{ pyproject.project.license }}
+  license_file: {{ pyproject.project["license-files"][0] }}
+  home: {{ pyproject.project.urls.homepage }}
+
+extra:
+  recipe-maintainers:
+    - esther-poniatowski

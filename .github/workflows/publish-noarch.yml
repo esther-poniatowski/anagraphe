@@ -3,8 +3,8 @@
 #
 # File: `.github/workflows/publish-noarch.yml`
 #
-# Automates the build and deployment of the package to a private static Conda channel
-# hosted on GitHub Pages, for a platform-independent package.
+# Automates the build and deployment of the packages `anagraphe-read` and `anagraphe` to a private
+# static Conda channel hosted on GitHub Pages. Both packages are platform-independent.
 #
 # Environment Variables
 # ---------------------
@@ -72,10 +72,15 @@ jobs:
       - name: Install Conda Tools
         run: conda install -y conda-build conda-index
 
-      - name: Build Package
+      - name: Build Packages
         # The channel is a source of the build too, so that a requirement on another tool published
-        # there, such as merismos, resolves in the test environment of the package.
-        run: conda build conda.recipe -c ${{ env.CHANNEL_URL }} --output-folder ${{ env.BUILD_DIR }}
+        # there, such as merismos, resolves in the test environment of each package.
+        # The read distribution comes first, since the command line requires it. Its version stays
+        # the same across releases of the command line, and --skip-existing keeps the package that
+        # the channel already serves under that version.
+        run: >-
+          conda build packages/read-python/conda.recipe conda.recipe --skip-existing
+          -c ${{ env.CHANNEL_URL }} --output-folder ${{ env.BUILD_DIR }}
 
       - name: Clone Channel Repository
         run: git clone "https://x-access-token:${{ secrets.CHANNEL_TOKEN }}@github.com/${{ secrets.CHANNEL_USERNAME }}/${{ env.CHANNEL_REPO }}.git" ${{ env.CHANNEL_DIR }}

@@ -63,6 +63,24 @@ jobs:
         run: |
           pip install build
           python -m build packages/read-python --outdir dist
+  conda-packages:
+    # The conda packages that publish-noarch.yml publishes after a release, built here without
+    # publication, so that a requirement that conda rejects or no channel serves fails before the
+    # release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Conda
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-variant: Miniforge3
+          use-mamba: true
+      - name: Install conda-build
+        run: conda install -y conda-build
+      - name: Build the packages
+        run: >-
+          conda build packages/read-python/conda.recipe conda.recipe
+          -c https://esther-poniatowski.github.io/eresthanaconda --output-folder build
   read-package:
     # The TypeScript read package, which runs the conformance cases of specs/conformance/.
     runs-on: ubuntu-latest
