@@ -1327,12 +1327,13 @@ Place each member beneath the member that its key names, keeping the order of si
 
 The key is a dotted path into the data of a member; its value, or the first of its values
 naming a member of the group, designates the parent by file stem, by the identifier that
-`identifiers` returns for the path of the parent, or by link. A
-member whose parent lies outside the group stands at the first level. A member that no chain
-of parents connects to the first level, being on a cycle or beneath one, is returned apart so
-that the cycle can be reported. Taken in the order of the group, each of those members not
-yet placed stands at the first level, and its descendants nest beneath it, so the first
-member of a cycle stands at the first level and the others of the cycle beneath it.
+`identifiers` returns for the path of the parent, by a logical target holding that
+identifier alone, such as `{"id": "a"}`, or by link. A target naming a repository or a unit
+designates no member. A member whose parent lies outside the group stands at the first level.
+A member that no chain of parents connects to the first level, being on a cycle or beneath one,
+is returned apart so that the cycle can be reported. Taken in the order of the group, each of
+those members not yet placed stands at the first level, and its descendants nest beneath it, so
+the first member of a cycle stands at the first level and the others of the cycle beneath it.
 
 ```pycon
 >>> notes = [Note("a.yml", data={"up": None}), Note("b.yml", data={"up": ["a"]}),

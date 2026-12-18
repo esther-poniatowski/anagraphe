@@ -126,11 +126,12 @@ list follow it, in the order of the sort keys, and each of them is reported as a
 ## Nest the members
 
 The key `nest` places each member beneath its parent within the group. Its value names a key of
-the members, whose value designates the parent: a file stem, an identifier, or a link. The
-identifier of a member is the one that the check of the targets resolves: the field that its
-schema declares by `x-identifier`, when the section `targets` is declared, else the key bound to
-the field `id`, as the [targets guide](targets.md) states. When that key
-holds a list, its first value naming a member of the group designates the parent. The entries of
+the members, whose value designates the parent: a file stem, an identifier, a logical target
+holding an identifier alone, such as `{id: pastry-cooks}`, or a link. A logical target that names a
+repository or a unit designates no member. The identifier of a member is the one that the check of
+the targets resolves: the field that its schema declares by `x-identifier`, when the section
+`targets` is declared, else the key bound to the field `id`, as the
+[targets guide](targets.md) states. When that key holds a list, its first value naming a member of the group designates the parent. The entries of
 the children are indented beneath the entry of their parent. Two kinds of member stand at the
 first level:
 

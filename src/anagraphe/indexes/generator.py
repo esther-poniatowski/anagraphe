@@ -920,12 +920,13 @@ def nest_members(
 
     The key is a dotted path into the data of a member; its value, or the first of its values
     naming a member of the group, designates the parent by file stem, by the identifier that
-    ``identifiers`` returns for the path of the parent, or by link. A
-    member whose parent lies outside the group stands at the first level. A member that no chain
-    of parents connects to the first level, being on a cycle or beneath one, is returned apart so
-    that the cycle can be reported. Taken in the order of the group, each of those members not
-    yet placed stands at the first level, and its descendants nest beneath it, so the first
-    member of a cycle stands at the first level and the others of the cycle beneath it.
+    ``identifiers`` returns for the path of the parent, by a logical target holding that
+    identifier alone, such as ``{"id": "a"}``, or by link. A target naming a repository or a unit
+    designates no member. A member whose parent lies outside the group stands at the first level.
+    A member that no chain of parents connects to the first level, being on a cycle or beneath one,
+    is returned apart so that the cycle can be reported. Taken in the order of the group, each of
+    those members not yet placed stands at the first level, and its descendants nest beneath it, so
+    the first member of a cycle stands at the first level and the others of the cycle beneath it.
 
     >>> notes = [Note("a.yml", data={"up": None}), Note("b.yml", data={"up": ["a"]}),
     ...          Note("c.yml", data={"up": "b"}), Note("d.yml")]
@@ -934,26 +935,31 @@ def nest_members(
     ([('a.yml', 0), ('b.yml', 1), ('c.yml', 2), ('d.yml', 0)], [])
     """
 
-    def key(note: Note) -> list[str]:
+    def key(note: Note) -> list[Any]:
         value: Any = note.data
         for part in path.split("."):
             value = value.get(part) if isinstance(value, Mapping) else None
-        values = value if isinstance(value, list) else [value] if value is not None else []
-        return [str(item) for item in values]
+        return value if isinstance(value, list) else [value] if value is not None else []
 
-    names = {}
+    names: dict[str, Note] = {}
+    identified: dict[str, Note] = {}
     for note in members:
         names[PurePosixPath(note.rel).stem] = note
         names[note.rel] = note
         identifier = identifiers(note.rel)
         if identifier is not None:
-            names[str(identifier)] = note
+            names[str(identifier)] = identified[str(identifier)] = note
+
+    def designated(value: Any) -> Note | None:
+        if isinstance(value, Mapping):
+            return identified.get(str(value["id"])) if set(value) == {"id"} else None
+        text = str(value)
+        return names.get(text) or names.get(normalize(PurePosixPath(value_link(text) or text)))
+
     parent: dict[str, Note] = {}
     for note in members:
         for value in key(note):
-            target = names.get(value) or names.get(
-                normalize(PurePosixPath(value_link(value) or value))
-            )
+            target = designated(value)
             if target is not None and target is not note:
                 parent[note.rel] = target
                 break

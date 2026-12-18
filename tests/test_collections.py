@@ -536,6 +536,32 @@ def test_a_parent_is_named_by_the_identifier_that_the_targets_resolve(tmp_path: 
     assert depths == [("a.md", 0), ("b.md", 2), ("c.md", 0), ("d.md", 2), ("e.md", 0)]
 
 
+def test_a_parent_is_named_by_a_logical_target() -> None:
+    """A target holding an identifier alone designates the member that declares it; a target naming
+    a repository or a unit designates none, nor does the stem of a file."""
+    parents = {
+        "a": None,
+        "b": [{"id": "alpha"}],
+        "c": {"id": "alpha"},
+        "d": {"id": "a"},
+        "e": {"repository": "other", "id": "alpha"},
+        "f": {"id": "alpha", "unit": "part"},
+        "g": [{"id": "absent"}, {"id": "alpha"}],
+    }
+    members = [Note(f"m/{name}.md", data={"parent": value}) for name, value in parents.items()]
+    nested, depths, cycle = nest_members(members, "parent", {"m/a.md": "alpha"}.get)
+    assert [(note.rel, depth) for note, depth in zip(nested, depths)] == [
+        ("m/a.md", 0),
+        ("m/b.md", 1),
+        ("m/c.md", 1),
+        ("m/g.md", 1),
+        ("m/d.md", 0),
+        ("m/e.md", 0),
+        ("m/f.md", 0),
+    ]
+    assert cycle == []
+
+
 def test_cycle_places_its_first_member_at_the_first_level() -> None:
     """The first member of a cycle must stand at the first level, and the others beneath it."""
     members = [
