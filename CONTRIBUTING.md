@@ -145,6 +145,7 @@ After a release, the workflow `publish-noarch.yml` builds the conda packages of 
 and publishes them to the channel `eresthanaconda`. A conda recipe cannot require a Git commit, so
 each recipe names the conda release of every dependency pinned by a Git commit. When a commit
 raises the Git pin of Hodegos, Kleisis or Merismos, the same commit must raise the version under
-`released` in `conda.recipe/meta.yaml` and in `packages/read-python/conda.recipe/meta.yaml`. The
-channel must already serve that version. The job `conda-packages` of `ci.yml` builds both packages
-without publishing them, and fails while the channel lacks a required version.
+`released` in `packages/read-python/conda.recipe/meta.yaml`, and for Kleisis also in
+`conda.recipe/meta.yaml`. The channel must already serve that version. The job `conda-packages` of
+`ci.yml` builds both packages without publishing them, and fails while the channel lacks a
+required version.

@@ -12,10 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The read distribution `anagraphe-read` has a conda recipe of its own, which the publication
   builds before the recipe of the command line.
 
+### Changed
+
+- The command line no longer requires Hodegos and Merismos directly, since its code imports
+  neither. The read distribution, which imports both, still installs them.
+
 ### Fixed
 
-- The conda recipe requires the conda releases of Hodegos and Kleisis. The recipe used to pass
-  their Git URLs to conda, which rejects them, so the channel received no release after 0.10.0.
+- The conda recipes require the sibling tools by their conda releases. The recipe of the command
+  line used to pass the Git URLs of Hodegos and Kleisis to conda, which rejects them, so the
+  channel received no release after 0.10.0.
 
 ## [0.17.0] - 2026-12-17
 

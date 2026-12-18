@@ -38,7 +38,8 @@
 {% set pyproject = load_file_data('../pyproject.toml', from_recipe_dir=True) %}
 {#- A run requirement takes conda match specifications only, so each dependency that pyproject.toml
     pins by a Git commit is required here by the conda release of that commit. Raise the version
-    together with the commit of the pin, here and in the recipe of the command line. -#}
+    together with the commit of the pin, and for Kleisis also in the recipe of the command
+    line. -#}
 {% set released = {
     "hodegos": "hodegos >=0.1.0",
     "kleisis": "kleisis >=0.2.0",

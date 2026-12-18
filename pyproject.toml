@@ -32,12 +32,11 @@ requires-python = ">=3.12"
 
 # The read distribution lies in packages/read-python and carries its own version, which the pin
 # below names exactly; a commit of Anagraphe installs both distributions from that commit.
+# Hodegos and Merismos are required by the read distribution alone, which imports them.
 dependencies = [
     "anagraphe-read==0.13.0",
-    "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c",
     "jsonschema>=4.23",
     "kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@e69a5ecdbd41560177803e71a724712abb62adfb",
-    "merismos @ git+https://github.com/esther-poniatowski/merismos.git@74267731c172676ace9cee9ea224d74d118b1f32",
     "PyYAML>=6.0",
     "referencing>=0.35",
     "typer>=0.12",

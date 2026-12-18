@@ -32,7 +32,7 @@ urls = {homepage = "https://github.com/esther-poniatowski/anagraphe"}
 
 requires-python = ">=3.12"
 
-# The pins equal those of the root pyproject.toml of Anagraphe.
+# The pin of Kleisis equals that of the root pyproject.toml of Anagraphe.
 dependencies = [
     "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c",
     "jsonschema>=4.23",
