@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-19
+
 ### Added
 
 - `Repository.metadata_schema` of `anagraphe-read` returns the file that `indexes.metadata_schema`
