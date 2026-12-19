@@ -221,6 +221,13 @@ or cannot be read, yields an empty mapping.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
+<a id="anagraphe_read.Repository.metadata_schema"></a>
+
+#### *property* metadata_schema *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the file of the JSON Schema of the metadata of the files, which
+`indexes.metadata_schema` names, None without the key.
+
 <a id="anagraphe_read.Repository.read"></a>
 
 #### read(resolution, contracts=())

@@ -1,9 +1,10 @@
 """
-The keys of the section ``indexes`` that the read side reads: the field keys and the index types.
+The keys of the section ``indexes`` that the read side reads: the field keys, the index types and
+the path of the metadata schema.
 
 The read side resolves the type of an index and the key of a field of the index protocol, so it
 reads the keys ``index_types``, ``default_index_type``, ``index_type_locations`` and
-``field_keys``. The command line parses the rest of the section from
+``field_keys``. It also places the file of ``metadata_schema``, whose contents it leaves unread. The command line parses the rest of the section from
 :attr:`anagraphe_read._configuration.Configuration.document`, and receives this part parsed.
 """
 
@@ -19,17 +20,27 @@ from anagraphe_read._indexes.fields import FieldKeys
 from anagraphe_read._indexes.types import TypePlacement, load_type_folders, parse_placement
 
 #: The keys of the section ``indexes`` that the read side parses.
-READ_KEYS = frozenset({"index_types", "default_index_type", "index_type_locations", "field_keys"})
+READ_KEYS = frozenset(
+    {
+        "index_types",
+        "default_index_type",
+        "index_type_locations",
+        "field_keys",
+        "metadata_schema",
+    }
+)
 
 
 @dataclass(frozen=True)
 class IndexReading:
-    """The field keys, the index-type schemas and the placement of the types of a repository."""
+    """The field keys, the index types and the metadata schema that a repository declares."""
 
     field_keys: FieldKeys = field(default_factory=FieldKeys)
     #: The index-type schemas, keyed by their ``$id``; empty without ``index_types``.
     schemas: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
     placement: TypePlacement = field(default_factory=TypePlacement)
+    #: The file of the JSON Schema of the metadata of the files; None without ``metadata_schema``.
+    metadata_schema: Path | None = None
 
 
 def parse_section(root: Path, raw: Mapping[str, Any], field_name: str = "indexes") -> IndexReading:
@@ -43,10 +54,11 @@ def parse_section(root: Path, raw: Mapping[str, Any], field_name: str = "indexes
     ------
     ConfigurationError
         If a key is invalid, as :meth:`FieldKeys.parse`, :func:`load_type_folders` and
-        :func:`parse_placement` state, or if ``index_types`` is neither a path nor a non-empty
-        list of paths.
+        :func:`parse_placement` state, if ``index_types`` is neither a path nor a non-empty list of
+        paths, or if ``metadata_schema`` names no path inside the repository.
     """
     schemas = load_type_folders(_type_folders(root, raw.get("index_types"), field_name))
+    metadata_schema = raw.get("metadata_schema")
     return IndexReading(
         field_keys=FieldKeys.parse(raw.get("field_keys"), f"{field_name}.field_keys"),
         schemas=MappingProxyType(schemas),
@@ -55,6 +67,11 @@ def parse_section(root: Path, raw: Mapping[str, Any], field_name: str = "indexes
             raw.get("default_index_type"),
             raw.get("index_type_locations"),
             field_name,
+        ),
+        metadata_schema=(
+            repository_path(root, metadata_schema, f"{field_name}.metadata_schema")
+            if metadata_schema is not None
+            else None
         ),
     )
 

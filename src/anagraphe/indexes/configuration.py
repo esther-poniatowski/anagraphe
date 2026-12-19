@@ -1,9 +1,9 @@
 """
 The section ``indexes`` of ``anagraphe.yml``.
 
-The read distribution parses the index-type schemas, the placement of the types and the field keys
-of the section, as :mod:`anagraphe_read._indexes.configuration` states; this module receives them
-parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
+The read distribution parses the index-type schemas, the placement of the types, the field keys and
+the path of the metadata schema, as :mod:`anagraphe_read._indexes.configuration` states; this module
+receives them parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
 sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. Under
 ``closed_metadata``, the same schema declares the keys that an index may hold beside the keys of
 its type, as :mod:`anagraphe.indexes.closure` reads them. It declares the file name of an index under
@@ -49,7 +49,6 @@ from anagraphe.indexes.value_sets import ValueSets, read_value_sets
 SECTION_KEYS = READ_KEYS | frozenset(
     {
         "entry_point",
-        "metadata_schema",
         "closed_metadata",
         "generated_areas",
         "archived_statuses",
@@ -268,7 +267,8 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
     closed = raw.get("closed_metadata", False)
     if not isinstance(closed, bool):
         raise ConfigurationError(f"{field}.closed_metadata must be a boolean")
-    if closed and raw.get("metadata_schema") is None:
+    schema = reading.metadata_schema
+    if closed and schema is None:
         raise ConfigurationError(
             f"{field}.closed_metadata requires {field}.metadata_schema, which declares the keys"
             " that an index may hold beside the keys of its type"
@@ -279,11 +279,6 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
         )
     keys = reading.field_keys
     _reading_settings(raw, keys, field)
-    schema = (
-        repository_path(root, raw["metadata_schema"], f"{field}.metadata_schema")
-        if raw.get("metadata_schema") is not None
-        else None
-    )
     sets = read_value_sets(root, schema, registry) if schema is not None else ValueSets()
     return IndexConfig(
         entry_point=_entry_point(raw["entry_point"], f"{field}.entry_point"),

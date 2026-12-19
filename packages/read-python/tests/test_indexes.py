@@ -218,6 +218,25 @@ def test_the_field_key_reader_returns_the_bound_key(tmp_path: Path) -> None:
         repository.field_key("purpose")
 
 
+def test_the_metadata_schema_is_the_declared_file(tmp_path: Path) -> None:
+    """metadata_schema returns the file of the key, and None without the key or the section."""
+    declared = _repository(tmp_path / "declared", "  metadata_schema: specs/note.schema.yml\n")
+    assert open_repository(declared).metadata_schema == (
+        declared.resolve() / "specs" / "note.schema.yml"
+    )
+    assert open_repository(_repository(tmp_path / "bare", "")).metadata_schema is None
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert open_repository(empty).metadata_schema is None
+
+
+def test_a_metadata_schema_outside_the_repository_is_rejected(tmp_path: Path) -> None:
+    """The metadata schema is a file of the repository."""
+    root = _repository(tmp_path, "  metadata_schema: ../note.schema.yml\n")
+    with pytest.raises(ConfigurationError, match="indexes.metadata_schema must stay inside"):
+        open_repository(root)
+
+
 def test_the_type_reader_rejects_a_path_outside_the_repository(tmp_path: Path) -> None:
     """index_type reads a path inside the repository only."""
     repository = open_repository(_repository(tmp_path, ""))

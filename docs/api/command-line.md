@@ -959,8 +959,8 @@ When `strict`, a named target resolving to no index raises a `TargetError`.
 The section `indexes` of `anagraphe.yml`.
 
 The read distribution parses the index-type schemas, the placement of the types and the field keys
-of the section, as `anagraphe_read._indexes.configuration` states; this module receives them
-parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
+the path of the metadata schema, as `anagraphe_read._indexes.configuration` states; this module
+receives them parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
 sets of the metadata keys, as [`anagraphe.indexes.value_sets`](#module-anagraphe.indexes.value_sets) reads them. Under
 `closed_metadata`, the same schema declares the keys that an index may hold beside the keys of
 its type, as `anagraphe.indexes.closure` reads them. It declares the file name of an index under

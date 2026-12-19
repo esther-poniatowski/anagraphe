@@ -84,6 +84,7 @@ The returned `Repository` exposes the members below:
 | `roles` | the names of the roles declared by the section `bindings` |
 | `binding` | the key of a record naming its contract, `_schema` by default |
 | `schema_registry` | the path of the schema registry declared by the section `targets`, or `None` |
+| `metadata_schema` | the path of the JSON Schema of the metadata of the files, named by `indexes.metadata_schema`, or `None` |
 | `records()` | the `RecordFile` of each record of the walk: its path, the contract that it names, its data, its declared identifier and its problem; its method `position(path)` returns the line and the column where a node of the data opens |
 | `resolve(target)` | the `Resolution` of a `Target`: its outcome, its findings and its provenance |
 | `read(resolution, contracts=())` | the `RecordRead` of a resolved target: the bytes of the record, their provenance and the findings of their verification; its property `verified` states that none failed |

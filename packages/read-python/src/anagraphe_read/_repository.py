@@ -378,8 +378,15 @@ class Repository:
         return self._indexes.field_keys.key(item)
 
     @property
+    def metadata_schema(self) -> Path | None:
+        """Return the file of the JSON Schema of the metadata of the files, which
+        ``indexes.metadata_schema`` names, None without the key."""
+        return self._indexes.metadata_schema
+
+    @property
     def _indexes(self) -> IndexReading:
-        """Return the field keys and the index types, the defaults without the section."""
+        """Return the part of the section ``indexes`` that the read side parses, the defaults
+        without the section."""
         return self._composition.configuration.indexes or IndexReading()
 
     def exempt(self, path: str) -> bool:

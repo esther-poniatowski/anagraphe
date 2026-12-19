@@ -269,6 +269,11 @@ The key is the one that `indexes.field_keys` binds, else the name of the field, 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the name is no field of the index protocol.
 
+#### *property* metadata_schema *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the file of the JSON Schema of the metadata of the files, which
+`indexes.metadata_schema` names, None without the key.
+
 #### exempt(path)
 
 Return whether the shared exclusions leave a repository-relative file out.
