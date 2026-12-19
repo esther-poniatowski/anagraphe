@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and another value of the keyword as `invalid-own-field-declaration`.
 - The [ADR 0018](docs/adr/0018-references-within-one-record.md) records the decision on the references
   within one record.
+- The read distribution `anagraphe-read` takes the version 0.16.0.
 
 ### Changed
 

@@ -3385,8 +3385,9 @@ unless a rule of the section `metadata` declares one.
 The units of a record are the items declared by `x-identifier` on the definition of the items of
 an array, the objects declared by `x-identifier` on the definition of the value of a property,
 and, in a note, the block anchors of its body. The units of one record share one namespace, so a
-repeated identifier is kept twice. A declared unit identifier outside the pattern `unit-id` is no
-unit, and the record keeps it apart for the check to report.
+repeated identifier is kept twice, and the record also keeps the place of each unit holding it for
+the check to report. A declared unit identifier outside the pattern `unit-id` is no unit, and the
+record keeps it apart in the same way.
 
 ### anagraphe_read._targets.records.NOTE_SUFFIX *= '.md'*
 
@@ -3414,7 +3415,7 @@ whose metadata source is `toml`.
 True
 ```
 
-### *class* anagraphe_read._targets.records.Record(rel, data, contract=None, schema=None, identifier=None, identifier_pointer='', declared=False, units=(), problem=None, conflicts=(), invalid_units=())
+### *class* anagraphe_read._targets.records.Record(rel, data, contract=None, schema=None, identifier=None, identifier_pointer='', declared=False, units=(), problem=None, conflicts=(), invalid_units=(), duplicate_units=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3461,6 +3462,11 @@ another identifier than the one of the record.
 
 The JSON Pointer and the value of each declared unit identifier outside `unit-id`.
 
+#### duplicate_units *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= ()*
+
+The JSON Pointer and the value of each declared unit identifier that another unit holds, then
+each identifier held only by block anchors, whose pointer is empty.
+
 ### anagraphe_read._targets.records.read_record(root, rel, binding, declarations, source=None)
 
 Read a record of a repository, its schema found through the registry when one is declared,
@@ -3474,7 +3480,7 @@ built-in one when none is given.
 
 The declarations that the schema of a contract makes for the logical targets.
 
-The walk of `anagraphe_read._core.schemas` reads five keywords on the nodes of the schema, each node
+The walk of `anagraphe_read._core.schemas` reads six keywords on the nodes of the schema, each node
 taken with the key path of the values that it describes:
 
 - `x-identifier` on a node of the root, reached through `allOf` and `$ref`, names the field
@@ -3490,7 +3496,10 @@ taken with the key path of the values that it describes:
   implement;
 - `x-units` on a node lists the field paths, from the root of the record, of the units that its
   values name: each path names an array whose items `x-identifier` declares as units, or an
-  object that `x-identifier` declares as a single unit.
+  object that `x-identifier` declares as a single unit. The wildcard `[*]` of a path steps into
+  every item of an array, so that one path names the arrays nested in the items of another;
+- `x-own-field: true` on a node makes each of its values the field path of a field of the same
+  record.
 
 A node reached through `anyOf` or `oneOf` describes only the values matching its branch. Its
 `x-identifier` is therefore not read, and a value of its target field is read as a target only
@@ -3511,6 +3520,10 @@ The keyword naming the contracts that a root schema implements.
 ### anagraphe_read._targets.declarations.UNITS *= 'x-units'*
 
 The keyword naming the arrays of units of the same record that the values of a field name.
+
+### anagraphe_read._targets.declarations.OWN_FIELD *= 'x-own-field'*
+
+The keyword declaring that the values of a field name fields of the same record.
 
 ### *class* anagraphe_read._targets.declarations.TargetField(path, conditional, contracts=())
 
@@ -3552,13 +3565,13 @@ holding a single object.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The units of a record named by an entry of `x-units`: the items of an array, or a single
-object.
+object, in each place that the wildcards of the entry reach.
 
 #### text *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
-The entry as written, a field path from the root of the record.
+The entry as written, a field path from the root of the record, with or without `[*]`.
 
-#### path *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [int](https://docs.python.org/3/builtins/functions.html#int), ...]*
+#### path *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str) | [int](https://docs.python.org/3/builtins/functions.html#int) | [Wildcard](read-interface.md#anagraphe_read.Wildcard), ...]*
 
 #### identifier *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 
@@ -3579,7 +3592,7 @@ declaration of `x-units`.
 
 #### lists *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[UnitList, ...]*
 
-### *class* anagraphe_read._targets.declarations.ContractSchema(contract, identifier=None, units=(), targets=(), implements=(), references=())
+### *class* anagraphe_read._targets.declarations.ContractSchema(contract, identifier=None, units=(), targets=(), implements=(), references=(), own_fields=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3604,6 +3617,10 @@ The contracts named by `x-implements` at the root.
 
 The fields declaring `x-units`, one entry per valid declaration; a value of the field
 names a unit named by each of its declarations.
+
+#### own_fields *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[Property | Items | Values, ...], ...]* *= ()*
+
+The key path of each field declaring `x-own-field`, whose values name fields of the record.
 
 ### *class* anagraphe_read._targets.declarations.Declarations(reader)
 
@@ -3740,7 +3757,9 @@ each later key path of the metadata source holding another identifier, is
 
 ### anagraphe_read._targets.walk.unit_issues(record)
 
-Return the issue of each declared unit identifier of a record outside `unit-id`.
+Return the issue of each declared unit identifier of a record outside `unit-id`, then of each
+unit identifier that two units of the record hold: at the field of each declared unit, or at the
+record when only block anchors hold it.
 
 ### anagraphe_read._targets.walk.unit_reference_issues(record)
 
@@ -3749,6 +3768,11 @@ declaration of the field.
 
 A value is a string, or an array whose strings are each a value; any other value names no unit,
 and the validation of the record against its schema judges it.
+
+### anagraphe_read._targets.walk.field_reference_issues(record)
+
+Return the issue of each value of a field declaring `x-own-field` that names no field of the
+record: a string that is no field path, the empty path, or a path that reaches no node.
 
 Field paths: the text naming one node of a document, its parsing and its canonical printing, its
 conversions to and from a JSON Pointer, and the expansion of a field-path pattern.
@@ -4132,7 +4156,9 @@ two kinds of a retired identifier. The derivation of the identity of a repositor
 kinds of its former manifest by two warnings, a disagreement of the derived names and a manifest
 left at the root, and the generation of the record registry refuses a repository without
 identity. The keyword `x-units` adds two kinds: an invalid declaration, and a value naming no unit
-of the arrays that its field admits.
+of the arrays that its field admits. ADR 0018 adds three kinds on the content of one record: a unit
+identifier held twice, and, for the keyword `x-own-field`, an invalid declaration and a value
+naming no field of its record.
 
 ### anagraphe_read._targets.kinds.INVALID_TARGET *= 'invalid-target'*
 
@@ -4148,8 +4174,12 @@ A keyword `x-target-contract` that is not a non-empty list of contract identifie
 
 ### anagraphe_read._targets.kinds.INVALID_UNITS_DECLARATION *= 'invalid-units-declaration'*
 
-A keyword `x-units` that is not a non-empty list of field paths, each naming an array of the
-record whose items are units, or an object of the record that is a unit.
+A keyword `x-units` that is not a non-empty list of field paths, with or without the wildcard
+`[*]`, each naming arrays of the record whose items are units, or objects that are units.
+
+### anagraphe_read._targets.kinds.INVALID_OWN_FIELD_DECLARATION *= 'invalid-own-field-declaration'*
+
+A keyword `x-own-field` holding a value other than true.
 
 ### anagraphe_read._targets.kinds.MISSING_IDENTIFIER *= 'missing-identifier'*
 
@@ -4163,6 +4193,10 @@ An identifier outside the pattern of `record-id`, a unit identifier outside the 
 ### anagraphe_read._targets.kinds.DUPLICATE_IDENTIFIER *= 'duplicate-identifier'*
 
 An identifier held by two records of the repository.
+
+### anagraphe_read._targets.kinds.DUPLICATE_UNIT *= 'duplicate-unit'*
+
+A unit identifier held by two units of one record.
 
 ### anagraphe_read._targets.kinds.IDENTITY_DISAGREEMENT *= 'identity-disagreement'*
 
@@ -4199,6 +4233,10 @@ A target naming a unit that two units of its record hold.
 ### anagraphe_read._targets.kinds.UNKNOWN_UNIT_REFERENCE *= 'unknown-unit-reference'*
 
 A value of a field declaring `x-units` naming no unit that the field admits.
+
+### anagraphe_read._targets.kinds.UNKNOWN_FIELD_REFERENCE *= 'unknown-field-reference'*
+
+A value of a field declaring `x-own-field` naming no field of its record.
 
 ### anagraphe_read._targets.kinds.TARGET_CONTRACT_MISMATCH *= 'target-contract-mismatch'*
 
@@ -4266,7 +4304,7 @@ A selected state whose bytes fail the verification of the provider.
 
 A selected state absent from the machine, or whose access is denied.
 
-### anagraphe_read._targets.kinds.KINDS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IssueKind, ...]* *= (IssueKind(kind='invalid-target', description='A target field holds a value that is not a logical target.', blocking=True, note=False), IssueKind(kind='invalid-identifier-declaration', description='x-identifier is not a dotted path of property names, or names no property of its schema.', blocking=True, note=False), IssueKind(kind='invalid-target-contract', description='x-target-contract is not a non-empty list of contract identifiers.', blocking=True, note=False), IssueKind(kind='invalid-units-declaration', description='x-units is not a non-empty list of field paths, each naming an array of the record whose items declare x-identifier, or an object that declares it.', blocking=True, note=False), IssueKind(kind='missing-identifier', description='A record holds no value at the identifier field of its contract.', blocking=True, note=False), IssueKind(kind='invalid-identifier', description='An identifier lies outside the pattern of record-id, a unit identifier outside the pattern of unit-id, or two key paths of a metadata source hold two identifiers.', blocking=True, note=False), IssueKind(kind='duplicate-identifier', description='Two records of the repository hold one identifier.', blocking=True, note=False), IssueKind(kind='identity-disagreement', description='Without an override, the remote name and the folder name derive two identifiers.', blocking=False, note=False), IssueKind(kind='retired-repository-manifest', description='repository.yml is left at the root; the section repository of anagraphe.yml replaces it.', blocking=False, note=False), IssueKind(kind='unidentified-repository', description='The repository has no identity, which the record registry names under repository.', blocking=True, note=False), IssueKind(kind='unknown-record', description='No record of its repository holds the identifier of a target.', blocking=True, note=False), IssueKind(kind='renamed-target', description='A target names an identifier retired by a rename; the check follows it to the successor.', blocking=False, note=False), IssueKind(kind='retired-target', description='A target names an identifier retired without a successor that reaches a record.', blocking=True, note=False), IssueKind(kind='unknown-unit', description='The record of a target holds no unit of its identifier.', blocking=True, note=False), IssueKind(kind='ambiguous-unit', description='Two units of the record of a target hold its identifier.', blocking=True, note=False), IssueKind(kind='unknown-unit-reference', description='A value of a field declaring x-units names no unit that the field admits.', blocking=True, note=False), IssueKind(kind='target-contract-mismatch', description='The contract of the record of a target matches no entry of x-target-contract.', blocking=True, note=False), IssueKind(kind='unbound-target', description='The field declares x-target-contract, and the record of its target declares no contract.', blocking=True, note=False), IssueKind(kind='unverified-target', description='A target into another repository stays unverified: its state holds no registry, or the schemas of the contract of its record are not held here.', blocking=False, note=True), IssueKind(kind='unreadable-record', description='The frontmatter or the document of a record cannot be parsed, so it is unread.', blocking=True, note=False), IssueKind(kind='read-side-mismatch', description='A declared read side implements other versions of the specification than Anagraphe.', blocking=True, note=False), IssueKind(kind='unreadable-read-side', description='The file or the pointer of a declared read side yields no mapping of strings.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False), IssueKind(kind='invalid-record-registry', description='The record registry of a selected state of another repository violates its contract.', blocking=True, note=False), IssueKind(kind='renamed-repository', description='A target names a retired repository identifier; the resolver follows it to the successor.', blocking=False, note=False), IssueKind(kind='unknown-repository', description='The resolution context selects no state of a named repository.', blocking=True, note=False), IssueKind(kind='invalid-target-repository', description='A selected state has no identity or another identity, or its configuration is invalid.', blocking=True, note=False), IssueKind(kind='linked-target-path', description='The registered path of a record of another repository names a symbolic link.', blocking=True, note=False), IssueKind(kind='escaping-target-path', description='The registered path of a record of another repository leaves its state.', blocking=True, note=False), IssueKind(kind='stale-target-registry', description='The registered path of a record of another repository names no file, or a record of another identifier.', blocking=True, note=False), IssueKind(kind='invalid-target-state', description='The bytes of a selected state fail the verification of the provider.', blocking=True, note=False), IssueKind(kind='unreadable-target-state', description='A selected state is absent from the machine, or its access is denied.', blocking=False, note=False))*
+### anagraphe_read._targets.kinds.KINDS *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IssueKind, ...]* *= (IssueKind(kind='invalid-target', description='A target field holds a value that is not a logical target.', blocking=True, note=False), IssueKind(kind='invalid-identifier-declaration', description='x-identifier is not a dotted path of property names, or names no property of its schema.', blocking=True, note=False), IssueKind(kind='invalid-target-contract', description='x-target-contract is not a non-empty list of contract identifiers.', blocking=True, note=False), IssueKind(kind='invalid-units-declaration', description='x-units is not a non-empty list of field paths, each naming an array of the record whose items declare x-identifier, or an object that declares it.', blocking=True, note=False), IssueKind(kind='invalid-own-field-declaration', description='x-own-field holds a value other than true.', blocking=True, note=False), IssueKind(kind='missing-identifier', description='A record holds no value at the identifier field of its contract.', blocking=True, note=False), IssueKind(kind='invalid-identifier', description='An identifier lies outside the pattern of record-id, a unit identifier outside the pattern of unit-id, or two key paths of a metadata source hold two identifiers.', blocking=True, note=False), IssueKind(kind='duplicate-identifier', description='Two records of the repository hold one identifier.', blocking=True, note=False), IssueKind(kind='duplicate-unit', description='Two units of one record hold one identifier.', blocking=True, note=False), IssueKind(kind='identity-disagreement', description='Without an override, the remote name and the folder name derive two identifiers.', blocking=False, note=False), IssueKind(kind='retired-repository-manifest', description='repository.yml is left at the root; the section repository of anagraphe.yml replaces it.', blocking=False, note=False), IssueKind(kind='unidentified-repository', description='The repository has no identity, which the record registry names under repository.', blocking=True, note=False), IssueKind(kind='unknown-record', description='No record of its repository holds the identifier of a target.', blocking=True, note=False), IssueKind(kind='renamed-target', description='A target names an identifier retired by a rename; the check follows it to the successor.', blocking=False, note=False), IssueKind(kind='retired-target', description='A target names an identifier retired without a successor that reaches a record.', blocking=True, note=False), IssueKind(kind='unknown-unit', description='The record of a target holds no unit of its identifier.', blocking=True, note=False), IssueKind(kind='ambiguous-unit', description='Two units of the record of a target hold its identifier.', blocking=True, note=False), IssueKind(kind='unknown-unit-reference', description='A value of a field declaring x-units names no unit that the field admits.', blocking=True, note=False), IssueKind(kind='unknown-field-reference', description='A value of a field declaring x-own-field names no field of its record.', blocking=True, note=False), IssueKind(kind='target-contract-mismatch', description='The contract of the record of a target matches no entry of x-target-contract.', blocking=True, note=False), IssueKind(kind='unbound-target', description='The field declares x-target-contract, and the record of its target declares no contract.', blocking=True, note=False), IssueKind(kind='unverified-target', description='A target into another repository stays unverified: its state holds no registry, or the schemas of the contract of its record are not held here.', blocking=False, note=True), IssueKind(kind='unreadable-record', description='The frontmatter or the document of a record cannot be parsed, so it is unread.', blocking=True, note=False), IssueKind(kind='read-side-mismatch', description='A declared read side implements other versions of the specification than Anagraphe.', blocking=True, note=False), IssueKind(kind='unreadable-read-side', description='The file or the pointer of a declared read side yields no mapping of strings.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False), IssueKind(kind='invalid-record-registry', description='The record registry of a selected state of another repository violates its contract.', blocking=True, note=False), IssueKind(kind='renamed-repository', description='A target names a retired repository identifier; the resolver follows it to the successor.', blocking=False, note=False), IssueKind(kind='unknown-repository', description='The resolution context selects no state of a named repository.', blocking=True, note=False), IssueKind(kind='invalid-target-repository', description='A selected state has no identity or another identity, or its configuration is invalid.', blocking=True, note=False), IssueKind(kind='linked-target-path', description='The registered path of a record of another repository names a symbolic link.', blocking=True, note=False), IssueKind(kind='escaping-target-path', description='The registered path of a record of another repository leaves its state.', blocking=True, note=False), IssueKind(kind='stale-target-registry', description='The registered path of a record of another repository names no file, or a record of another identifier.', blocking=True, note=False), IssueKind(kind='invalid-target-state', description='The bytes of a selected state fail the verification of the provider.', blocking=True, note=False), IssueKind(kind='unreadable-target-state', description='A selected state is absent from the machine, or its access is denied.', blocking=False, note=False))*
 
 Every kind of issue that the check can report.
 
