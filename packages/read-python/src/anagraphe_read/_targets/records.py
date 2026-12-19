@@ -13,12 +13,14 @@ unless a rule of the section ``metadata`` declares one.
 The units of a record are the items declared by ``x-identifier`` on the definition of the items of
 an array, the objects declared by ``x-identifier`` on the definition of the value of a property,
 and, in a note, the block anchors of its body. The units of one record share one namespace, so a
-repeated identifier is kept twice. A declared unit identifier outside the pattern ``unit-id`` is no
-unit, and the record keeps it apart for the check to report.
+repeated identifier is kept twice, and the record also keeps the place of each unit holding it for
+the check to report. A declared unit identifier outside the pattern ``unit-id`` is no unit, and the
+record keeps it apart in the same way.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -88,6 +90,9 @@ class Record:  # pylint: disable=too-many-instance-attributes
     conflicts: tuple[tuple[str, Any], ...] = ()
     #: The JSON Pointer and the value of each declared unit identifier outside ``unit-id``.
     invalid_units: tuple[tuple[str, Any], ...] = ()
+    #: The JSON Pointer and the value of each declared unit identifier that another unit holds, then
+    #: each identifier held only by block anchors, whose pointer is empty.
+    duplicate_units: tuple[tuple[str, str], ...] = ()
 
 
 def read_record(
@@ -140,19 +145,19 @@ def parse_record(
         default = Identifier.of(source, data)
         field, identifier = default.keys, default.value
         conflicts = tuple((pointer(*keys), value) for keys, value in default.conflicts)
-    units: list[str] = []
+    declared: dict[str, str] = {}
     invalid: list[tuple[str, Any]] = []
     for declaration in schema.units if schema is not None else ():
         for keys, item in values_at(data, declaration.path):
             unit = _at(item, declaration.identifier)
             if unit is None:
                 continue
+            place = pointer(*keys, *declaration.identifier)
             if matches("unit-id", unit):
-                units.append(unit)
+                declared[place] = unit
             else:
-                invalid.append((pointer(*keys, *declaration.identifier), unit))
-    if body:
-        units.extend(block_anchors(body))
+                invalid.append((place, unit))
+    units = [*declared.values(), *(block_anchors(body) if body else ())]
     return Record(
         rel,
         data,
@@ -164,7 +169,23 @@ def parse_record(
         tuple(units),
         conflicts=conflicts,
         invalid_units=tuple(invalid),
+        duplicate_units=_duplicates(declared, units),
     )
+
+
+def _duplicates(declared: Mapping[str, str], units: list[str]) -> tuple[tuple[str, str], ...]:
+    """Return the place and the identifier of each declared unit whose identifier two units hold,
+    then each identifier that only block anchors repeat, once and without a place.
+
+    Examples
+    --------
+    >>> _duplicates({"/a/0/id": "x", "/a/1/id": "y"}, ["x", "y", "y", "z", "z"])
+    (('/a/1/id', 'y'), ('', 'z'))
+    """
+    repeated = [unit for unit, count in Counter(units).items() if count > 1]
+    located = [(place, unit) for place, unit in declared.items() if unit in repeated]
+    held = set(declared.values())
+    return (*located, *(("", unit) for unit in repeated if unit not in held))
 
 
 def _at(data: Any, path: tuple[str, ...]) -> Any:

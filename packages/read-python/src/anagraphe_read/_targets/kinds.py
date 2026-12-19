@@ -12,7 +12,9 @@ two kinds of a retired identifier. The derivation of the identity of a repositor
 kinds of its former manifest by two warnings, a disagreement of the derived names and a manifest
 left at the root, and the generation of the record registry refuses a repository without
 identity. The keyword ``x-units`` adds two kinds: an invalid declaration, and a value naming no unit
-of the arrays that its field admits.
+of the arrays that its field admits. ADR 0018 adds three kinds on the content of one record: a unit
+identifier held twice, and, for the keyword ``x-own-field``, an invalid declaration and a value
+naming no field of its record.
 """
 
 from __future__ import annotations
@@ -26,9 +28,11 @@ INVALID_TARGET = "invalid-target"
 INVALID_IDENTIFIER_DECLARATION = "invalid-identifier-declaration"
 #: A keyword ``x-target-contract`` that is not a non-empty list of contract identifiers.
 INVALID_TARGET_CONTRACT = "invalid-target-contract"
-#: A keyword ``x-units`` that is not a non-empty list of field paths, each naming an array of the
-#: record whose items are units, or an object of the record that is a unit.
+#: A keyword ``x-units`` that is not a non-empty list of field paths, with or without the wildcard
+#: ``[*]``, each naming arrays of the record whose items are units, or objects that are units.
 INVALID_UNITS_DECLARATION = "invalid-units-declaration"
+#: A keyword ``x-own-field`` holding a value other than true.
+INVALID_OWN_FIELD_DECLARATION = "invalid-own-field-declaration"
 #: A record of a contract declaring ``x-identifier``, holding no value there.
 MISSING_IDENTIFIER = "missing-identifier"
 #: An identifier outside the pattern of ``record-id``, a unit identifier outside the pattern of
@@ -36,6 +40,8 @@ MISSING_IDENTIFIER = "missing-identifier"
 INVALID_IDENTIFIER = "invalid-identifier"
 #: An identifier held by two records of the repository.
 DUPLICATE_IDENTIFIER = "duplicate-identifier"
+#: A unit identifier held by two units of one record.
+DUPLICATE_UNIT = "duplicate-unit"
 #: A remote name and a folder name deriving two different identifiers, without an override.
 IDENTITY_DISAGREEMENT = "identity-disagreement"
 #: A ``repository.yml`` left at the root, whose identity the section ``repository`` now declares.
@@ -54,6 +60,8 @@ UNKNOWN_UNIT = "unknown-unit"
 AMBIGUOUS_UNIT = "ambiguous-unit"
 #: A value of a field declaring ``x-units`` naming no unit that the field admits.
 UNKNOWN_UNIT_REFERENCE = "unknown-unit-reference"
+#: A value of a field declaring ``x-own-field`` naming no field of its record.
+UNKNOWN_FIELD_REFERENCE = "unknown-field-reference"
 #: A target whose record follows no contract that the field admits.
 TARGET_CONTRACT_MISMATCH = "target-contract-mismatch"
 #: A target of a field declaring ``x-target-contract``, whose record declares no contract.
@@ -104,6 +112,7 @@ KINDS: tuple[IssueKind, ...] = (
         "x-units is not a non-empty list of field paths, each naming an array of the record whose "
         "items declare x-identifier, or an object that declares it.",
     ),
+    IssueKind(INVALID_OWN_FIELD_DECLARATION, "x-own-field holds a value other than true."),
     IssueKind(
         MISSING_IDENTIFIER, "A record holds no value at the identifier field of its contract."
     ),
@@ -113,6 +122,7 @@ KINDS: tuple[IssueKind, ...] = (
         "pattern of unit-id, or two key paths of a metadata source hold two identifiers.",
     ),
     IssueKind(DUPLICATE_IDENTIFIER, "Two records of the repository hold one identifier."),
+    IssueKind(DUPLICATE_UNIT, "Two units of one record hold one identifier."),
     IssueKind(
         IDENTITY_DISAGREEMENT,
         "Without an override, the remote name and the folder name derive two identifiers.",
@@ -142,6 +152,10 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(
         UNKNOWN_UNIT_REFERENCE,
         "A value of a field declaring x-units names no unit that the field admits.",
+    ),
+    IssueKind(
+        UNKNOWN_FIELD_REFERENCE,
+        "A value of a field declaring x-own-field names no field of its record.",
     ),
     IssueKind(
         TARGET_CONTRACT_MISMATCH,

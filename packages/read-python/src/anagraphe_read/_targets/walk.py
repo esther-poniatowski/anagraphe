@@ -15,19 +15,22 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from typing import Any
+from typing import Any, Iterator
 
 from anagraphe_read._core.files import walk
 from anagraphe_read._core.issues import Issue, pointer
 from anagraphe_read._core.metadata import MetadataReader
-from anagraphe_read._core.schemas import SchemaReader, values_at
+from anagraphe_read._core.schemas import SchemaReader, Step, values_at
 from anagraphe_read._targets.configuration import TargetConfig
 from anagraphe_read._targets.declarations import Declarations, UnitList, UnitReference
+from anagraphe_read._targets.field_paths import FieldPathError, match_nodes, parse_field_path
 from anagraphe_read._targets.identity import MANIFEST_FILE
 from anagraphe_read._targets.kinds import (
     DUPLICATE_IDENTIFIER,
+    DUPLICATE_UNIT,
     INVALID_IDENTIFIER,
     MISSING_IDENTIFIER,
+    UNKNOWN_FIELD_REFERENCE,
     UNKNOWN_UNIT_REFERENCE,
 )
 from anagraphe_read._targets.records import Record, is_record, read_record
@@ -206,7 +209,12 @@ def identifier_issues(record: Record, table: dict[str, list[Record]]) -> list[Is
 
 
 def unit_issues(record: Record) -> list[Issue]:
-    """Return the issue of each declared unit identifier of a record outside ``unit-id``."""
+    """Return the issue of each declared unit identifier of a record outside ``unit-id``, then of each
+    unit identifier that two units of the record hold: at the field of each declared unit, or at the
+    record when only block anchors hold it."""
+    places: dict[str, list[str]] = {}
+    for place, unit in record.duplicate_units:
+        places.setdefault(unit, []).append(place)
     return [
         Issue(
             record.rel,
@@ -216,7 +224,29 @@ def unit_issues(record: Record) -> list[Issue]:
             locus=place,
         )
         for place, value in record.invalid_units
+    ] + [
+        Issue(
+            record.rel,
+            None,
+            DUPLICATE_UNIT,
+            f"the unit identifier {unit} is also held {_elsewhere(place, places[unit])}",
+            locus=place,
+            discriminator="" if place else unit,
+        )
+        for place, unit in record.duplicate_units
     ]
+
+
+def _elsewhere(place: str, places: list[str]) -> str:
+    """Describe the other units holding an identifier: declared units, or block anchors.
+
+    Examples
+    --------
+    >>> _elsewhere("/a/0/id", ["/a/0/id", "/b/id"]), _elsewhere("/a/0/id", ["/a/0/id"])
+    ('at /b/id', 'by a block anchor')
+    """
+    others = [other for other in places if other != place]
+    return f"at {', '.join(others)}" if others else "by a block anchor"
 
 
 def unit_reference_issues(record: Record) -> list[Issue]:
@@ -229,29 +259,61 @@ def unit_reference_issues(record: Record) -> list[Issue]:
     issues: list[Issue] = []
     for reference in record.schema.references if record.schema is not None else ():
         admitted = _units_of(record, reference)
-        for keys, value in values_at(record.data, reference.path):
-            named = (
-                [(keys, value)]
-                if isinstance(value, str)
-                else (
-                    [((*keys, number), item) for number, item in enumerate(value)]
-                    if isinstance(value, list)
-                    else []
-                )
+        issues.extend(
+            Issue(
+                record.rel,
+                None,
+                UNKNOWN_UNIT_REFERENCE,
+                f"{value!r} names no unit of {', '.join(units.text for units in reference.lists)}",
+                locus=place,
             )
-            issues.extend(
-                Issue(
-                    record.rel,
-                    None,
-                    UNKNOWN_UNIT_REFERENCE,
-                    f"{item!r} names no unit of "
-                    f"{', '.join(units.text for units in reference.lists)}",
-                    locus=pointer(*place),
-                )
-                for place, item in named
-                if isinstance(item, str) and item not in admitted
-            )
+            for place, value in _strings(record.data, reference.path)
+            if value not in admitted
+        )
     return issues
+
+
+def field_reference_issues(record: Record) -> list[Issue]:
+    """Return the issue of each value of a field declaring ``x-own-field`` that names no field of the
+    record: a string that is no field path, the empty path, or a path that reaches no node."""
+    issues: list[Issue] = []
+    for path in record.schema.own_fields if record.schema is not None else ():
+        for place, value in _strings(record.data, path):
+            defect = _field_defect(record.data, value)
+            if defect is not None:
+                issues.append(Issue(record.rel, None, UNKNOWN_FIELD_REFERENCE, defect, locus=place))
+    return issues
+
+
+def _field_defect(data: Any, value: str) -> str | None:
+    """Return why a string names no field of a document, None when it names one.
+
+    Examples
+    --------
+    >>> _field_defect({"a": [{"b": None}]}, "a[0].b") is None
+    True
+    >>> _field_defect({"a": 1}, "b"), _field_defect({"a": 1}, "")
+    ("'b' names no field of the record", "'' names no field of the record")
+    """
+    try:
+        path = parse_field_path(value)
+    except FieldPathError as error:
+        return str(error)
+    if path and match_nodes(path, data):
+        return None
+    return f"{value!r} names no field of the record"
+
+
+def _strings(data: Any, path: tuple[Step, ...]) -> Iterator[tuple[str, str]]:
+    """Yield the JSON Pointer and the value of each string of a field: the value itself, or each
+    string of an array."""
+    for keys, value in values_at(data, path):
+        if isinstance(value, str):
+            yield pointer(*keys), value
+        elif isinstance(value, list):
+            for number, item in enumerate(value):
+                if isinstance(item, str):
+                    yield pointer(*keys, number), item
 
 
 def _units_of(record: Record, reference: UnitReference) -> frozenset[str]:
@@ -260,15 +322,12 @@ def _units_of(record: Record, reference: UnitReference) -> frozenset[str]:
 
 
 def _identifiers(data: Any, units: UnitList) -> list[str]:
-    """Return the identifier of each unit at the field path of ``units``: each item of an array,
-    or a single object; an identifier outside the pattern ``unit-id`` is no unit."""
-    node = data
-    for part in units.path:
-        if isinstance(part, int):
-            node = node[part] if isinstance(node, list) and part < len(node) else None
-        else:
-            node = node.get(part) if isinstance(node, dict) else None
-    held = [node] if units.single else node if isinstance(node, list) else []
+    """Return the identifier of each unit at each node that the field path of ``units`` names: each
+    item of an array, or a single object; an identifier outside the pattern ``unit-id`` is no unit.
+    """
+    held: list[Any] = []
+    for _, node in match_nodes(units.path, data):
+        held.extend([node] if units.single else node if isinstance(node, list) else [])
     identifiers: list[str] = []
     for item in held:
         value = item

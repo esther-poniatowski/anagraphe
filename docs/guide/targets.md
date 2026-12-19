@@ -102,10 +102,11 @@ A unit is a place inside a record that a target can name:
 - in a Markdown note, a block anchor, named without its caret: `{id: mixture-input, unit:
   definition}` names the block `^definition` of the note declaring `id: mixture-input`.
 
-A heading is not a unit. The units of one record share one namespace. An identifier of an item or
-of a single object outside the pattern of a unit identifier, such as `eta.rep`, is no unit, and the
-check reports it as `invalid-identifier` at the field of the identifier. The keyword `x-identifier`
-is not read inside a branch of `anyOf` or `oneOf`.
+A heading is not a unit. The units of one record share one namespace, so the check reports an
+identifier that two units hold as `duplicate-unit`. An identifier of an item or of a single object
+outside the pattern of a unit identifier, such as `eta.rep`, is no unit, and the check reports it as
+`invalid-identifier` at the field of the identifier. The keyword `x-identifier` is not read inside a
+branch of `anyOf` or `oneOf`.
 
 ```yaml
 properties:
@@ -165,8 +166,32 @@ $defs:
 
 In a record of this schema, each entry of `inputs` names a move or a posit of the same record, and
 `determines` names the single sought or a move. The check of the targets reports each identifier
-that names no admitted unit, as the section "Check the targets" below lists. The [logical targets
+that names no admitted unit, as the section "Check the targets" below lists.
+
+An array of units may be nested in the items of another array. The wildcard `[*]` then names that
+array in every item: in a record whose `messages` each hold an array `moves`, the entry
+`messages[*].moves` admits the moves of every message. The [logical targets
 specification](../specification/logical-targets.md) states the reading of the keyword.
+
+## Declare a reference to a field of the same record
+
+A field whose value names a field of the same record declares `x-own-field: true`. The value is a
+field path from the root of the record, or an array of such paths. For example, a list of decisions
+may name the fields that each decision fixes:
+
+```yaml
+decisions:
+  type: array
+  items:
+    properties:
+      affects:
+        x-own-field: true
+        type: array
+        items: {type: string}
+```
+
+In a record of this schema, `affects: [identity.label, scope.questions]` names two fields of the
+record. The check reports a path that reaches no field as `unknown-field-reference`.
 
 ## Declare a target field
 
@@ -220,9 +245,11 @@ reports the identifiers and the targets of the selected files:
 | `invalid-identifier-declaration` | error | `x-identifier` is not a dotted path of property names, or names no property of its schema |
 | `invalid-target-contract` | error | `x-target-contract` is not a non-empty list of contract identifiers |
 | `invalid-units-declaration` | error | `x-units` is not a non-empty list of field paths, each naming an array of the record whose items declare `x-identifier` or an object that declares it; the field is not checked |
+| `invalid-own-field-declaration` | error | `x-own-field` holds a value other than `true`; the field is not checked |
 | `missing-identifier` | error | a record of a contract whose schema declares `x-identifier` holds no value there |
 | `invalid-identifier` | error | an identifier lies outside the pattern of a record identifier, the identifier of an item or of a single object lies outside the pattern of a unit identifier, or a later key path of the metadata source holds another identifier; reported at the field |
 | `duplicate-identifier` | error | two records of the repository hold one identifier; reported at each record |
+| `duplicate-unit` | error | two units of one record hold one identifier; reported at the identifier of each declared unit, or once at the record when only block anchors hold it |
 | `identity-disagreement` | warning | no override is declared, and the remote and the folder name two different identifiers; reported at the configuration file |
 | `retired-repository-manifest` | warning | a `repository.yml` is left at the root |
 | `unknown-record` | error | no record of the repository holds the identifier of a target of the same repository, and the identifier is not retired |
@@ -232,6 +259,7 @@ reports the identifiers and the targets of the selected files:
 | `unknown-unit` | error | the record of a target holds no unit of its identifier |
 | `ambiguous-unit` | error | two units of the record of a target hold its identifier |
 | `unknown-unit-reference` | error | a value of a field declaring `x-units` names no unit that the field admits; reported at the value |
+| `unknown-field-reference` | error | a value of a field declaring `x-own-field` names no field of its record; reported at the value |
 | `target-contract-mismatch` | error | the contract of the record of a target matches no entry of `x-target-contract` |
 | `unbound-target` | error | the field declares `x-target-contract`, and the record of its target declares no contract |
 | `unreadable-record` | error | the frontmatter or the document of a record cannot be parsed |
@@ -243,8 +271,9 @@ identifier of the repository or one of its former identifiers. A repository with
 therefore resolves only its targets without `repository`, and those naming one of its former
 identifiers. The record resolver reads every other target, with the findings that the section
 "Resolve targets into other repositories" below lists. A target naming a duplicated identifier
-receives no finding of its own, since `duplicate-identifier` reports its cause. A duplicated unit is
-reported only through a target that names it.
+receives no finding of its own, since `duplicate-identifier` reports its cause. A target naming a
+duplicated unit is reported as `ambiguous-unit`, beside the `duplicate-unit` of its record, because the
+record may belong to a repository that the check does not read in full.
 
 The section `records` names the record registry, so the check reads the retired identifiers only
 when that section is declared. For a target naming an identifier retired by a rename, the check

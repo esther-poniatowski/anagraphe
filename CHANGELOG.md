@@ -16,6 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   order of the `properties` at the root of the metadata schema. `anagraphe indexes check` and
   `anagraphe check` report a frontmatter that breaks this order as `unordered-keys`, whether or not
   an index lists its file. The [ADR 0017](docs/adr/0017-ordered-metadata.md) records the decision.
+- An entry of `x-units` admits the wildcard `[*]`, so that `messages[*].moves` names the units of the
+  arrays nested in the items of `messages`. The field `path` of a `UnitList` is now a field-path
+  pattern in both read sides.
+- The schema keyword `x-own-field: true` declares a field whose values are field paths of the same
+  record. `anagraphe targets check` reports a value that names no field as `unknown-field-reference`,
+  and another value of the keyword as `invalid-own-field-declaration`.
+- The [ADR 0018](docs/adr/0018-references-within-one-record.md) records the decision on the references
+  within one record.
+
+### Changed
+
+- **Breaking.** `anagraphe targets check` reports a unit identifier that two units of one record hold
+  as `duplicate-unit`, an error, whether or not a target names it. The check read such a repetition
+  only through a target before, as `ambiguous-unit`.
 
 ## [0.19.0] - 2026-12-19
 

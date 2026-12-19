@@ -279,7 +279,17 @@ def test_a_reference_naming_no_unit_of_its_arrays_is_reported(tmp_path: Path) ->
 
 @pytest.mark.parametrize(
     "declaration",
-    ["[]", "ingredients", "['ingredients[']", "[3]", "[actions.id]", "['']", "[undeclared]"],
+    [
+        "[]",
+        "ingredients",
+        "['ingredients[']",
+        "[3]",
+        "[actions.id]",
+        "['']",
+        "[undeclared]",
+        "['*']",
+        "['ingredients[*]']",
+    ],
 )
 def test_an_invalid_units_declaration_is_reported(tmp_path: Path, declaration: str) -> None:
     """A declaration that is no list of field paths, or names no array whose items declare
@@ -288,6 +298,26 @@ def test_an_invalid_units_declaration_is_reported(tmp_path: Path, declaration: s
     record = "_schema: test:recipe@1\nid: d\nroot: ghost\ningredients: [{name: p}]\nactions: []\n"
     assert _recipe(tmp_path, record, schema) == [
         ["recipe.schema.yml", "invalid-units-declaration", "/properties/root/x-units"]
+    ]
+
+
+def test_a_repeated_unit_names_the_other_places(tmp_path: Path) -> None:
+    """The detail of duplicate-unit names the other declared units holding the identifier, and the
+    issues of two block anchors repeated in one note remain distinct."""
+    _recipe(
+        tmp_path,
+        "_schema: test:recipe@1\nid: d\ningredients: [{name: p}]\nactions: [{id: p}]\n",
+    )
+    _write(tmp_path, {"n.md": "One. ^a\n\nTwo. ^a\n\nThree. ^b\n\nFour. ^b\n"})
+    config = load_config(tmp_path, tmp_path / "anagraphe.yml")
+    assert config.targets is not None
+    checker = TargetChecker(config.reading)
+    details = [issue.detail for issue in checker.check().issues]
+    assert details == [
+        "/actions/0/id: the unit identifier p is also held at /ingredients/0/name",
+        "/ingredients/0/name: the unit identifier p is also held at /actions/0/id",
+        "the unit identifier a is also held by a block anchor",
+        "the unit identifier b is also held by a block anchor",
     ]
 
 

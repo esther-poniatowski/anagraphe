@@ -616,7 +616,9 @@ cases:
   - [cite.yml, unknown-unit, /cites/1]
   - [cite.yml, unknown-unit, /source]
 - id: ambiguous-unit
-  note: The units of a record share one namespace, which a block anchor and an item may both enter.
+  note: >-
+    The units of a record share one namespace, which a block anchor and an item may both enter. The
+    record reports its repeated identifier, and each target naming it is ambiguous.
   files:
     notes/twice.md: "---\nid: twice\n---\nOne. ^claim\n\nTwo. ^claim\n"
     courses/one.yml: |
@@ -635,6 +637,9 @@ cases:
   issues:
   - [cite.yml, ambiguous-unit, /cites/0]
   - [cite.yml, ambiguous-unit, /source]
+  - [courses/one.yml, duplicate-unit, /lessons/0/id]
+  - [courses/one.yml, duplicate-unit, /lessons/1/id]
+  - [notes/twice.md, duplicate-unit, '']
 - id: unit-reference
   note: >-
     A string and each string of an array name a unit of an admitted array, and a position of a
@@ -734,11 +739,154 @@ cases:
   issues:
   - [recipes/d.yml, unknown-unit-reference, /last]
   - [recipes/f.yml, unknown-unit-reference, /last]
+- id: duplicate-unit
+  note: >-
+    The units of a record share one namespace: an identifier repeated in one array, in two arrays,
+    or by an array and a single object is reported at each declared unit holding it. An identifier
+    outside the pattern unit-id is no unit, so its repetition is reported as invalid alone.
+  files:
+    recipes/d.yml: |
+      _schema: test:recipe@1
+      id: d
+      dish: {id: c}
+      ingredients: [{name: p}, {name: p.q}, {name: p.q}]
+      actions: [{id: a}, {id: a}, {id: p}, {id: b}, {id: c}]
+  issues:
+  - [recipes/d.yml, duplicate-unit, /actions/0/id]
+  - [recipes/d.yml, duplicate-unit, /actions/1/id]
+  - [recipes/d.yml, duplicate-unit, /actions/2/id]
+  - [recipes/d.yml, duplicate-unit, /actions/4/id]
+  - [recipes/d.yml, duplicate-unit, /dish/id]
+  - [recipes/d.yml, duplicate-unit, /ingredients/0/name]
+  - [recipes/d.yml, invalid-identifier, /ingredients/1/name]
+  - [recipes/d.yml, invalid-identifier, /ingredients/2/name]
+- id: duplicate-block-anchor
+  note: >-
+    A block anchor has no key path, so an identifier that only block anchors repeat is reported at
+    the record, once.
+  files:
+    notes/twice.md: |
+      ---
+      id: twice
+      ---
+      A claim. ^claim
+
+      Its repetition. ^claim
+
+      Another repetition. ^claim
+
+      A definition. ^definition
+  issues:
+  - [notes/twice.md, duplicate-unit, '']
+- id: unit-reference-through-a-wildcard
+  note: >-
+    The wildcard [*] of an entry steps into every item of an array, so that one entry names the
+    units of the arrays nested in the items of another, and the single object held by each item. A
+    string naming no unit of these places is reported.
+  files:
+    schemas/recipe.schema.yml: |
+      properties:
+        _schema: {const: test:recipe@1}
+        stages:
+          type: array
+          items:
+            properties:
+              steps:
+                type: array
+                items:
+                  x-identifier: id
+                  properties:
+                    id: {type: string}
+              tool:
+                x-identifier: id
+                properties:
+                  id: {type: string}
+        steps: {x-units: ['stages[*].steps']}
+        tools: {x-units: ['stages[*].tool']}
+        both: {x-units: ['stages[*].tool', 'stages[0].steps']}
+    recipes/d.yml: |
+      _schema: test:recipe@1
+      id: d
+      stages:
+        - {steps: [{id: a}, {id: b}], tool: {id: oven}}
+        - {tool: {id: pan}}
+        - {steps: [{id: c}]}
+      steps: [a, c, oven, ghost]
+      tools: [oven, pan, a]
+      both: [pan, b, c]
+  issues:
+  - [recipes/d.yml, unknown-unit-reference, /both/2]
+  - [recipes/d.yml, unknown-unit-reference, /steps/2]
+  - [recipes/d.yml, unknown-unit-reference, /steps/3]
+  - [recipes/d.yml, unknown-unit-reference, /tools/2]
+- id: own-field-reference
+  note: >-
+    A string, and each string of an array, is the field path of a node of the record: a key, a
+    position, or a key whose value is null. A value of another type names no field, and the
+    validation of the record judges it.
+  files:
+    schemas/recipe.schema.yml: |
+      properties:
+        _schema: {const: test:recipe@1}
+        fixes: {x-own-field: true}
+    recipes/d.yml: |
+      _schema: test:recipe@1
+      id: d
+      dish: {name: pie, sauce: null}
+      steps: [{id: a}]
+      fixes: [dish, dish.name, dish.sauce, 'steps[0].id', 3]
+    recipes/e.yml: |
+      _schema: test:recipe@1
+      id: e
+      fixes: id
+  issues: []
+- id: unknown-own-field-reference
+  note: >-
+    A field path reaching no node, a string that is no field path, a pattern, and the empty path,
+    which names the whole record, name no field.
+  files:
+    schemas/recipe.schema.yml: |
+      properties:
+        _schema: {const: test:recipe@1}
+        fixes: {x-own-field: true}
+    recipes/d.yml: |
+      _schema: test:recipe@1
+      id: d
+      steps: [{id: a}]
+      fixes: [dish, 'steps[1]', steps.id, 'steps[', 'steps[*]', '']
+    recipes/e.yml: |
+      _schema: test:recipe@1
+      id: e
+      fixes: ghost
+  issues:
+  - [recipes/d.yml, unknown-field-reference, /fixes/0]
+  - [recipes/d.yml, unknown-field-reference, /fixes/1]
+  - [recipes/d.yml, unknown-field-reference, /fixes/2]
+  - [recipes/d.yml, unknown-field-reference, /fixes/3]
+  - [recipes/d.yml, unknown-field-reference, /fixes/4]
+  - [recipes/d.yml, unknown-field-reference, /fixes/5]
+  - [recipes/e.yml, unknown-field-reference, /fixes]
+- id: invalid-own-field-declaration
+  note: The keyword admits the value true alone; its field is then not checked.
+  files:
+    schemas/recipe.schema.yml: |
+      properties:
+        _schema: {const: test:recipe@1}
+        fixes: {x-own-field: false}
+        names: {x-own-field: [dish]}
+    recipes/d.yml: |
+      _schema: test:recipe@1
+      id: d
+      fixes: ghost
+      names: ghost
+  issues:
+  - [schemas/recipe.schema.yml, invalid-own-field-declaration, /properties/fixes/x-own-field]
+  - [schemas/recipe.schema.yml, invalid-own-field-declaration, /properties/names/x-own-field]
 - id: invalid-units-declaration
   note: >-
     A list that is empty, a value that is no list, an entry that is no field path, an entry naming
-    an array whose items declare no x-identifier, and an entry naming no array; each field is then
-    not checked.
+    an array whose items declare no x-identifier, an entry naming no array, and an entry holding the
+    wildcard *, or ending on the wildcard [*]; each field is then not checked.
   files:
     schemas/recipe.schema.yml: |
       properties:
@@ -760,6 +908,8 @@ cases:
         number: {x-units: [3]}
         anonymous: {x-units: [remarks]}
         absent: {x-units: [ingredients, missing]}
+        keys: {x-units: ['*']}
+        items: {x-units: ['ingredients[*]']}
     recipes/d.yml: |
       _schema: test:recipe@1
       id: d
@@ -771,10 +921,14 @@ cases:
       number: ghost
       anonymous: r
       absent: ghost
+      keys: ghost
+      items: ghost
   issues:
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/absent/x-units]
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/anonymous/x-units]
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/empty/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/items/x-units]
+  - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/keys/x-units]
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/number/x-units]
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/scalar/x-units]
   - [schemas/recipe.schema.yml, invalid-units-declaration, /properties/unparsed/x-units]

@@ -121,17 +121,23 @@ each a `unit-id`, and, in a Markdown record, the names of its block anchors, eac
 declared identifier of an item or of a single object, other than null, that lies outside the
 pattern `unit-id` is no unit; it is a finding `invalid-identifier`, located at the field of the
 identifier, as for a record identifier. A single object absent from the record, or whose identifier
-is null, holds no unit. A heading is not a unit. The units of one record share one namespace, so a
-unit declared twice is ambiguous. The items of a mapping keyed by identifier, reached through
-`additionalProperties`, are not units in this version.
+is null, holds no unit. A heading is not a unit. The items of a mapping keyed by identifier, reached
+through `additionalProperties`, are not units in this version.
+
+The units of one record share one namespace, so each identifier names one unit of the record. An
+identifier held by two units is a finding `duplicate-unit`, located at the field of the identifier of
+each declared unit holding it. A block anchor has no key path, so an identifier that only block
+anchors hold twice yields one finding located at the record. A target naming a duplicated unit is
+ambiguous, whether or not the citing repository checks the record that it names.
 
 ## References to units of the same record
 
 The keyword `x-units` declares a field whose values name units of the same record. It holds a
 non-empty list of field paths, each read as the [field-path specification](field-paths.md) states,
-from the root of the record. A key of a path steps into a property, and a position steps into the
-items of an array. Each field path names units of the record in one of two forms, tried in this
-order:
+from the root of the record. An entry may hold the wildcard `[*]` of a field-path pattern. A key of a
+path steps into a property, a position into one item of an array, and the wildcard `[*]` into every
+item of an array. Therefore, `messages[*].moves` names the array `moves` of every message. Each entry
+names units of the record in one of two forms, tried in this order:
 
 1. an array whose items are units: the definition of the items of the named array declares
    `x-identifier`;
@@ -142,10 +148,11 @@ In both forms, `x-identifier` is read outside `anyOf` and `oneOf`, as the sectio
 units" states: on the definition of the items of the named array, or on the definition reached by
 the path. The identifier of a single object must match the pattern `unit-id`, as the identifier of
 an item must; an identifier outside that pattern is no unit. A list that is empty, an entry that is
-no field path, and an entry naming neither form make the declaration invalid, a finding
-`invalid-units-declaration` located at the keyword, and the field is then not checked. An entry
-whose last segment is a position thus names no single object, even when the items of its array
-declare `x-identifier`. One declaration may mix the two forms.
+no field path, an entry holding the wildcard `*`, and an entry naming neither form make the
+declaration invalid, a finding `invalid-units-declaration` located at the keyword, and the field is
+then not checked. The wildcard `*` is excluded because the values of a mapping under undeclared keys
+are no units. An entry whose last segment is a position or `[*]` names no single object, even when the
+items of its array declare `x-identifier`. One declaration may mix the two forms.
 
 The keyword is read on every node of the schema of a contract that has a key path, as
 `x-target-contract` is read. A value of the field is a string, or an array whose strings are each a
@@ -158,6 +165,20 @@ named by each declaration.
 
 The identifier of a unit stays its own value: a reference to a unit of the same record names no
 record and no repository, so it is no logical target, and a rename of the record leaves it valid.
+
+## References to fields of the same record
+
+The keyword `x-own-field` declares a field whose values name fields of the same record. Its only value
+is `true`; another value is a finding `invalid-own-field-declaration` located at the keyword, and the
+field is then not checked. The keyword is read on every node of the schema of a contract that has a
+key path, as `x-units` is read.
+
+A value of the field is a string, or an array whose strings are each a value. Each such string is a
+field path from the root of the record, without a wildcard, and names a node of that record, as the
+expansion of the [field-path specification](field-paths.md) states. A key whose value is null is a
+node. A string that is no field path, a path that reaches no node, and the empty path, which names the
+whole record, are a finding `unknown-field-reference`, located at the string. A value of another type
+names no field, and the validation of the record against its schema judges it.
 
 ## Identity
 

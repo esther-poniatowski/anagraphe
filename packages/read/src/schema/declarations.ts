@@ -15,13 +15,21 @@
  * - `x-implements` on a node of the root names the contracts that the records also implement;
  * - `x-units` on a node lists the field paths, from the root of the record, of the units that its
  *   values name: each path names an array whose items `x-identifier` declares as units, or an
- *   object that `x-identifier` declares as a single unit.
+ *   object that `x-identifier` declares as a single unit. The wildcard `[*]` of a path steps into
+ *   every item of an array, so that one path names the arrays nested in the items of another;
+ * - `x-own-field: true` on a node makes each of its values the field path of a field of the same
+ *   record.
  *
  * A node reached through `anyOf` or `oneOf` describes only the values matching its branch, so its
  * `x-identifier` is not read, and a value of its target field is a target only when it is a
  * mapping.
  */
-import { FieldPathError, parseFieldPath, type Segment } from "../field-path.js";
+import {
+  ANY_KEY,
+  FieldPathError,
+  parseFieldPathPattern,
+  type PatternSegment,
+} from "../field-path.js";
 import { pathKey, pointer, properties, type KeyPath, type Step } from "../key-path.js";
 import type { LoadedSchema } from "../ports.js";
 import { ADDRESSING_ID, PROPERTY_PATH, TARGET_REFERENCE } from "../resources.js";
@@ -36,12 +44,16 @@ export const TARGET_CONTRACT = "x-target-contract";
 export const IMPLEMENTS = "x-implements";
 /** The keyword naming the arrays of units of the same record that the values of a field name. */
 export const UNITS = "x-units";
+/** The keyword declaring that the values of a field name fields of the same record. */
+export const OWN_FIELD = "x-own-field";
 /** The kind of problem of an invalid `x-identifier`. */
 export const INVALID_IDENTIFIER_DECLARATION = "invalid-identifier-declaration";
 /** The kind of problem of an invalid `x-target-contract`. */
 export const INVALID_TARGET_CONTRACT = "invalid-target-contract";
 /** The kind of problem of an invalid `x-units`. */
 export const INVALID_UNITS_DECLARATION = "invalid-units-declaration";
+/** The kind of problem of an `x-own-field` holding a value other than `true`. */
+export const INVALID_OWN_FIELD_DECLARATION = "invalid-own-field-declaration";
 
 /** A field of a record whose values are logical targets. */
 export interface TargetField {
@@ -69,12 +81,13 @@ export interface UnitDeclaration {
 }
 
 /**
- * The units of a record named by an entry of `x-units`: the items of an array, or a single object.
+ * The units of a record named by an entry of `x-units`: the items of an array, or a single object,
+ * in each place that the wildcards of the entry reach.
  */
 export interface UnitList {
-  /** The entry as written, a field path from the root of the record. */
+  /** The entry as written, a field path from the root of the record, with or without `[*]`. */
   readonly text: string;
-  readonly path: readonly Segment[];
+  readonly path: readonly PatternSegment[];
   /** The field of the identifier of each unit, from its declaration of units. */
   readonly identifier: readonly string[];
   /** Whether the entry names a single object, rather than an array whose items are units. */
@@ -103,6 +116,8 @@ export interface Declarations {
    * unit named by each of its declarations.
    */
   readonly references: readonly UnitReference[];
+  /** The key path of each field declaring `x-own-field`, whose values name fields of the record. */
+  readonly ownFields: readonly KeyPath[];
   /** The invalid declarations and the unresolved references met, each once. */
   readonly problems: readonly SchemaProblem[];
 }
@@ -120,6 +135,7 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
   const contracts = new Map<string, (readonly string[])[]>();
   const implemented = new Set<string>();
   const referencing: (SchemaNode & { readonly path: KeyPath })[] = [];
+  const ownFields = new Map<string, KeyPath>();
   for (const node of nodes) {
     const { value, path } = node;
     const last = path[path.length - 1];
@@ -156,6 +172,14 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
       for (const name of names(value[IMPLEMENTS])) implemented.add(name);
     }
     if (UNITS in value) referencing.push(node);
+    if (OWN_FIELD in value) {
+      if (value[OWN_FIELD] === true) ownFields.set(pathKey(path), path);
+      else {
+        const written = JSON.stringify(value[OWN_FIELD]);
+        const detail = `${OWN_FIELD} must be true, not ${written}`;
+        problem(problems, INVALID_OWN_FIELD_DECLARATION, node, OWN_FIELD, detail);
+      }
+    }
   }
   const declared = new Map(
     [...units.values()].map((unit) => [pathKey(unit.path), unit.identifier] as const),
@@ -176,6 +200,7 @@ export function readDeclarations(schema: LoadedSchema): Declarations {
     })),
     implements: [...implemented],
     references: [...references.values()],
+    ownFields: [...ownFields.values()],
     problems,
   };
 }
@@ -231,8 +256,9 @@ function identifierField(
  * Returns the units named by the `x-units` of a node, `null` after recording why the declaration is
  * invalid: it is no non-empty list, an entry is no field path, or an entry names neither an array
  * whose items declare `x-identifier` nor an object that declares it. A key of a field path steps
- * into a property, and a position into the items of an array; only a path whose last segment is a
- * key names a single object.
+ * into a property, and a position or the wildcard `[*]` into the items of an array; only a path
+ * whose last segment is a key names a single object. The wildcard `*` is invalid, since the values
+ * of a mapping under undeclared keys are no units.
  *
  * @param declared The field of the identifier of each declaration of units, by the key of its key
  *   path: the key path of the items of an array, or of a single object.
@@ -255,17 +281,20 @@ function unitLists(
   for (const entry of value as unknown[]) {
     const written = JSON.stringify(entry) ?? String(entry);
     if (typeof entry !== "string") return invalid(`${UNITS} entry ${written} is not a field path`);
-    let path: Segment[];
+    let path: PatternSegment[];
     try {
-      path = parseFieldPath(entry);
+      path = parseFieldPathPattern(entry);
     } catch (error) {
       if (!(error instanceof FieldPathError)) throw error;
       return invalid(`${UNITS} entry ${written}: ${error.message}`);
     }
+    if (path.includes(ANY_KEY)) {
+      return invalid(`${UNITS} entry ${written} holds the wildcard *, and admits only [*]`);
+    }
     const steps: Step[] = path.map((segment) =>
-      typeof segment === "number"
-        ? { kind: "items", start: 0 }
-        : { kind: "property", name: segment },
+      typeof segment === "string"
+        ? { kind: "property", name: segment }
+        : { kind: "items", start: 0 },
     );
     let identifier = declared.get(pathKey([...steps, { kind: "items", start: 0 }]));
     const single = identifier === undefined && typeof path[path.length - 1] === "string";

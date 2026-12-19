@@ -1,7 +1,7 @@
 """
 The declarations that the schema of a contract makes for the logical targets.
 
-The walk of :mod:`anagraphe_read._core.schemas` reads five keywords on the nodes of the schema, each node
+The walk of :mod:`anagraphe_read._core.schemas` reads six keywords on the nodes of the schema, each node
 taken with the key path of the values that it describes:
 
 - ``x-identifier`` on a node of the root, reached through ``allOf`` and ``$ref``, names the field
@@ -17,7 +17,10 @@ taken with the key path of the values that it describes:
   implement;
 - ``x-units`` on a node lists the field paths, from the root of the record, of the units that its
   values name: each path names an array whose items ``x-identifier`` declares as units, or an
-  object that ``x-identifier`` declares as a single unit.
+  object that ``x-identifier`` declares as a single unit. The wildcard ``[*]`` of a path steps into
+  every item of an array, so that one path names the arrays nested in the items of another;
+- ``x-own-field: true`` on a node makes each of its values the field path of a field of the same
+  record.
 
 A node reached through ``anyOf`` or ``oneOf`` describes only the values matching its branch. Its
 ``x-identifier`` is therefore not read, and a value of its target field is read as a target only
@@ -38,9 +41,15 @@ from anagraphe_read._core.schemas import (
     SchemaReader,
     Step,
 )
-from anagraphe_read._targets.field_paths import FieldPath, FieldPathError, parse_field_path
+from anagraphe_read._targets.field_paths import (
+    ANY_KEY,
+    FieldPathError,
+    PatternSegment,
+    parse_field_path_pattern,
+)
 from anagraphe_read._targets.kinds import (
     INVALID_IDENTIFIER_DECLARATION,
+    INVALID_OWN_FIELD_DECLARATION,
     INVALID_TARGET_CONTRACT,
     INVALID_UNITS_DECLARATION,
 )
@@ -55,6 +64,8 @@ TARGET_CONTRACT = "x-target-contract"
 IMPLEMENTS = "x-implements"
 #: The keyword naming the arrays of units of the same record that the values of a field name.
 UNITS = "x-units"
+#: The keyword declaring that the values of a field name fields of the same record.
+OWN_FIELD = "x-own-field"
 
 
 @dataclass(frozen=True)
@@ -84,11 +95,11 @@ class UnitDeclaration:
 @dataclass(frozen=True)
 class UnitList:
     """The units of a record named by an entry of ``x-units``: the items of an array, or a single
-    object."""
+    object, in each place that the wildcards of the entry reach."""
 
-    #: The entry as written, a field path from the root of the record.
+    #: The entry as written, a field path from the root of the record, with or without ``[*]``.
     text: str
-    path: FieldPath
+    path: tuple[PatternSegment, ...]
     #: The field of the identifier of each unit, from its declaration of units.
     identifier: tuple[str, ...]
     #: Whether the entry names a single object, rather than an array whose items are units.
@@ -119,6 +130,8 @@ class ContractSchema:
     #: The fields declaring ``x-units``, one entry per valid declaration; a value of the field
     #: names a unit named by each of its declarations.
     references: tuple[UnitReference, ...] = ()
+    #: The key path of each field declaring ``x-own-field``, whose values name fields of the record.
+    own_fields: tuple[tuple[Step, ...], ...] = ()
 
 
 @dataclass
@@ -154,6 +167,7 @@ class Declarations:
         contracts: dict[tuple[Step, ...], list[tuple[str, ...]]] = {}
         implements: dict[str, None] = {}
         referencing: list[SchemaNode] = []
+        own_fields: dict[tuple[Step, ...], None] = {}
         for node in nodes:
             assert node.path is not None
             value = node.value
@@ -174,6 +188,8 @@ class Declarations:
                 implements.update(dict.fromkeys(_names(value[IMPLEMENTS])))
             if UNITS in value:
                 referencing.append(node)
+            if OWN_FIELD in value and self._own_field(node):
+                own_fields[node.path] = None
         references: dict[UnitReference, None] = {}
         for node in referencing:
             lists = self._unit_lists(node, {unit.path: unit.identifier for unit in units})
@@ -190,7 +206,21 @@ class Declarations:
             ),
             tuple(implements),
             tuple(references),
+            tuple(own_fields),
         )
+
+    def _own_field(self, node: SchemaNode) -> bool:
+        """Whether the ``x-own-field`` of a node is valid, after recording why it is not."""
+        value: Any = node.value[OWN_FIELD]
+        if value is True:
+            return True
+        self._problem(
+            INVALID_OWN_FIELD_DECLARATION,
+            node,
+            node.at + pointer(OWN_FIELD),
+            f"{OWN_FIELD} must be true, not {value!r}",
+        )
+        return False
 
     def _identifier(
         self, node: SchemaNode, paths: set[tuple[Step, ...] | None]
@@ -227,9 +257,10 @@ class Declarations:
         declaration is invalid.
 
         Each entry is a field path from the root of the record. A key of the path steps into a
-        property, and a position into the items of an array. The path names an array whose items a
-        declaration of units covers, else, when its last segment is a key, an object that a
-        declaration of units makes a single unit.
+        property, and a position or the wildcard ``[*]`` into the items of an array. The path names
+        an array whose items a declaration of units covers, else, when its last segment is a key, an
+        object that a declaration of units makes a single unit. The wildcard ``*`` is invalid, since
+        the values of a mapping under undeclared keys are no units.
         """
         value: Any = node.value[UNITS]
         at = node.at + pointer(UNITS)
@@ -244,7 +275,7 @@ class Declarations:
         lists: list[UnitList] = []
         for entry in value:
             try:
-                path = parse_field_path(entry) if isinstance(entry, str) else None
+                path = parse_field_path_pattern(entry) if isinstance(entry, str) else None
             except FieldPathError as error:
                 self._problem(
                     INVALID_UNITS_DECLARATION, node, at, f"{UNITS} entry {entry!r}: {error}"
@@ -258,7 +289,15 @@ class Declarations:
                     f"{UNITS} entry {entry!r} is not a field path",
                 )
                 return None
-            steps = tuple(Items() if isinstance(part, int) else Property(part) for part in path)
+            if ANY_KEY in path:
+                self._problem(
+                    INVALID_UNITS_DECLARATION,
+                    node,
+                    at,
+                    f"{UNITS} entry {entry!r} holds the wildcard *, and admits only [*]",
+                )
+                return None
+            steps = tuple(Property(part) if isinstance(part, str) else Items() for part in path)
             identifier = units.get((*steps, Items()))
             single = identifier is None and bool(path) and isinstance(path[-1], str)
             if single:

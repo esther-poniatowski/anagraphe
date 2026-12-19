@@ -64,6 +64,7 @@ export {
 } from "./field-path.js";
 export {
   INVALID_IDENTIFIER_DECLARATION,
+  INVALID_OWN_FIELD_DECLARATION,
   INVALID_TARGET_CONTRACT,
   INVALID_UNITS_DECLARATION,
   readDeclarations,
@@ -75,6 +76,8 @@ export {
 } from "./schema/declarations.js";
 export { UNRESOLVED_REFERENCE, type SchemaProblem } from "./schema/walk.js";
 export {
+  DUPLICATE_UNIT,
+  UNKNOWN_FIELD_REFERENCE,
   UNKNOWN_UNIT_REFERENCE,
   formatOf,
   parseRecord,

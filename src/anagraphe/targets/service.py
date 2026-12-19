@@ -18,7 +18,10 @@ each selected record, the check reports its identifier, then each value of its t
 
 Before its targets, each value of a field declaring ``x-units`` must name a unit of the same record
 that each declaration of the field admits, an item of an admitted array or an admitted single
-object; otherwise it is reported as ``unknown-unit-reference``.
+object; otherwise it is reported as ``unknown-unit-reference``. Each value of a field declaring
+``x-own-field`` must be the field path of a field of the same record; otherwise it is reported as
+``unknown-field-reference``. A unit identifier that two units of the record hold is reported as
+``duplicate-unit``, at the field of each declared unit.
 
 When the section ``records`` is declared, the check also reads the retired identifiers of the
 record registry. A target naming an identifier retired with a successor is reported as
@@ -64,6 +67,7 @@ from anagraphe_read._targets.registry.contract import Retirement, follow, read_r
 from anagraphe_read._targets.verification import Finding, held_findings
 from anagraphe_read._targets.walk import (
     RecordWalk,
+    field_reference_issues,
     identifier_issues,
     unit_issues,
     unit_reference_issues,
@@ -159,14 +163,15 @@ class TargetChecker:
         return Report(len(selected), tuple(located))
 
     def check_record(self, record: Record) -> list[Issue]:
-        """Return the issues of one record: its identifier, its references to its own units, then
-        its targets."""
+        """Return the issues of one record: its identifier, its units, its references to its own
+        units and fields, then its targets."""
         if record.problem is not None:
             return [Issue(record.rel, None, UNREADABLE_RECORD, record.problem)]
         issues = [
             *identifier_issues(record, self.walk.table),
             *unit_issues(record),
             *unit_reference_issues(record),
+            *field_reference_issues(record),
         ]
         for target_field in record.schema.targets if record.schema is not None else ():
             for keys, value in values_at(record.data, target_field.path):

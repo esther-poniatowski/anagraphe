@@ -11,13 +11,18 @@
  * The units of a record are the items declared by `x-identifier` on the definition of the items of
  * an array, the objects declared by `x-identifier` on the definition of the value of a property,
  * then, in a note, the block anchors of its body. The units of one record share one namespace, so a
- * repeated identifier is kept twice. A declared unit identifier outside the pattern `unit-id` is no
- * unit, and the reading keeps it apart.
+ * repeated identifier is kept twice, and the reading also keeps the place of each unit holding it, as
+ * {@link DUPLICATE_UNIT}. A declared unit identifier outside the pattern `unit-id` is no unit, and
+ * the reading keeps it apart.
  *
  * A field whose schema declares `x-units` names units of the same record. Each string of its value,
  * or of an array as its value, names a unit named by each declaration of the field; the
  * reading keeps apart each string that names none, as {@link UNKNOWN_UNIT_REFERENCE}. A value of
  * another type names no unit, and the validation of the record against its schema judges it.
+ *
+ * A field whose schema declares `x-own-field` names fields of the same record in the same way: each
+ * string is a field path, and the reading keeps apart each string that names no field, as
+ * {@link UNKNOWN_FIELD_REFERENCE}.
  */
 import {
   blockAnchors,
@@ -27,13 +32,20 @@ import {
   splitFrontmatter,
   universalNewlines,
 } from "./documents/text.js";
-import { pointer, valueAt, valuesAt } from "./key-path.js";
+import { FieldPathError, matchNodes, parseFieldPath } from "./field-path.js";
+import { pointer, valueAt, valuesAt, type KeyPath } from "./key-path.js";
 import { builtInSource, defaultIdentifier, type MetadataSource } from "./metadata.js";
 import { matches } from "./resources.js";
 import type { Declarations, UnitList, UnitReference } from "./schema/declarations.js";
 
 /** The kind of problem of a value of a field declaring `x-units` that names no admitted unit. */
 export const UNKNOWN_UNIT_REFERENCE = "unknown-unit-reference";
+
+/** The kind of problem of a unit identifier held by two units of one record. */
+export const DUPLICATE_UNIT = "duplicate-unit";
+
+/** The kind of problem of a value of a field declaring `x-own-field` that names no field. */
+export const UNKNOWN_FIELD_REFERENCE = "unknown-field-reference";
 
 /** The format of the file of a record, read from its suffix. */
 export type RecordFormat = "markdown" | "yaml" | "json" | "toml";
@@ -166,10 +178,17 @@ export interface RecordReading {
   /** Each declared unit identifier outside the pattern `unit-id`. */
   readonly invalidUnits: readonly LocatedValue[];
   /**
+   * Each declared unit identifier that another unit holds, then each identifier held only by block
+   * anchors, once, whose pointer is empty.
+   */
+  readonly duplicateUnits: readonly LocatedValue[];
+  /**
    * Each string of a field declaring `x-units` that names no unit named by one declaration of the
    * field, once, in the order of the declarations.
    */
   readonly unknownUnitReferences: readonly LocatedValue[];
+  /** Each string of a field declaring `x-own-field` that names no field of the record. */
+  readonly unknownFieldReferences: readonly LocatedValue[];
   /** Why the record cannot be read; `null` when it can. */
   readonly problem: string | null;
 }
@@ -203,17 +222,19 @@ export function readRecord(
           value: holder.value,
         }))
       : [];
-  const units: string[] = [];
+  const declaredUnits = new Map<string, string>();
   const invalidUnits: LocatedValue[] = [];
   for (const unit of declarations?.units ?? []) {
     for (const { keys, value: item } of valuesAt(source.data, unit.path)) {
       const name = valueAt(item, unit.identifier);
       if (name === undefined || name === null) continue;
-      if (matches("unit-id", name)) units.push(name);
-      else invalidUnits.push({ pointer: pointer(...keys, ...unit.identifier), value: name });
+      const place = pointer(...keys, ...unit.identifier);
+      if (matches("unit-id", name)) declaredUnits.set(place, name);
+      else invalidUnits.push({ pointer: place, value: name });
     }
   }
   const anchors = source.format === "markdown" && readable ? blockAnchors(source.body) : [];
+  const units = [...declaredUnits.values(), ...anchors];
   return {
     path: source.path,
     format: source.format,
@@ -223,11 +244,58 @@ export function readRecord(
     declarations,
     identifier,
     conflicts,
-    units: readable ? [...units, ...anchors] : [],
+    units: readable ? units : [],
     invalidUnits: readable ? invalidUnits : [],
+    duplicateUnits: readable ? duplicates(declaredUnits, units) : [],
     unknownUnitReferences: readable ? unknownReferences(source.data, declarations) : [],
+    unknownFieldReferences: readable
+      ? (declarations?.ownFields ?? []).flatMap((path) =>
+          strings(source.data, path).filter(({ value }) => !namesField(source.data, value)),
+        )
+      : [],
     problem: source.problem,
   };
+}
+
+/**
+ * Returns the place of each declared unit whose identifier two units hold, then each identifier
+ * that only block anchors repeat, once, with an empty pointer.
+ */
+function duplicates(
+  declared: ReadonlyMap<string, string>,
+  units: readonly string[],
+): LocatedValue[] {
+  const repeated = new Set(units.filter((unit, index) => units.indexOf(unit) !== index));
+  const held = new Set(declared.values());
+  return [
+    ...[...declared].map(([place, unit]) => ({ pointer: place, value: unit })),
+    ...[...repeated]
+      .filter((unit) => !held.has(unit))
+      .map((unit) => ({ pointer: "", value: unit })),
+  ].filter(({ value }) => repeated.has(value));
+}
+
+/** Whether a string is the field path of a field of a document; the root is no field. */
+function namesField(data: unknown, value: string): boolean {
+  try {
+    const path = parseFieldPath(value);
+    return path.length > 0 && matchNodes(path, data).length > 0;
+  } catch (error) {
+    if (error instanceof FieldPathError) return false;
+    throw error;
+  }
+}
+
+/** Returns each string of a field: its value, or each string of an array as its value. */
+function strings(data: unknown, path: KeyPath): { pointer: string; value: string }[] {
+  return valuesAt(data, path).flatMap(({ keys, value }) => {
+    const named: [readonly (string | number)[], unknown][] = Array.isArray(value)
+      ? value.map((item: unknown, index) => [[...keys, index], item])
+      : [[keys, value]];
+    return named.flatMap(([place, item]) =>
+      typeof item === "string" ? [{ pointer: pointer(...place), value: item }] : [],
+    );
+  });
 }
 
 /**
@@ -241,18 +309,9 @@ function unknownReferences(
   const unknown = new Map<string, LocatedValue>();
   for (const reference of declarations?.references ?? []) {
     const admitted = unitsOf(data, reference);
-    for (const { keys, value } of valuesAt(data, reference.path)) {
-      const named: [readonly (string | number)[], unknown][] =
-        typeof value === "string"
-          ? [[keys, value]]
-          : Array.isArray(value)
-            ? value.map((item: unknown, index) => [[...keys, index], item])
-            : [];
-      for (const [place, item] of named) {
-        const at = pointer(...place);
-        if (typeof item === "string" && !admitted.has(item) && !unknown.has(at)) {
-          unknown.set(at, { pointer: at, value: item });
-        }
+    for (const named of strings(data, reference.path)) {
+      if (!admitted.has(named.value) && !unknown.has(named.pointer)) {
+        unknown.set(named.pointer, named);
       }
     }
   }
@@ -265,23 +324,16 @@ function unitsOf(data: unknown, reference: UnitReference): Set<string> {
 }
 
 /**
- * Returns the identifier of each unit at the field path of a list of units: each item of an array,
- * or a single object; an identifier outside the pattern `unit-id` is no unit.
+ * Returns the identifier of each unit at each node that the field path of a list of units names:
+ * each item of an array, or a single object; an identifier outside the pattern `unit-id` is no
+ * unit.
  */
 function identifiers(data: unknown, list: UnitList): string[] {
-  let node: unknown = data;
-  for (const segment of list.path) {
-    node =
-      typeof segment === "number"
-        ? Array.isArray(node) && segment < node.length
-          ? (node[segment] as unknown)
-          : undefined
-        : isMapping(node) && Object.prototype.hasOwnProperty.call(node, segment)
-          ? node[segment]
-          : undefined;
-  }
-  const held: unknown[] = list.single ? [node] : Array.isArray(node) ? (node as unknown[]) : [];
-  return held
+  return matchNodes(list.path, data)
+    .flatMap(({ value }): unknown[] => {
+      if (list.single) return [value];
+      return Array.isArray(value) ? (value as unknown[]) : [];
+    })
     .map((item) => valueAt(item, list.identifier))
     .filter((name): name is string => matches("unit-id", name));
 }

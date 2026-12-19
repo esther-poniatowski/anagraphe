@@ -161,7 +161,7 @@ The functions, the class and the constants are grouped by reading:
 | key paths and YAML | `valuesAt`, `pointer`, `readYaml` |
 | field paths | `parseFieldPath`, `parseFieldPathPattern`, `printFieldPath`, `isFieldPath`, `isFieldPathPattern`, `toPointer`, `fromPointer`, `pointerTokens`, `matchNodes`, `expand`, `ANY_ITEM`, `ANY_KEY`, `FieldPathError`, `PointerError` |
 | resources | `ADDRESSING_ID`, `TARGET_REFERENCE`, `REPOSITORY_CONTRACT`, `REGISTRY_CONTRACT`, `REGISTRY_ID`, `matches`, `IMPLEMENTED_SPECIFICATION` |
-| kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `UNKNOWN_UNIT_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
+| kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `INVALID_OWN_FIELD_DECLARATION`, `DUPLICATE_UNIT`, `UNKNOWN_UNIT_REFERENCE`, `UNKNOWN_FIELD_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
 
 The schema keyword `x-units` declares a field whose values name units of the same record, as the
 [logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record)
@@ -171,7 +171,14 @@ valid declaration under `references`, each entry with `single` set for an object
 invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`, located at the keyword. The
 reading returned by `readRecord` lists under `unknownUnitReferences` each string of such a field
 that names no unit admitted by the field, the finding `UNKNOWN_UNIT_REFERENCE`, located at the
-string.
+string. The `path` of an entry is a field-path pattern, since an entry may hold the wildcard `[*]`.
+
+The schema keyword `x-own-field` declares a field whose values are
+[field paths of the same record](../../docs/specification/logical-targets.md#references-to-fields-of-the-same-record).
+The declarations list each such field under `ownFields`, and the reading lists under
+`unknownFieldReferences` each string that names no field of the record, the finding
+`UNKNOWN_FIELD_REFERENCE`. The reading also lists under `duplicateUnits` each unit identifier that two
+units of the record hold, the finding `DUPLICATE_UNIT`.
 
 The [logical targets specification](../../docs/specification/logical-targets.md), the
 [record registry specification](../../docs/specification/record-registry.md) and the
