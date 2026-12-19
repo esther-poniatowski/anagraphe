@@ -1524,7 +1524,7 @@ errors defaults to ‘strict’.
 
 <a id="anagraphe_read.__version__"></a>
 
-### anagraphe_read.\_\_version_\_ *= '0.14.0'*
+### anagraphe_read.\_\_version_\_ *= '0.15.0'*
 
 str(object=’’) -> str
 str(bytes_or_buffer[, encoding[, errors]]) -> str

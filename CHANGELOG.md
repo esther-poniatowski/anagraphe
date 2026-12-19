@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `Repository.metadata_schema` of `anagraphe-read` returns the file that `indexes.metadata_schema`
   names, so that a validator reads the metadata schema of a repository without parsing its
   configuration. `open_repository` now rejects a path that leaves the repository; the command line
-  already rejected it.
+  already rejected it. The read distribution `anagraphe-read` takes the version 0.15.0.
 
 ## [0.18.0] - 2026-12-18
 
