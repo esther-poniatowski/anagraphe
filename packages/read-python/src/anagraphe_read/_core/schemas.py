@@ -99,12 +99,17 @@ class RecordSchemas:
     binding: str = DEFAULT_BINDING
 
 
-def parse_records(root: Path, value: Any, field_name: str) -> RecordSchemas | None:
-    """Parse the declaration of records of a section, None when the section declares none."""
+def parse_records(
+    root: Path, value: Any, field_name: str, further: frozenset[str] = frozenset()
+) -> RecordSchemas | None:
+    """Parse the declaration of records of a section, None when the section declares none.
+
+    ``further`` names the keys that the section admits beside the shared ones, and parses itself.
+    """
     if value is None:
         return None
     raw = mapping(value, field_name)
-    known_keys(raw, RECORD_KEYS, field_name)
+    known_keys(raw, RECORD_KEYS | further, field_name)
     registry = repository_path(root, raw.get("registry"), f"{field_name}.registry")
     if not registry.is_file():
         raise ConfigurationError(f"{field_name}.registry names no file: {raw.get('registry')}")

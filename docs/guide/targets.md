@@ -230,8 +230,13 @@ targets:
 | --- | --- | --- |
 | `records.registry` | the schema registry of Kleisis, relative to the root | no record reaches a schema: the check reads the default identifiers and the identity only |
 | `records.binding` | the key of a record naming its contract | `_schema` |
+| `records.required` | a [condition](configuration.md) on the records that must name a contract, such as `{types: [yml], paths: [/contacts/]}` | no record is required to name one |
 | `exclude` | files left out of the check, after the shared exclusions | none |
 | `read_sides` | the places where other read sides declare their implemented versions, each `{path, pointer}`, as the section "Compare the read sides" below states | none |
+
+A record that names no contract has no schema, so every rule declared by a schema skips it. The key
+`records.required` selects the records that must name one, and the [ADR 0019](../adr/0019-records-without-contract.md)
+records the reason of its form.
 
 The command `anagraphe targets check`, and `anagraphe check` with every declared section, read every
 Markdown note, every YAML or JSON document, and every TOML document with a `toml` source of the
@@ -262,6 +267,7 @@ reports the identifiers and the targets of the selected files:
 | `unknown-field-reference` | error | a value of a field declaring `x-own-field` names no field of its record; reported at the value |
 | `target-contract-mismatch` | error | the contract of the record of a target matches no entry of `x-target-contract` |
 | `unbound-target` | error | the field declares `x-target-contract`, and the record of its target declares no contract |
+| `unbound-record` | error | a record selected by `records.required` names no contract under the binding key, so no rule of a schema applies to it; reported at that key |
 | `unreadable-record` | error | the frontmatter or the document of a record cannot be parsed |
 | `unresolved-schema-reference` | error | a `$ref` of a schema names no readable node of the repository |
 | `unreadable-schema` | error | the schema of a contract of the registry cannot be read |

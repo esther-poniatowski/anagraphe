@@ -66,6 +66,8 @@ UNKNOWN_FIELD_REFERENCE = "unknown-field-reference"
 TARGET_CONTRACT_MISMATCH = "target-contract-mismatch"
 #: A target of a field declaring ``x-target-contract``, whose record declares no contract.
 UNBOUND_TARGET = "unbound-target"
+#: A record that the condition ``targets.records.required`` selects, naming no contract.
+UNBOUND_RECORD = "unbound-record"
 #: A target into another repository whose record a legitimate gap leaves unverified: its state
 #: holds no registry, or the consumer lacks the schemas of the contract of its record.
 UNVERIFIED_TARGET = "unverified-target"
@@ -164,6 +166,10 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(
         UNBOUND_TARGET,
         "The field declares x-target-contract, and the record of its target declares no contract.",
+    ),
+    IssueKind(
+        UNBOUND_RECORD,
+        "A record selected by the condition targets.records.required names no contract.",
     ),
     IssueKind(
         UNVERIFIED_TARGET,

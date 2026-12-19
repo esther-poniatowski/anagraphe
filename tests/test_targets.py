@@ -321,6 +321,48 @@ def test_a_repeated_unit_names_the_other_places(tmp_path: Path) -> None:
     ]
 
 
+# --- Records that must name a contract.
+
+
+REQUIRED = {"types": ["yml", "md"], "paths": ["/data/", "/notes/"]}
+
+
+def _required(root: Path, files: dict[str, str], condition: Any) -> list[list[str]]:
+    """Check files under a condition on the records that must name a contract."""
+    registry = "_schema: kleisis:schema-registry@2\nschemas: {}\n"
+    _write(root, {"registry.yml": registry, **files})
+    return _check(root, {"records": {"registry": "registry.yml", "required": condition}})
+
+
+def test_a_required_record_without_contract_is_reported(tmp_path: Path) -> None:
+    """The condition selects by type and by path, a value other than a string names no contract, and
+    a record that cannot be parsed keeps its single finding."""
+    files = {
+        "data/bare.yml": "title: a\n",
+        "data/number.yml": "_schema: 3\n",
+        "data/bound.yml": "_schema: test:absent@1\n",
+        "data/bare.json": "{}",
+        "data/broken.yml": "key: [unclosed\n",
+        "notes/bare.md": "---\ntitle: b\n---\n",
+        "other/bare.yml": "title: c\n",
+    }
+    assert _required(tmp_path, files, REQUIRED) == [
+        ["data/bare.yml", "unbound-record", "/_schema"],
+        ["data/broken.yml", "unreadable-record", ""],
+        ["data/number.yml", "unbound-record", "/_schema"],
+        ["notes/bare.md", "unbound-record", "/_schema"],
+    ]
+
+
+def test_no_record_must_name_a_contract_by_default(tmp_path: Path) -> None:
+    assert _required(tmp_path, {"data/bare.yml": "title: a\n"}, None) == []
+
+
+def test_an_invalid_condition_on_the_records_stops_the_check(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurationError, match="targets.records.required declares unknown keys"):
+        _required(tmp_path, {}, {"path": ["/data/"]})
+
+
 # --- Packaged schemas and registry.
 
 

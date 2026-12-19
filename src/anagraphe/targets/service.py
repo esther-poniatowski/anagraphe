@@ -16,6 +16,10 @@ each selected record, the check reports its identifier, then each value of its t
 3. a target of the same repository names a record of the repository, then a unit of that record,
    and its record satisfies each ``x-target-contract`` of the field.
 
+A record that the condition ``targets.records.required`` selects must name a contract under the
+binding key; otherwise it is reported as ``unbound-record``. No schema is then known for it, so
+every rule that a schema declares would skip it in silence.
+
 Before its targets, each value of a field declaring ``x-units`` must name a unit of the same record
 that each declaration of the field admits, an item of an admitted array or an admitted single
 object; otherwise it is reported as ``unknown-unit-reference``. Each value of a field declaring
@@ -57,6 +61,7 @@ from anagraphe_read._targets.kinds import (
     KINDS,
     RENAMED_TARGET,
     RETIRED_TARGET,
+    UNBOUND_RECORD,
     UNKNOWN_RECORD,
     UNREADABLE_RECORD,
 )
@@ -163,11 +168,12 @@ class TargetChecker:
         return Report(len(selected), tuple(located))
 
     def check_record(self, record: Record) -> list[Issue]:
-        """Return the issues of one record: its identifier, its units, its references to its own
-        units and fields, then its targets."""
+        """Return the issues of one record: its contract, its identifier, its units, its references
+        to its own units and fields, then its targets."""
         if record.problem is not None:
             return [Issue(record.rel, None, UNREADABLE_RECORD, record.problem)]
         issues = [
+            *self._binding_issues(record),
             *identifier_issues(record, self.walk.table),
             *unit_issues(record),
             *unit_reference_issues(record),
@@ -177,6 +183,24 @@ class TargetChecker:
             for keys, value in values_at(record.data, target_field.path):
                 issues.extend(self._target_issues(record, target_field, pointer(*keys), value))
         return issues
+
+    def _binding_issues(self, record: Record) -> list[Issue]:
+        """Return the issue of a record that must name a contract and names none."""
+        required, records = self.config.required, self.config.records
+        if record.contract is not None or required is None or records is None:
+            return []
+        if not required.holds(record.rel, self.walk.metadata):
+            return []
+        return [
+            Issue(
+                record.rel,
+                None,
+                UNBOUND_RECORD,
+                f"the record names no contract under {records.binding}, which targets.records.required"
+                " demands of it",
+                locus=pointer(records.binding),
+            )
+        ]
 
     def _target_issues(
         self, record: Record, target_field: TargetField, at: str, value: object
