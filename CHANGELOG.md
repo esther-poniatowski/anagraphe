@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The key `records.required` of the section `targets` selects the records that must name a contract.
+  `anagraphe targets check` reports a selected record that names none as `unbound-record`, an error. The
+  [ADR 0019](docs/adr/0019-records-without-contract.md) records the decision.
+- The contract `anagraphe:configuration@4` is published as a JSON Schema, so that a repository validates
+  its `anagraphe.yml` as any other record.
+- The read distribution `anagraphe-read` takes the version 0.17.0.
+
 ## [0.20.0] - 2026-12-19
 
 ### Added
