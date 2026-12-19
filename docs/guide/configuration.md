@@ -46,6 +46,12 @@ indexes:
 references: {}
 ```
 
+The contract `anagraphe:configuration@4` is published as a JSON Schema,
+[`configuration.v4.schema.yml`](../../packages/read-python/src/anagraphe_read/data/schemas/configuration.v4.schema.yml).
+A repository that selects this contract in its configuration of Kleisis can validate its own
+`anagraphe.yml` as any other record. The schema states the keys and the form of each value. The
+commands also verify the conditions that depend on the repository, such as the existence of a file.
+
 A configuration in a former format stops the command. The message of the command names each change
 to write. The format `anagraphe:configuration@4` adds the keys stated in the sections "Place the
 index types", "Bind the fields to keys" and "Close the metadata of an index" below. The section "Migrate from a vocabulary" lists the

@@ -6,6 +6,7 @@ paths:
   registry: specs/schema-registry.yml
 
 exports:
+  - anagraphe:configuration@4
   - anagraphe:migration-plan@1
   - anagraphe:record-registry@1
   - anagraphe:repository@1

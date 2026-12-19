@@ -1,0 +1,560 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/esther-poniatowski/anagraphe/schemas/configuration.v4.schema.yml
+title: Configuration of Anagraphe
+description: >-
+  The file anagraphe.yml, which binds Anagraphe to one repository, as the configuration guide states
+  it. Each section enables one capability, and a section left out disables it. Beyond this schema, a
+  command also verifies the conditions that depend on the repository or on two values together: a
+  declared path stays inside the repository and names an existing file where one is required, a type
+  of index is loaded, a syntax is declared, two fields never share one key, and each pattern is valid.
+  A change that makes a valid configuration invalid, or changes the meaning of a key, publishes a new
+  format under a new $id.
+type: object
+additionalProperties: false
+required: [_schema]
+# The check of the record registry reads the records of the walk of the section targets.
+dependentRequired: {records: [targets]}
+properties:
+  _schema:
+    const: anagraphe:configuration@4
+    title: Schema
+    description: The logical identifier of the format that the file follows.
+  metadata:
+    type: [array, 'null']
+    description: The rules naming the metadata source of a file, the last rule whose condition holds prevailing.
+    items: {$ref: '#/$defs/metadata-rule'}
+  exclude:
+    $ref: '#/$defs/exclusion'
+    description: The files that every section leaves out.
+  indexes:
+    $ref: '#/$defs/indexes'
+  references:
+    $ref: '#/$defs/references'
+  bindings:
+    $ref: '#/$defs/bindings'
+  targets:
+    $ref: '#/$defs/targets'
+  records:
+    type: [object, 'null']
+    additionalProperties: false
+    description: The record registry of the repository, whose commands the section enables.
+    properties:
+      path:
+        $ref: '#/$defs/path'
+        description: The file of the record registry, .record-registry.yml at the root by default.
+  resolution:
+    $ref: '#/$defs/resolution'
+  repository:
+    type: [object, 'null']
+    additionalProperties: false
+    description: The override of the identifier of the repository, and its former identifiers.
+    properties:
+      id:
+        $ref: 'https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/repository-id'
+        description: The identifier of the repository, derived from its remote or its folder when absent.
+      retired:
+        type: [array, 'null']
+        uniqueItems: true
+        description: The former identifiers of the repository, each never reused.
+        items:
+          $ref: 'https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/repository-id'
+$defs:
+  path:
+    title: Path
+    description: A path relative to the root of the repository.
+    type: string
+    minLength: 1
+    pattern: '^[^/]'
+  strings:
+    title: List of strings
+    type: [array, 'null']
+    items: {type: string}
+  filter:
+    title: Metadata filter
+    description: The admitted value, or list of values, of each named key; a file is selected when every key holds one.
+    type: object
+    minProperties: 1
+  condition-parts:
+    title: Parts of a condition
+    description: The parts of a condition on a file, each admitting every file when absent.
+    type: [object, 'null']
+    properties:
+      paths:
+        $ref: '#/$defs/strings'
+        description: Patterns in the syntax of .gitignore, matched against the path from the root.
+      types:
+        $ref: '#/$defs/strings'
+        description: The admitted file suffixes, such as md.
+      where:
+        description: One metadata filter, or a list of filters of which one suffices.
+        anyOf:
+          - type: 'null'
+          - $ref: '#/$defs/filter'
+          - type: array
+            items: {$ref: '#/$defs/filter'}
+  condition:
+    title: Condition
+    description: A condition on a file, met when every stated part holds.
+    $ref: '#/$defs/condition-parts'
+    unevaluatedProperties: false
+  exclusion:
+    title: Exclusion
+    description: The files left out, by path and by metadata.
+    type: [object, 'null']
+    additionalProperties: false
+    properties:
+      paths:
+        $ref: '#/$defs/strings'
+        description: Patterns in the syntax of .gitignore, a later pattern prevailing over an earlier one.
+      where:
+        type: [array, 'null']
+        description: The metadata filters, a file being left out when one of them selects it.
+        items: {$ref: '#/$defs/filter'}
+      gitignore:
+        type: boolean
+        description: Whether the patterns of the .gitignore of the root apply before the declared ones.
+      git_ignored:
+        type: boolean
+        description: Whether every file ignored and not tracked by Git is left out.
+  metadata-rule:
+    title: Metadata rule
+    type: object
+    additionalProperties: false
+    required: [from]
+    properties:
+      when:
+        type: [object, 'null']
+        additionalProperties: false
+        description: The condition on the files to which the rule applies.
+        properties:
+          paths: {$ref: '#/$defs/strings'}
+          types: {$ref: '#/$defs/strings'}
+      from:
+        description: The metadata source, frontmatter, none, or the key paths of a YAML, JSON or TOML document.
+        anyOf:
+          - enum: [frontmatter, none]
+          - type: object
+            minProperties: 1
+            maxProperties: 1
+            additionalProperties: false
+            properties:
+              yaml: {$ref: '#/$defs/key-paths'}
+              json: {$ref: '#/$defs/key-paths'}
+              toml: {$ref: '#/$defs/key-paths'}
+  key-paths:
+    title: Key paths
+    description: One key path or a list of key paths, the text . naming the top level.
+    anyOf:
+      - {type: string, minLength: 1}
+      - type: array
+        minItems: 1
+        items: {type: string, minLength: 1}
+  records:
+    title: Records
+    description: How a record of the repository reaches the schema of its contract.
+    type: [object, 'null']
+    required: [registry]
+    properties:
+      registry:
+        $ref: '#/$defs/path'
+        description: The schema registry of Kleisis.
+      binding:
+        type: string
+        minLength: 1
+        default: _schema
+        description: The key of a record naming its contract.
+  targets:
+    title: Targets
+    description: The check of the logical targets between the records.
+    type: [object, 'null']
+    additionalProperties: false
+    properties:
+      records:
+        $ref: '#/$defs/records'
+        unevaluatedProperties: false
+        properties:
+          required:
+            $ref: '#/$defs/condition'
+            description: The condition on the records that must name a contract.
+      exclude: {$ref: '#/$defs/exclusion'}
+      read_sides:
+        type: [array, 'null']
+        description: The places where other read sides declare the versions that they implement.
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, pointer]
+          properties:
+            path:
+              $ref: '#/$defs/path'
+              description: The JSON or YAML file holding the declaration.
+            pointer:
+              type: string
+              pattern: '^(/([^~/]|~[01])*)*$(?!\n)'
+              description: The JSON Pointer of the declaration in the file.
+  bindings:
+    title: Bindings
+    description: The resources bound to each text, read by other tools through the declared roles.
+    type: object
+    additionalProperties: false
+    required: [index]
+    properties:
+      index:
+        $ref: '#/$defs/file-name'
+        description: The file name of the index of a folder, whose declarations bind every text below it.
+      roles:
+        type: [object, 'null']
+        description: The declared roles, each named <tool>.<name>.
+        propertyNames:
+          pattern: '^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$(?!\n)'
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          required: [key]
+          properties:
+            key:
+              type: string
+              minLength: 1
+              description: The key holding the role in the frontmatter of a text.
+            required:
+              $ref: '#/$defs/condition'
+              description: The condition on the files that must be bound for the role.
+      records:
+        $ref: '#/$defs/records'
+        unevaluatedProperties: false
+      exclude: {$ref: '#/$defs/exclusion'}
+  file-name:
+    title: File name
+    description: The name of a file, without a folder.
+    type: string
+    minLength: 1
+    pattern: '^[^/]*$'
+  indexes:
+    title: Indexes
+    description: The generation and the check of the indexes of the folders.
+    type: object
+    additionalProperties: false
+    required: [entry_point]
+    allOf:
+      # Both settings read the keys that the metadata schema declares.
+      - if:
+          anyOf:
+            - {required: [closed_metadata], properties: {closed_metadata: {const: true}}}
+            - {required: [ordered_metadata], properties: {ordered_metadata: {const: true}}}
+        then:
+          required: [metadata_schema]
+          properties: {metadata_schema: {type: string}}
+    properties:
+      entry_point:
+        $ref: '#/$defs/file-name'
+        description: The file name of an index, such as _index.md.
+      index_types:
+        description: The folder of the schemas of the index types, or the list of these folders.
+        anyOf:
+          - type: 'null'
+          - $ref: '#/$defs/path'
+          - type: array
+            minItems: 1
+            items: {$ref: '#/$defs/path'}
+      default_index_type:
+        type: [string, 'null']
+        description: The type of an index outside every location that declares none, plain when absent.
+      index_type_locations:
+        type: [object, 'null']
+        description: The type of the indexes that each glob of index paths matches, the first match prevailing.
+        additionalProperties: {type: string}
+      field_keys:
+        type: [object, 'null']
+        additionalProperties: false
+        description: The key of the members that holds each field of an index, null removing the field.
+        properties:
+          index: {type: string, minLength: 1}
+          title: {type: string, minLength: 1}
+          id: {$ref: '#/$defs/field-key'}
+          role: {$ref: '#/$defs/field-key'}
+          status: {$ref: '#/$defs/field-key'}
+          superseded_by: {$ref: '#/$defs/field-key'}
+          date: {$ref: '#/$defs/field-key'}
+          description: {$ref: '#/$defs/field-key'}
+          details: {$ref: '#/$defs/field-key'}
+          blocked_by: {$ref: '#/$defs/field-key'}
+      metadata_schema:
+        description: The JSON Schema of the metadata of the files, whose enumerations close the values of the keys.
+        anyOf:
+          - type: 'null'
+          - $ref: '#/$defs/path'
+      closed_metadata:
+        type: boolean
+        default: false
+        description: Whether an index may hold only the keys that its type or the metadata schema declares.
+      ordered_metadata:
+        type: boolean
+        default: false
+        description: Whether the keys of each frontmatter follow the order of the metadata schema.
+      generated_areas:
+        $ref: '#/$defs/strings'
+        description: The top-level folders whose every index holds the generated groups.
+      archived_statuses:
+        type: [array, 'null']
+        items: {type: string}
+        description: The statuses of an archived note, the only notes that may declare a successor.
+      unlisted_roles:
+        $ref: '#/$defs/strings'
+        description: The roles that an index lists in its control block alone.
+      exclude: {$ref: '#/$defs/exclusion'}
+      task_states:
+        description: The file mapping each task identifier to whether the task is complete.
+        anyOf:
+          - type: 'null'
+          - $ref: '#/$defs/path'
+      sequences:
+        type: [object, 'null']
+        description: The build manifest of each folder, its member paths in order.
+        additionalProperties:
+          type: array
+          items: {type: string}
+      migrations:
+        type: [array, 'null']
+        description: The files tolerating a retired key until a declared migration.
+        items:
+          type: object
+          additionalProperties: false
+          required: [key, paths, awaits]
+          properties:
+            key:
+              enum: [cites]
+              description: The retired key that the files may keep.
+            paths:
+              type: array
+              minItems: 1
+              items: {type: string}
+              description: The patterns of the files.
+            awaits:
+              type: string
+              pattern: '\S'
+              description: The migration that ends the tolerance.
+      inspect_git:
+        type: boolean
+        default: true
+        description: Whether the check reads the state of Git.
+      members:
+        type: [array, 'null']
+        minItems: 1
+        description: The conditions on the files that an index lists, one of them sufficing.
+        items:
+          $ref: '#/$defs/condition-parts'
+          unevaluatedProperties: false
+          properties:
+            keys:
+              $ref: '#/$defs/strings'
+              description: The keys that a member declares at its top level.
+  field-key:
+    title: Field key
+    description: The field path of the key in the members, or null to remove the field.
+    type: [string, 'null']
+    minLength: 1
+  references:
+    title: References
+    description: The check of the references between files.
+    type: [object, 'null']
+    additionalProperties: false
+    properties:
+      exclude: {$ref: '#/$defs/exclusion'}
+      schemes:
+        description: The URL schemes resolved outside the repository, as a list or as a mapping to their glosses.
+        anyOf:
+          - type: 'null'
+          - type: array
+            items: {type: string}
+          - type: object
+      fragments:
+        enum: [block, any, null]
+        description: The fragments that a reference may carry, a block anchor alone by default.
+      syntaxes:
+        type: [object, 'null']
+        description: The notations of the pointers, each a redefinition of a built-in one or a new one by name.
+        properties:
+          markdown: {$ref: '#/$defs/built-in-syntax'}
+          wikilink: {$ref: '#/$defs/built-in-syntax'}
+          code: {$ref: '#/$defs/built-in-syntax'}
+          latex: {$ref: '#/$defs/built-in-syntax'}
+        additionalProperties: {$ref: '#/$defs/declared-syntax'}
+      conventions:
+        type: [array, 'null']
+        description: The rules fixing the syntaxes, the path styles and the strictness, a later rule prevailing.
+        items: {$ref: '#/$defs/convention'}
+      unlinkable:
+        type: [array, 'null']
+        description: The files that other files must not cite.
+        items: {$ref: '#/$defs/unlinkable'}
+      ignore:
+        type: [array, 'null']
+        description: The kinds of finding that the check does not report.
+        items:
+          enum:
+            - foreign-scheme
+            - heading-fragment
+            - broken
+            - unevaluated-search-path
+            - ambiguous-link
+            - outside-repository
+            - convention
+            - link-format
+            - broken-anchor
+            - unlinkable-target
+            - raw-anchor
+  syntax-parts:
+    title: Parts of a syntax
+    type: [object, 'null']
+    properties:
+      when:
+        $ref: '#/$defs/condition'
+        description: The condition on the files that the syntax reads.
+      omit:
+        $ref: '#/$defs/strings'
+        description: The suffixes that a target may omit.
+      unresolved:
+        enum: [report, ignore, null]
+        description: Whether a target naming no file is reported.
+      enabled:
+        type: [boolean, 'null']
+        description: Whether the syntax is read.
+  built-in-syntax:
+    title: Built-in syntax
+    $ref: '#/$defs/syntax-parts'
+    unevaluatedProperties: false
+  declared-syntax:
+    title: Declared syntax
+    $ref: '#/$defs/syntax-parts'
+    type: object
+    unevaluatedProperties: false
+    oneOf:
+      - required: [pattern]
+      - required: [keys]
+    properties:
+      pattern:
+        type: string
+        pattern: '\(\?P<target>'
+        description: The regular expression finding the targets, in a group named target.
+      comment:
+        type: [string, 'null']
+        minLength: 1
+        description: The marker opening a comment, whose targets are not read.
+      keys:
+        type: array
+        minItems: 1
+        items: {type: string}
+        description: The keys of a YAML, JSON or TOML document whose values are targets.
+      form:
+        enum: [path, link]
+        description: Whether the value of a key is a bare path or one link.
+  syntax-names:
+    title: Syntax names
+    description: One syntax name, or a list of names.
+    anyOf:
+      - type: 'null'
+      - type: string
+      - type: array
+        items: {type: string}
+  convention:
+    title: Convention
+    type: object
+    additionalProperties: false
+    anyOf:
+      - required: [format]
+      - required: [path]
+      - required: [strict]
+    properties:
+      when:
+        $ref: '#/$defs/condition-parts'
+        unevaluatedProperties: false
+        description: The condition on the references to which the rule applies.
+        properties:
+          regions:
+            description: The regions of a file, its metadata or its content.
+            anyOf:
+              - enum: [metadata, content]
+              - type: array
+                items: {enum: [metadata, content]}
+          syntaxes: {$ref: '#/$defs/syntax-names'}
+      format:
+        $ref: '#/$defs/syntax-names'
+        description: The admitted syntaxes.
+      path:
+        description: The admitted path styles, one style or a list.
+        anyOf:
+          - type: 'null'
+          - $ref: '#/$defs/path-style'
+          - type: array
+            items: {$ref: '#/$defs/path-style'}
+      strict:
+        $ref: '#/$defs/syntax-names'
+        description: The syntaxes whose targets naming no file are reported.
+  path-style:
+    title: Path style
+    description: The starting point of a path, by name or as a declared base folder.
+    anyOf:
+      - enum: [relative, root, absolute, shortest, document]
+      - type: object
+        additionalProperties: false
+        required: [base]
+        properties:
+          base: {type: string, pattern: '[^/]'}
+  unlinkable:
+    title: Unlinkable files
+    type: object
+    additionalProperties: false
+    required: [target]
+    properties:
+      target:
+        $ref: '#/$defs/condition'
+        type: object
+        description: The condition on the cited files, which restricts them by one part at least.
+        anyOf:
+          - {required: [paths], properties: {paths: {type: array, minItems: 1}}}
+          - {required: [types], properties: {types: {type: array, minItems: 1}}}
+          - {required: [where], properties: {where: {type: [array, object], minItems: 1}}}
+      unless:
+        $ref: '#/$defs/condition'
+        description: The condition on the files that may cite them.
+      blocking:
+        type: boolean
+        default: true
+        description: Whether the finding is an error or a warning.
+      syntaxes:
+        $ref: '#/$defs/strings'
+        description: The syntaxes whose references are checked.
+  resolution:
+    title: Resolution
+    description: The repositories that the targets name besides the submodules, and their local clones.
+    type: [object, 'null']
+    additionalProperties: false
+    properties:
+      repositories:
+        type: [object, 'null']
+        description: The cited repositories, keyed by their identifiers.
+        propertyNames:
+          $ref: 'https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml#/$defs/repository-id'
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          required: [remote]
+          dependentRequired: {config: [commit]}
+          properties:
+            remote:
+              type: string
+              pattern: '^[^-]'
+              description: The address of the repository, without credentials.
+            commit:
+              type: string
+              pattern: '^[0-9a-f]{40}([0-9a-f]{24})?$(?!\n)'
+              description: The full commit that selects the state of the repository.
+            config:
+              $ref: '#/$defs/path'
+              description: The configuration of Anagraphe in that state, from the root of the repository.
+      local:
+        $ref: '#/$defs/path'
+        description: The machine file of the local clones, which Git ignores.
+      config:
+        $ref: '#/$defs/path'
+        description: The configuration of Anagraphe in each selected state that holds none at an accepted place.
