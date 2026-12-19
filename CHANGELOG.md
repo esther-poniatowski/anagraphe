@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-19
+
 ### Added
 
 - The key `show` of a group admits a field path, such as `authors[*].name`, and displays the values
