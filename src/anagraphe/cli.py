@@ -78,7 +78,7 @@ from anagraphe.core.sarif import Section, sarif_log
 from anagraphe.indexes.configuration import IndexConfig
 from anagraphe.indexes.kinds import KINDS as INDEX_KINDS
 from anagraphe.indexes.kinds import UNREADABLE_METADATA
-from anagraphe.indexes.service import Mode, run
+from anagraphe.indexes.service import Mode, RunResult, run
 from anagraphe.refactor import MovePlan, MoveService
 from anagraphe.references.configuration import ReferenceConfig
 from anagraphe.references.service import KINDS as REFERENCE_KINDS
@@ -356,14 +356,16 @@ def _indexes(
     paths: tuple[Path, ...],
     strict: bool = True,
     findings: Findings | None = None,
-) -> Report:
+) -> RunResult:
     """Run the indexes in one mode, print their report, and record it for the log."""
     try:
         report = run(root, config, mode, paths, strict)
     except (ConfigurationError, OSError, ValueError) as error:
         # The index types raise a ValueError for an invalid schema, which is a configuration error.
         _fail(error, findings)
-    _emit(report, f"indexes: processed {report.processed} indexes holding blocks", findings)
+    ordered = f" and the keys of {report.ordered} files" if report.ordered else ""
+    summary = f"indexes: processed {report.processed} indexes holding blocks{ordered}"
+    _emit(report, summary, findings)
     if findings is not None:
         findings.record("indexes", report)
     return report
@@ -458,15 +460,18 @@ def check(
     resolved, repository = _load(root, config, findings)
     targets = _here(paths)
     reports: list[Report] = []
+    ordered = 0
     if repository.indexes is not None:
-        reports.append(_indexes(resolved, repository.indexes, "check", targets, False, findings))
+        indexes = _indexes(resolved, repository.indexes, "check", targets, False, findings)
+        ordered = indexes.ordered
+        reports.append(indexes)
     if repository.references is not None:
         reports.append(_references(resolved, repository.references, targets, False, findings))
     if repository.bindings is not None:
         reports.append(_bindings(resolved, repository.bindings, targets, False, findings))
     if repository.targets is not None:
         reports.append(_targets(repository.reading, targets, False, findings))
-    if targets and not any(report.processed for report in reports):
+    if targets and not ordered and not any(report.processed for report in reports):
         _fail(TargetError("the targets hold no file that a declared section reads"), findings)
     # The registry is checked against the whole repository, whatever the targets.
     if repository.records is not None and repository.targets is not None:

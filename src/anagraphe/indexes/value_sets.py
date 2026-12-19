@@ -25,6 +25,8 @@ Examples
 ({'kind': ('major', 'minor'), 'labels': ('x', 'y')}, frozenset({'pairs-with'}))
 >>> sorted(sets.declared)
 ['context_relations', 'kind', 'labels', 'title']
+>>> sets.order
+('kind', 'labels', 'context_relations', 'title')
 """
 
 from __future__ import annotations
@@ -54,6 +56,8 @@ class ValueSets:
     relations: frozenset[str] | None = None
     #: The top-level properties that the schema declares; None without a metadata schema.
     declared: frozenset[str] | None = None
+    #: The keys of the ``properties`` of the root of the schema, in their listed order.
+    order: tuple[str, ...] = ()
 
 
 def value_sets(document: Any, rel: str, reader: SchemaReader | None = None) -> ValueSets:
@@ -92,7 +96,9 @@ def value_sets(document: Any, rel: str, reader: SchemaReader | None = None) -> V
     if reader.problems:
         detail = "; ".join(f"{item.rel}#{item.pointer}: {item.detail}" for item in reader.problems)
         raise ConfigurationError(f"the metadata schema {rel} cannot be read: {detail}")
-    return ValueSets(values, relations, frozenset(declared))
+    root = document.get("properties")
+    order = tuple(str(key) for key in root) if isinstance(root, Mapping) else ()
+    return ValueSets(values, relations, frozenset(declared), order)
 
 
 def read_value_sets(root: Path, path: Path, registry: Path | None = None) -> ValueSets:

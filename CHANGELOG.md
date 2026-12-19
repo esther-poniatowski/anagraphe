@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The key `show` of a group admits a field path, such as `authors[*].name`, and displays the values
   that it names in each member. A name that opens a bracket without being a field path is reported
   as `malformed-groups`.
+- The Boolean setting `indexes.ordered_metadata` compares the keys of each frontmatter with the
+  order of the `properties` at the root of the metadata schema. `anagraphe indexes check` and
+  `anagraphe check` report a frontmatter that breaks this order as `unordered-keys`, whether or not
+  an index lists its file. The [ADR 0017](docs/adr/0017-ordered-metadata.md) records the decision.
 
 ## [0.19.0] - 2026-12-19
 

@@ -3,14 +3,16 @@ The section ``indexes`` of ``anagraphe.yml``.
 
 The read distribution parses the index-type schemas, the placement of the types, the field keys and
 the path of the metadata schema, as :mod:`anagraphe_read._indexes.configuration` states; this module
-receives them parsed. The section names, optionally, the metadata schema whose enumerations give the closed value
-sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. Under
+receives them parsed. The section names, optionally, the metadata schema whose enumerations give the
+closed value sets of the metadata keys, as :mod:`anagraphe.indexes.value_sets` reads them. Under
 ``closed_metadata``, the same schema declares the keys that an index may hold beside the keys of
-its type, as :mod:`anagraphe.indexes.closure` reads them. It declares the file name of an index under
-``entry_point``, the areas whose indexes are generated, the statuses of an archived note, the roles
-that an index lists in its control block alone, the types of the files that an index lists, the
-task states, the build manifests and the migration classes. Its paths are exempted in addition to
-the paths that the whole configuration exempts.
+its type, as :mod:`anagraphe.indexes.closure` reads them. Under ``ordered_metadata``, the same
+schema fixes the order of the keys of each frontmatter, as :mod:`anagraphe.indexes.key_order`
+checks it. The section declares the file name of an index under ``entry_point``, the areas whose
+indexes are generated, the statuses of an archived note, the roles that an index lists in its
+control block alone, the types of the files that an index lists, the task states, the build
+manifests and the migration classes. Its paths are exempted in addition to the paths that the whole
+configuration exempts.
 
 A setting that reads a field fails when the field keys remove that field, and each archived status
 lies in the enumeration of the key bound to the field ``status``. When a metadata schema is
@@ -50,6 +52,7 @@ SECTION_KEYS = READ_KEYS | frozenset(
     {
         "entry_point",
         "closed_metadata",
+        "ordered_metadata",
         "generated_areas",
         "archived_statuses",
         "unlisted_roles",
@@ -120,6 +123,9 @@ class IndexConfig:
     #: The keys that an index may hold, read from the metadata schema; None unless the section sets
     #: ``closed_metadata``.
     closure: MetadataClosure | None = None
+    #: The order of the keys of a frontmatter, read from the root of the metadata schema; empty
+    #: unless the section sets ``ordered_metadata``.
+    key_order: tuple[str, ...] = ()
 
     @property
     def field_keys(self) -> FieldKeys:
@@ -187,6 +193,19 @@ def _undeclared_keys(keys: FieldKeys, sets: ValueSets, schema: str | None) -> tu
                 )
             )
     return tuple(warnings)
+
+
+def _ordered(value: Any, sets: ValueSets, field_name: str) -> bool:
+    """Return the setting ``ordered_metadata``, valid only beside a metadata schema whose root names
+    the keys to order."""
+    if not isinstance(value, bool):
+        raise ConfigurationError(f"{field_name} must be a boolean")
+    if value and not sets.order:
+        raise ConfigurationError(
+            f"{field_name} requires a metadata_schema whose root lists the keys under properties,"
+            " in their order"
+        )
+    return value
 
 
 def _entry_point(value: Any, field_name: str) -> str:
@@ -264,10 +283,10 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
     inspect_git = raw.get("inspect_git", True)
     if not isinstance(inspect_git, bool):
         raise ConfigurationError(f"{field}.inspect_git must be a boolean")
+    schema = reading.metadata_schema
     closed = raw.get("closed_metadata", False)
     if not isinstance(closed, bool):
         raise ConfigurationError(f"{field}.closed_metadata must be a boolean")
-    schema = reading.metadata_schema
     if closed and schema is None:
         raise ConfigurationError(
             f"{field}.closed_metadata requires {field}.metadata_schema, which declares the keys"
@@ -280,6 +299,7 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
     keys = reading.field_keys
     _reading_settings(raw, keys, field)
     sets = read_value_sets(root, schema, registry) if schema is not None else ValueSets()
+    ordered = _ordered(raw.get("ordered_metadata", False), sets, f"{field}.ordered_metadata")
     return IndexConfig(
         entry_point=_entry_point(raw["entry_point"], f"{field}.entry_point"),
         reading=reading,
@@ -303,6 +323,7 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
         members=_members(raw.get("members"), f"{field}.members"),
         metadata=metadata,
         closure=read_closure(root, schema, registry) if closed and schema is not None else None,
+        key_order=sets.order if ordered else (),
     )
 
 

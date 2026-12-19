@@ -46,3 +46,4 @@ Generates repository indexes from record metadata, and checks their drift and th
 - [ADR 0014: Scope of index types](adr/0014-index-type-scope.md)
 - [ADR 0015: Closed metadata of an index](adr/0015-closed-index-metadata.md)
 - [ADR 0016: Compile folder of a LaTeX path](adr/0016-latex-compile-folder.md)
+- [ADR 0017: Order of the metadata keys](adr/0017-ordered-metadata.md)

@@ -22,6 +22,10 @@ KINDS: tuple[IssueKind, ...] = (
         "undeclared-index-key",
         "An index holds a key that neither its type nor the metadata schema declares.",
     ),
+    IssueKind(
+        "unordered-keys",
+        "The keys of a frontmatter stand out of the order of the metadata schema.",
+    ),
     IssueKind("malformed-block", "A marker of a generated region is malformed."),
     IssueKind("malformed-groups", "The declaration of the groups of an index is malformed."),
     IssueKind("index-prose", "An index holds prose outside its slots.", blocking=False),

@@ -452,6 +452,40 @@ An index whose `index_type` names an unknown type, or a type other than the type
 fixes, receives the issue `index-type` alone. The type that replaces the declared type may lack the
 keys that the index meant to hold.
 
+
+## Order the keys of the metadata
+
+By default, the keys of a frontmatter stand in any order. The Boolean setting `ordered_metadata` of
+the section `indexes` fixes their order by the metadata schema: the keys that the `properties` of
+the root of the schema name stand in the order of those properties. `ordered_metadata` defaults to
+`false`, and requires a `metadata_schema` whose root lists keys under `properties`:
+
+```yaml
+indexes:
+  metadata_schema: specs/schemas/metadata.schema.yml
+  ordered_metadata: true
+```
+
+With the schema below, a frontmatter that writes `tags` before `role` is reported as
+`unordered-keys`:
+
+```yaml
+# specs/schemas/metadata.schema.yml
+properties:
+  role: {type: string}
+  status: {type: string}
+  tags: {type: array}
+```
+
+A key that the root does not name stands anywhere. This freedom covers a key declared under a branch
+selected by the role, and a key reached through a `$ref` or an `allOf`.
+
+`anagraphe indexes check` reads every file whose metadata source is a frontmatter, whether or not an
+index lists the file. The command leaves out the files excluded from the indexes, and the structured
+documents, whose top level also holds the keys of their content. A target of the command limits the
+check to the files below it. `anagraphe indexes write` does not check the order, since it changes no
+frontmatter.
+
 ## Archived statuses
 
 Only an archived note may declare `superseded_by`, the link to the note replacing it. The
