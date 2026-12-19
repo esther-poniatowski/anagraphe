@@ -258,6 +258,9 @@ project a few lines, at the cost of a second layer of merge and a mechanism of e
    the title, and `sort: date` keeps the date of the file name. A key bound to no field
    keeps the generic rendering and sort. The item of the slot `files` takes the key bound to
    `description`.
+   *Amended on 2026-12-19*: a name in `show` may also be a field path into a key of the members, as
+   [ADR 0008](0008-field-paths.md) defines it, so that an entry displays a field held inside a
+   record, such as `authors[*].name`.
 
 ---
 

@@ -32,6 +32,7 @@ from anagraphe_read._core.filters import Filter, parse_filter, scalar, scalars
 
 from anagraphe_read._core.links import Target, link_target, value_link
 from anagraphe_read._core.regions import fenced_blocks
+from anagraphe_read._targets.field_paths import FieldPathError, parse_field_path_pattern
 from anagraphe.indexes.retired import RETIRED_MODES, retired_keys, retired_mode
 
 #: The keys of one group, the id alone being required.
@@ -224,6 +225,31 @@ def _where(value: Any) -> tuple[tuple[tuple[str, tuple[str, ...]], ...], list[st
     return (parsed.conditions, [f"where {problem}" for problem in problems])
 
 
+def _path_problems(show: tuple[str, ...]) -> list[str]:
+    """Return one problem per displayed name that opens a bracket without being a field path.
+
+    A name without a bracket may be any key of a member, so it is not judged here.
+
+    Examples
+    --------
+    >>> _path_problems(("title", "full text", "authors[*].name"))
+    []
+    >>> _path_problems(("authors[*.name",))
+    ['show: authors[*.name is not a field path: unclosed-bracket at offset 7']
+    """
+    problems: list[str] = []
+    for name in show:
+        if "[" not in name:
+            continue
+        try:
+            parse_field_path_pattern(name)
+        except FieldPathError as error:
+            problems.append(
+                f"show: {name} is not a field path: {error.reason} at offset {error.offset}"
+            )
+    return problems
+
+
 def parse_groups(value: Any) -> tuple[tuple[GroupSpec, ...], list[str]]:
     """Parse the key ``groups`` of an index, and list its problems.
 
@@ -256,6 +282,7 @@ def parse_groups(value: Any) -> tuple[tuple[GroupSpec, ...], list[str]]:
             f"show: {retired_key.message()}"
             for retired_key in retired_keys("note", dict.fromkeys(show))
         )
+        entry_problems.extend(_path_problems(show))
         unknown = sorted(set(entry) - GROUP_KEYS - {retired_key.key for retired_key in retired})
         if unknown:
             entry_problems.append(f"unknown keys: {', '.join(unknown)}")

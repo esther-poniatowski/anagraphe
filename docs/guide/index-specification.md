@@ -51,7 +51,7 @@ Each group admits the keys below, and only its identifier `id` is required:
 | `order` | the list of values of the first sort key, in their order |
 | `sequence` | a list of links to members, in their order |
 | `nest` | the key of the members naming the parent of each member, as a dotted path |
-| `show` | the keys displayed after each entry: the key of a field (e.g. `description`, `status`) or any other key of the members |
+| `show` | the keys displayed after each entry: the key of a field (e.g. `description`, `status`), any other key of the members, or a field path into a key (e.g. `authors[*].name`) |
 
 A group names keys of the members under `show`, `sort`, `where`, `order` and `nest`. The sort names
 `title` and `file` are the exceptions. The configuration binds fields to keys under
@@ -62,7 +62,10 @@ displayed fields take the display of their field:
 - the keys bound to `status` and `blocked_by` stand in parentheses;
 - each clause of the key bound to `details` forms a nested item under the entry.
 
-Any other key stands in parentheses when it holds a scalar or a list of scalars. A value written as
+Any other key stands in parentheses when it holds a scalar or a list of scalars. A [field
+path](../specification/field-paths.md) displays the values held below a key: for a member whose key
+`authors` lists mappings, `authors[*].name` displays each name, separated by commas. A key of the
+member prevails over the path of the same text. A value written as
 one link to a file, such as `superseded_by`, names the file from the repository root, as every
 frontmatter link does, so the region writes its path relative to the index. Among the sort
 keys, the key bound to `date` sorts by date, as the next section states.
@@ -220,6 +223,7 @@ under an index holding the region of groups:
 | `malformed-groups` | a key of a slot is malformed (e.g. an unknown key, a duplicate id, both `members` and `where`) |
 | `malformed-groups` | no member of a group holds one of its sort keys |
 | `malformed-groups` | a group declares the retired key `strategy` or the retired mode `construction`, or names a retired member key (`group`, `cites`) in `show` |
+| `malformed-groups` | a name in `show` opens a bracket and is not a field path |
 | `mixed-modes` | two groups of different modes stand under one heading |
 | `unplaced-member` | a member that declares a description belongs to no group; when the configuration removes the field `description`, every member that belongs to no group is reported |
 | `unmigrated-member` | a member lacking a description belongs to no group (warning) |

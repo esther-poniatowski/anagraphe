@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The key `show` of a group admits a field path, such as `authors[*].name`, and displays the values
+  that it names in each member. A name that opens a bracket without being a field path is reported
+  as `malformed-groups`.
+
 ## [0.19.0] - 2026-12-19
 
 ### Added

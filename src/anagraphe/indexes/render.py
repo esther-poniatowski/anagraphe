@@ -5,7 +5,8 @@ Each entry opens with the title of the member, linked by its path relative to th
 keys named by the block follow, each rendered as the field that ``indexes.field_keys`` binds to it
 (ADR 0013): the description after a colon, then the status, the blockers and any other displayed
 key inside parentheses, in the order of the block, then one nested item per clause of the details.
-A key bound to no field keeps the generic rendering. A displayed value written as one link names its
+A key bound to no field keeps the generic rendering. A field path displays the values held below a
+key, such as ``authors[*].name``. A displayed value written as one link names its
 file from the repository root, as every frontmatter link does, so the region writes its path
 relative to the index, as it writes the link of each entry. The rendering is a pure function of the
 members and of the block, so a second run writes the same text.
@@ -20,6 +21,12 @@ from typing import Any, Sequence
 
 from anagraphe_read._core.links import SCHEME, VALUE_LINK
 from anagraphe_read._indexes.fields import FieldKeys, IndexField
+from anagraphe_read._targets.field_paths import (
+    Wildcard,
+    is_field_path_pattern,
+    match_nodes,
+    parse_field_path_pattern,
+)
 
 from anagraphe.indexes.notes import Note
 
@@ -59,8 +66,8 @@ def render_entry(
 ) -> list[str]:
     """Return the lines of one entry, the nested clauses of its details included.
 
-    ``show`` names keys of the members; ``keys`` binds them to the fields, by default under the
-    default keys.
+    ``show`` names keys of the members, or field paths into them; ``keys`` binds the keys to the
+    fields, by default under the default keys.
 
     Examples
     --------
@@ -95,7 +102,7 @@ def render_entry(
         elif item is IndexField.BLOCKED_BY:
             shown.extend(["blocked by " + ", ".join(note.blocked_by)] if note.blocked_by else [])
         else:
-            shown.extend(_display(name, note.data.get(name), index_dir))
+            shown.extend(_display(name, _shown_value(note, name), index_dir))
     if shown:
         line += f" ({', '.join(shown)})"
     lines = [line]
@@ -122,6 +129,31 @@ def render_body(
         for line in render_entry(note, index_dir, show, keys)
     ]
     return "".join(f"{line}\n" for line in lines)
+
+
+def _shown_value(note: Note, name: str) -> Any:
+    """Return the value that a displayed name selects in the data of a member.
+
+    A key of the member prevails, so a key holding a dot keeps its value. Any other name is a
+    field-path pattern: with a wildcard, it selects the list of the values that it names; without
+    one, it selects the value of its node. None stands for a name that selects nothing.
+
+    Examples
+    --------
+    >>> note = Note("s.yml", data={"authors": [{"name": "Ann Lee"}, {"name": "Bo Wu"}],
+    ...                            "venue": {"city": "Oslo"}, "a.b": 1})
+    >>> _shown_value(note, "authors[*].name"), _shown_value(note, "venue.city")
+    (['Ann Lee', 'Bo Wu'], 'Oslo')
+    >>> _shown_value(note, "a.b"), _shown_value(note, "editors[*].name"), _shown_value(note, "x.y")
+    (1, [], None)
+    """
+    if name in note.data or not is_field_path_pattern(name):
+        return note.data.get(name)
+    pattern = parse_field_path_pattern(name)
+    values = [value for _path, value in match_nodes(pattern, note.data)]
+    if any(isinstance(segment, Wildcard) for segment in pattern):
+        return values
+    return values[0] if values else None
 
 
 def _display(name: str, value: Any, index_dir: str = "") -> list[str]:

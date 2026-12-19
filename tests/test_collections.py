@@ -671,6 +671,37 @@ def test_group_declaring_members_and_where_is_reported(tmp_path: Path) -> None:
     ]
 
 
+# --- Displayed field paths -----------------------------------------------------------------------
+
+
+def test_shown_field_path_displays_the_values_of_a_record(tmp_path: Path) -> None:
+    """A field path in show must display each value that it names, and nothing for a member
+    without the field."""
+    _repository(tmp_path)
+    _index(tmp_path, [{"id": "*", "show": ["authors[*].name", "venue.city", "done"]}])
+    named = {"authors": [{"name": "Ann Lee", "lab": "X"}, {"name": "Bo Wu"}], "done": False}
+    _note(tmp_path, "a.md", **named, venue={"city": "Oslo"})
+    _note(tmp_path, "b.md")
+    _run(tmp_path, "write")
+    text = (tmp_path / "m" / "_index.md").read_text(encoding="utf-8")
+    entries = [line for line in text.splitlines() if line.startswith("- [")]
+    assert [line.partition(".md)")[2] for line in entries] == [
+        " (Ann Lee, Bo Wu, Oslo, not done)",
+        "",
+    ]
+
+
+def test_malformed_field_path_in_show_is_a_violation(tmp_path: Path) -> None:
+    """A name that opens a bracket without being a field path must be reported."""
+    _repository(tmp_path)
+    _index(tmp_path, [{"id": "*", "show": ["authors[*.name"]}])
+    _note(tmp_path, "a.md")
+    found = _found(_run(tmp_path), "malformed-groups")
+    assert [issue.detail for issue in found] == [
+        "group 1: show: authors[*.name is not a field path: unclosed-bracket at offset 7"
+    ]
+
+
 # --- Retired constructions -----------------------------------------------------------------------
 
 
