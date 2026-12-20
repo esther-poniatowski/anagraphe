@@ -1,8 +1,7 @@
 # ADR 0019: Records without a contract
 
-**Status**: Proposed on 2026-12-19. The drafter derived the key, the kind and its level from the
-condition `required` of the roles in [ADR 0005](0005-text-bindings.md). The researcher has not ratified
-them.
+**Status**: Accepted by the researcher on 2026-12-20. The drafter derived the key, the kind and its
+level from the condition `required` of the roles in [ADR 0005](0005-text-bindings.md).
 
 ---
 
@@ -77,6 +76,9 @@ format identifier. The absence alone is thus no defect.
 
 ## Implications
 
+- **Records of a tool**: a tool that checks every file of a folder and reports a missing contract itself
+  makes the condition redundant for that folder. The repository then removes the folder from the
+  condition.
 - **Contract of a folder**: the rule does not compare the contract with the folder of the record. The
   role that a layout tool admits in a folder, together with the role that a schema fixes, makes that
   comparison.
