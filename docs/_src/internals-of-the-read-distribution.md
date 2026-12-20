@@ -1,8 +1,6 @@
 # Internals of the Read Distribution
 
-The modules below are private to the distribution `anagraphe-read`. Their names and contents can
-change without a change of its version; a consumer imports `anagraphe_read` alone. Their entries are
-left out of the index, so that a reference to a public name resolves to the interface.
+The modules below are private to the distribution `anagraphe-read`. Their names and contents can change without a change of its version; a consumer imports `anagraphe_read` alone. Their entries are left out of the index, so that a reference to a public name resolves to the interface.
 
 ## Composition of the Read Side
 

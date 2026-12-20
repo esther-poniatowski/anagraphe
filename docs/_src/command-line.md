@@ -1,7 +1,6 @@
 # Command Line
 
-The package `anagraphe` holds the command line. Its modules are internal to the distribution
-`anagraphe`.
+The package `anagraphe` holds the command line. Its modules are internal to the distribution `anagraphe`.
 
 ## Package Overview
 

@@ -1,86 +1,41 @@
 # ADR 0006: Logical targets
 
-**Status**: Accepted by the researcher on 2026-11-13, with the answers recorded under "Resolved
-questions"; proposed on 2026-11-12. The record implements the logical target that the decision of
-`geonexus` on [tool roles][tool-roles-references] assigns to Anagraphe, under rules 1 and 2 of its
-section "References across fields", and the canonical target of the decision of `geonexus` on
-[cross-repository record resolution][resolution-canonical]. On 2026-11-14, the vault removed the
-key `cites` from that decision, since its decision on collection order had retired the key. This
-record was amended on the same day to match.
+**Status**: Accepted by the researcher on 2026-11-13, with the answers recorded under "Resolved questions"; proposed on 2026-11-12. The record implements the logical target that the decision of `geonexus` on [tool roles][tool-roles-references] assigns to Anagraphe, under rules 1 and 2 of its section "References across fields", and the canonical target of the decision of `geonexus` on [cross-repository record resolution][resolution-canonical]. On 2026-11-14, the vault removed the key `cites` from that decision, since its decision on collection order had retired the key. This record was amended on the same day to match.
 
-**Amended** on 2026-11-17 by [ADR 0009](0009-record-resolver.md): the findings of a target into
-another repository follow the table of outcomes of ADR 0009, which replaces the two rows of
-cross-repository failures and of `unverified-target` below. An unreadable state is the warning
-`unreadable-target-state`, not an error.
+**Amended** on 2026-11-17 by [ADR 0009](0009-record-resolver.md): the findings of a target into another repository follow the table of outcomes of ADR 0009, which replaces the two rows of cross-repository failures and of `unverified-target` below. An unreadable state is the warning `unreadable-target-state`, not an error.
 
-**Amended** on 2026-11-19, under decision D3 of the repair of the tool boundaries, which the
-researcher ratified on 2026-11-18 in the record `_handoff_tool-boundaries.md` of Geonexus: a
-repository no longer declares its identifier in `repository.yml`. Anagraphe derives
-the identifier from the override `repository.id` of `anagraphe.yml`, else from the name of the
-remote `origin`, else from the name of the folder of the root. The former identifiers come from
-`repository.retired` of `anagraphe.yml`. Each amended passage below carries the date and keeps the
-former text beside it. The schema of `anagraphe:repository@1` stays in the package and in its
-registry until the files bound to it migrate.
+**Amended** on 2026-11-19, under decision D3 of the repair of the tool boundaries, which the researcher ratified on 2026-11-18 in the record `_handoff_tool-boundaries.md` of Geonexus: a repository no longer declares its identifier in `repository.yml`. Anagraphe derives the identifier from the override `repository.id` of `anagraphe.yml`, else from the name of the remote `origin`, else from the name of the folder of the root. The former identifiers come from `repository.retired` of `anagraphe.yml`. Each amended passage below carries the date and keeps the former text beside it. The schema of `anagraphe:repository@1` stays in the package and in its registry until the files bound to it migrate.
 
-**Amended** again on 2026-11-19, in a change ratified by the researcher: the default identifier of
-a record is the key `id` read through the metadata source that `anagraphe.yml` declares for its
-file, the reader of the indexes, and no longer a fixed field. The first key path holding `id`, in
-the declared order, gives the identifier, and a later path holding another value is the finding
-`invalid-identifier`. A TOML document is a record when its declared source is `toml`. A declared
-unit identifier outside `unit-id` is the finding `invalid-identifier`. The mapping of implemented
-versions no longer names `anagraphe:repository@1`, which no read side reads since the identity is
-derived. Each amended passage below carries the date and keeps the former text beside it.
+**Amended** again on 2026-11-19, in a change ratified by the researcher: the default identifier of a record is the key `id` read through the metadata source that `anagraphe.yml` declares for its file, the reader of the indexes, and no longer a fixed field. The first key path holding `id`, in the declared order, gives the identifier, and a later path holding another value is the finding `invalid-identifier`. A TOML document is a record when its declared source is `toml`. A declared unit identifier outside `unit-id` is the finding `invalid-identifier`. The mapping of implemented versions no longer names `anagraphe:repository@1`, which no read side reads since the identity is derived. Each amended passage below carries the date and keeps the former text beside it.
 
 ---
 
 ## Problem Statement
 
-A logical target is the address by which a record of one tool refers to a record held by another
-tool, or to a unit inside that record, possibly in another repository. Four consumers wait on its
-form.
-Until Anagraphe publishes it, each of them writes a target as plain text, checked only as
-non-empty, or as a relative link:
+A logical target is the address by which a record of one tool refers to a record held by another tool, or to a unit inside that record, possibly in another repository. Four consumers wait on its form. Until Anagraphe publishes it, each of them writes a target as plain text, checked only as non-empty, or as a relative link:
 
 - Ekthesis, in its audience records and in the referenced ideas of its expositions;
 - Onomasia, in the field `denotes` of a notation entry and in the document of denotes targets;
 - Gnomon, whose records and units are the most frequent targets;
 - Geonexus, whose contact profiles name audiences, and whose audiences name contacts.
 
-The section "Migration of the consumers", under Implications, states each field, its current value
-and its migration.
+The section "Migration of the consumers", under Implications, states each field, its current value and its migration.
 
-**Premises.** The following points are fixed by earlier decisions, and this record does not reopen
-them:
+**Premises.** The following points are fixed by earlier decisions, and this record does not reopen them:
 
-- The pair `(repository, id)` names a record, an optional unit names a place inside it, and no
-  target stores a path, a URL, a title or an alias ([canonical reference][resolution-canonical]).
-  The decision on tool roles names the three keys `repository`, `id` and `unit`
-  ([shared conventions][tool-roles-conventions]).
-- The repository, the record and the project form three identifier namespaces. A project is
-  identified by the identifier of its repository, as the amendment at the top of the
-  [decision on cross-repository resolution][resolution] states. That amendment also replaces the
-  fixed field `metadata.id` by a field declared by each schema, `metadata.id` being the default.
-- A record of one field refers to a record of another field by a logical target, typed by the
-  contract that the target must satisfy (`x-target-contract`), never by `$ref` into the schema of
-  the other field (rule 1 of [references across fields][tool-roles-references]).
-- The primitive types of addressing form one schema resource of Anagraphe with an absolute `$id`
-  (rule 2 of the same section).
-- A change that makes a valid record invalid, or changes the meaning of a field, takes a new
-  version and a new identifier, and the old entry stays until every record has migrated
-  ([versions][tool-roles-conventions]).
-- The resolution context, the reference effects and the failure rules are those of the
-  [decision on cross-repository resolution][resolution-context].
+- The pair `(repository, id)` names a record, an optional unit names a place inside it, and no target stores a path, a URL, a title or an alias ([canonical reference][resolution-canonical]). The decision on tool roles names the three keys `repository`, `id` and `unit` ([shared conventions][tool-roles-conventions]).
+- The repository, the record and the project form three identifier namespaces. A project is identified by the identifier of its repository, as the amendment at the top of the [decision on cross-repository resolution][resolution] states. That amendment also replaces the fixed field `metadata.id` by a field declared by each schema, `metadata.id` being the default.
+- A record of one field refers to a record of another field by a logical target, typed by the contract that the target must satisfy (`x-target-contract`), never by `$ref` into the schema of the other field (rule 1 of [references across fields][tool-roles-references]).
+- The primitive types of addressing form one schema resource of Anagraphe with an absolute `$id` (rule 2 of the same section).
+- A change that makes a valid record invalid, or changes the meaning of a field, takes a new version and a new identifier, and the old entry stays until every record has migrated ([versions][tool-roles-conventions]).
+- The resolution context, the reference effects and the failure rules are those of the [decision on cross-repository resolution][resolution-context].
 
 **Questions to be addressed**:
 
-1. How is a target written in a YAML record and in a Markdown frontmatter, how is the repository
-   omitted, and how is a unit written?
-2. Which schema resource publishes the target, under which `$id` and which versioning, how does a
-   consumer schema reference it, and how does `x-target-contract` type a target?
-3. How does a record type declare the field holding its identifier, and the identifiers of its
-   units, and how does a repository declare its own identifier?
-4. Which findings does `anagraphe check` report on targets, and which of them does the first
-   version deliver?
+1. How is a target written in a YAML record and in a Markdown frontmatter, how is the repository omitted, and how is a unit written?
+2. Which schema resource publishes the target, under which `$id` and which versioning, how does a consumer schema reference it, and how does `x-target-contract` type a target?
+3. How does a record type declare the field holding its identifier, and the identifiers of its units, and how does a repository declare its own identifier?
+4. Which findings does `anagraphe check` report on targets, and which of them does the first version deliver?
 5. In which order do the consumers migrate, and which contract versions do they raise?
 6. What does each task of the vault waiting on the form need from this record?
 
@@ -88,25 +43,17 @@ them:
 
 ## Decision Drivers
 
-- **One reading in two languages**: the Python and the TypeScript read sides read a target with
-  no parser of their own beyond the YAML reader, and two targets naming one address compare equal.
-- **Constraints by schema**: a field that requires or forbids a unit, or a repository, says so in
-  standard JSON Schema, so that every validator of the consumer enforces it.
-- **Repository boundary**: following [ADR 0001](0001-repository-boundary.md), Anagraphe names no
-  field of a consumer. The owner of each schema declares its identifier field and its target
-  fields.
-- **Stability across moves**: a target survives the move of the file holding its record, so no
-  move of [ADR 0003](0003-pointers-across-moves.md) edits a target.
-- **No silent pass**: a target that a run cannot verify is reported as unverified, never counted
-  as valid.
+- **One reading in two languages**: the Python and the TypeScript read sides read a target with no parser of their own beyond the YAML reader, and two targets naming one address compare equal.
+- **Constraints by schema**: a field that requires or forbids a unit, or a repository, says so in standard JSON Schema, so that every validator of the consumer enforces it.
+- **Repository boundary**: following [ADR 0001](0001-repository-boundary.md), Anagraphe names no field of a consumer. The owner of each schema declares its identifier field and its target fields.
+- **Stability across moves**: a target survives the move of the file holding its record, so no move of [ADR 0003](0003-pointers-across-moves.md) edits a target.
+- **No silent pass**: a target that a run cannot verify is reported as unverified, never counted as valid.
 
 ---
 
 ## Considered Options
 
-**1. Written form of a target.** The decision on cross-repository resolution writes its example
-target as a mapping, in YAML and in frontmatter alike ([canonical reference][resolution-canonical]).
-The remaining choice is whether a compact string is admitted beside the mapping, or replaces it.
+**1. Written form of a target.** The decision on cross-repository resolution writes its example target as a mapping, in YAML and in frontmatter alike ([canonical reference][resolution-canonical]). The remaining choice is whether a compact string is admitted beside the mapping, or replaces it.
 
 | Option | Benefit | Reason it is not taken |
 | --- | --- | --- |
@@ -122,9 +69,7 @@ The remaining choice is whether a compact string is admitted beside the mapping,
 | The repository omitted when, and only when, the target lies in the same repository | One spelling per location | An explicit own repository then becomes a finding, although it names the same record without ambiguity |
 | **The repository optional; an absent repository names the repository holding the citing file** | Short targets inside a repository, and no finding on an explicit own repository | Taken. Targets compare after normalization, which fills the repository |
 
-*Amended on 2026-11-19*: a repository now derives its identifier. The reason of the first row
-therefore concerns a repository without identity, such as a root whose remote name and folder name
-both lie outside the pattern. The choice stands.
+*Amended on 2026-11-19*: a repository now derives its identifier. The reason of the first row therefore concerns a repository without identity, such as a root whose remote name and folder name both lie outside the pattern. The choice stands.
 
 **3. Form of a unit.**
 
@@ -156,15 +101,7 @@ both lie outside the pattern. The choice stands.
 | `repository.yml` at the root, named by `_schema: anagraphe:repository@1` | The format named as every other contract is named, as `anagraphe.yml` already is | Taken until 2026-11-19. The current manifests write `schema_version: 1` |
 | **The identifier derived from the name of the remote `origin`, else of the folder of the root, with an override `repository.id` in `anagraphe.yml`** | No file restates the name that the remote and the folder already carry | Taken on 2026-11-19 |
 
-*Amended on 2026-11-19*: the derivation replaces the manifest for two reasons. First, on 2026-11-18,
-the identifier of Geonexus and of each of its twelve project repositories equalled both the name of
-its remote and the name of its folder. Each manifest thus restated a name that Git and the file
-system already held. Second, the record registry of [ADR 0007](0007-record-registry.md) records the
-identifier under `repository`, so its check reports a change of a derived identifier, such as a
-renamed remote. The override serves a fork, whose remote bears another name than the repository that
-it continues. The objection of the first row stands against an identifier declared in every
-configuration, whereas the override is declared only where the derived identifier differs from the
-intended one.
+*Amended on 2026-11-19*: the derivation replaces the manifest for two reasons. First, on 2026-11-18, the identifier of Geonexus and of each of its twelve project repositories equalled both the name of its remote and the name of its folder. Each manifest thus restated a name that Git and the file system already held. Second, the record registry of [ADR 0007](0007-record-registry.md) records the identifier under `repository`, so its check reports a change of a derived identifier, such as a renamed remote. The override serves a fork, whose remote bears another name than the repository that it continues. The objection of the first row stands against an identifier declared in every configuration, whereas the override is declared only where the derived identifier differs from the intended one.
 
 **6. Targets that the first version cannot resolve.**
 
@@ -180,8 +117,7 @@ intended one.
 
 ### Summary: Comparison by Criteria
 
-The written form is the choice on which every other choice rests, so its comparison is summarized
-here. The other tables above state the determining reason of each option.
+The written form is the choice on which every other choice rests, so its comparison is summarized here. The other tables above state the determining reason of each option.
 
 - **One reading in two languages**
   - **Compact string**: LOW (a parser and its conformance cases in each language)
@@ -196,11 +132,7 @@ here. The other tables above state the determining reason of each option.
   - **Both forms**: HIGH
   - **Mapping only**: MEDIUM (a flow mapping on one line)
 
-The compact string would win if a target had to stand where only a scalar fits, such as a key of a
-mapping or the target of a Markdown link. No consumer field in scope requires either. The target
-of a link in a Markdown body is left open. The [amended canonical reference][resolution-amended]
-assigns the form of that target to the reader views of the vault. These views could admit a compact
-string as a second written form, normalized to the mapping `{repository, id, unit}`.
+The compact string would win if a target had to stand where only a scalar fits, such as a key of a mapping or the target of a Markdown link. No consumer field in scope requires either. The target of a link in a Markdown body is left open. The [amended canonical reference][resolution-amended] assigns the form of that target to the reader views of the vault. These views could admit a compact string as a second written form, normalized to the mapping `{repository, id, unit}`.
 
 ---
 
@@ -208,14 +140,9 @@ string as a second written form, normalized to the mapping `{repository, id, uni
 
 ### Decision
 
-**Chosen option**: The mapping `{repository, id, unit}`, published in the schema resource
-`addressing.v1` of Anagraphe, typed by a list of contract identifiers, and checked by
-`anagraphe check` within one repository.
+**Chosen option**: The mapping `{repository, id, unit}`, published in the schema resource `addressing.v1` of Anagraphe, typed by a list of contract identifiers, and checked by `anagraphe check` within one repository.
 
-**Justification**: The mapping gives one spelling of each address that both read sides read without
-a parser, and it lets each consumer constrain its targets in standard JSON Schema. Every other
-choice follows from that form: the unit is a key, the omission of the repository is the absence of
-a key, and the typing sits on the field beside the `$ref`.
+**Justification**: The mapping gives one spelling of each address that both read sides read without a parser, and it lets each consumer constrain its targets in standard JSON Schema. Every other choice follows from that form: the unit is a key, the omission of the repository is the absence of a key, and the typing sits on the field beside the `$ref`.
 
 #### Written form
 
@@ -227,13 +154,7 @@ A target is a mapping with three keys and no other:
 | `id` | yes, unless the target names a repository | the identifier of a record, unique within its repository | `^[a-z0-9]+([._-][a-z0-9]+)*$` |
 | `unit` | no | the identifier of a unit declared inside the record | `^[A-Za-z0-9][A-Za-z0-9_-]*$` |
 
-On 2026-11-12, the patterns admitted the 60 identifiers of the contacts and audiences of Geonexus,
-such as `andre_jean-baptiste` and `computational-modelers`, and every block anchor of the Markdown
-files tracked by the vault. The patterns also admit the forms that Gnomon states: dotted record ids, such
-as `quest.grokking.explain-delay` ([dotted identifiers][gnomon-dotted]), and symbols holding
-capitals, such as `L_train` and `m_N` ([symbols and expressions][gnomon-symbols]).
-A unit holds no dot, so the dotted reference of Gnomon splits into a record and a unit. Identifiers
-compare case by case, since Gnomon distinguishes `N` from `n`.
+On 2026-11-12, the patterns admitted the 60 identifiers of the contacts and audiences of Geonexus, such as `andre_jean-baptiste` and `computational-modelers`, and every block anchor of the Markdown files tracked by the vault. The patterns also admit the forms that Gnomon states: dotted record ids, such as `quest.grokking.explain-delay` ([dotted identifiers][gnomon-dotted]), and symbols holding capitals, such as `L_train` and `m_N` ([symbols and expressions][gnomon-symbols]). A unit holds no dot, so the dotted reference of Gnomon splits into a record and a unit. Identifiers compare case by case, since Gnomon distinguishes `N` from `n`.
 
 A YAML record and a Markdown frontmatter write the same mapping:
 
@@ -252,34 +173,15 @@ derives_from: {repository: geonexus, id: smith2024}
 ---
 ```
 
-A target with `repository` and without `id`, such as `{repository: mixture-input-encoding}`, names
-the repository itself, and thereby the project that the repository holds; it holds no `unit`.
-A target without `repository` names a record of the repository holding the citing file. That
-repository is the one whose root contains the file; a nested repository, such as a submodule, is a
-repository of its own. The read side normalizes a target by filling its repository, and two targets
-are equal when their normalized mappings are equal. A document generated by a tool, such as a
-document of denotes targets, writes the repository of every target, so its meaning does not depend
-on the repository that reads it.
+A target with `repository` and without `id`, such as `{repository: mixture-input-encoding}`, names the repository itself, and thereby the project that the repository holds; it holds no `unit`. A target without `repository` names a record of the repository holding the citing file. That repository is the one whose root contains the file; a nested repository, such as a submodule, is a repository of its own. The read side normalizes a target by filling its repository, and two targets are equal when their normalized mappings are equal. A document generated by a tool, such as a document of denotes targets, writes the repository of every target, so its meaning does not depend on the repository that reads it.
 
-In a YAML record, a `unit` names the identifier of an item whose definition carries
-`x-identifier`. In a Markdown record, a `unit` names a block anchor, written without its caret. For
-example, `{id: mixture-input, unit: definition}` names the block `^definition` of the note whose
-frontmatter declares `id: mixture-input`. A heading is not a unit. The units of one record share one namespace.
+In a YAML record, a `unit` names the identifier of an item whose definition carries `x-identifier`. In a Markdown record, a `unit` names a block anchor, written without its caret. For example, `{id: mixture-input, unit: definition}` names the block `^definition` of the note whose frontmatter declares `id: mixture-input`. A heading is not a unit. The units of one record share one namespace.
 
 #### Schema resource
 
-Anagraphe publishes the resource
-`https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml` as package
-data, with the `$defs` `repository-id`, `record-id`, `unit-id` and `target`. The registry of
-Anagraphe, in the format `kleisis:schema-registry@2`, maps that `$id` to its file under
-`resources`. A consumer therefore selects Anagraphe as a source that supplies resources only, as
-rule 3 of [references across fields][tool-roles-references] admits, and Kleisis materializes the
-resource with its closure. The conformance cases `specs/conformance/targets.yml` fix each reading,
-as `specs/conformance/bindings.yml` does for the bindings.
+Anagraphe publishes the resource `https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml` as package data, with the `$defs` `repository-id`, `record-id`, `unit-id` and `target`. The registry of Anagraphe, in the format `kleisis:schema-registry@2`, maps that `$id` to its file under `resources`. A consumer therefore selects Anagraphe as a source that supplies resources only, as rule 3 of [references across fields][tool-roles-references] admits, and Kleisis materializes the resource with its closure. The conformance cases `specs/conformance/targets.yml` fix each reading, as `specs/conformance/bindings.yml` does for the bindings.
 
-Adding a definition to the resource keeps its `$id`; the field-path syntax, for instance, may arrive
-that way. A change that makes a valid target invalid, or changes the meaning of a key, publishes
-`addressing.v2.schema.yml`, and the file `v1` stays until no consumer references it.
+Adding a definition to the resource keeps its `$id`; the field-path syntax, for instance, may arrive that way. A change that makes a valid target invalid, or changes the meaning of a key, publishes `addressing.v2.schema.yml`, and the file `v1` stays until no consumer references it.
 
 A consumer field references the definition by its absolute URI, and types it beside the `$ref`:
 
@@ -290,58 +192,24 @@ profile:
   not: {required: [unit]}
 ```
 
-A target field is a value validated by that definition. Anagraphe finds it by reading the schema
-of the citing record through `properties`, `items`, `additionalProperties`, the subschemas of
-`allOf`, `anyOf` and `oneOf`, and every `$ref`. Anagraphe recognizes its own definition by its URI,
-without loading the materialized file.
+A target field is a value validated by that definition. Anagraphe finds it by reading the schema of the citing record through `properties`, `items`, `additionalProperties`, the subschemas of `allOf`, `anyOf` and `oneOf`, and every `$ref`. Anagraphe recognizes its own definition by its URI, without loading the materialized file.
 
-The keyword `x-target-contract` holds a non-empty list of contract identifiers. An entry
-`namespace:name` admits every version of that contract, and an entry `namespace:name@n` admits that
-version only. A target relies on the identity of its record, not on its fields, so an unversioned
-entry admits a new major version of the contract without review; a field whose tool reads fields of
-the target record pins the version. A target satisfies the list when the `_schema` of its record matches an entry, or
-when the root schema of that `_schema` declares an `x-implements` that matches one, as rule 4
-recognizes a record. A field that admits a record of any contract, or a Markdown note, omits the
-keyword; the first entry of "Contradictions between sources" states why rule 1 allows this.
-A field requires or forbids a unit, or a repository, by `required` and `not` beside the `$ref`.
+The keyword `x-target-contract` holds a non-empty list of contract identifiers. An entry `namespace:name` admits every version of that contract, and an entry `namespace:name@n` admits that version only. A target relies on the identity of its record, not on its fields, so an unversioned entry admits a new major version of the contract without review; a field whose tool reads fields of the target record pins the version. A target satisfies the list when the `_schema` of its record matches an entry, or when the root schema of that `_schema` declares an `x-implements` that matches one, as rule 4 recognizes a record. A field that admits a record of any contract, or a Markdown note, omits the keyword; the first entry of "Contradictions between sources" states why rule 1 allows this. A field requires or forbids a unit, or a repository, by `required` and `not` beside the `$ref`.
 
 #### Identifier declarations
 
-`x-identifier` is a keyword of the addressing specification, as the inventory of
-[tool roles][tool-roles-references] assigns it. Its value is a path of property names joined by dots,
-such as `identity.id`. The wildcards and the conversion to a JSON Pointer belong to the field-path
-syntax, which this record leaves to its own decision.
+`x-identifier` is a keyword of the addressing specification, as the inventory of [tool roles][tool-roles-references] assigns it. Its value is a path of property names joined by dots, such as `identity.id`. The wildcards and the conversion to a JSON Pointer belong to the field-path syntax, which this record leaves to its own decision.
 
-- At the root of the schema of a contract, read through `allOf` and `$ref`, `x-identifier` names
-  the field holding the identifier of the record.
-- Without it, the identifier of a record is the key `id` of its metadata source: the frontmatter of
-  a Markdown note, or the block `metadata` of a YAML document, never a key `id` at the root of a
-  YAML document. This default is the `metadata.id` of the decision on cross-repository resolution.
-- On a definition reached as the items of an array, `x-identifier` names the field holding the
-  identifier of each item, and makes each item a unit of the record. The items of a mapping keyed
-  by identifier, such as the entries of an Onomasia notation, are not units in this version, since
-  no consumer in scope targets them.
+- At the root of the schema of a contract, read through `allOf` and `$ref`, `x-identifier` names the field holding the identifier of the record.
+- Without it, the identifier of a record is the key `id` of its metadata source: the frontmatter of a Markdown note, or the block `metadata` of a YAML document, never a key `id` at the root of a YAML document. This default is the `metadata.id` of the decision on cross-repository resolution.
+- On a definition reached as the items of an array, `x-identifier` names the field holding the identifier of each item, and makes each item a unit of the record. The items of a mapping keyed by identifier, such as the entries of an Onomasia notation, are not units in this version, since no consumer in scope targets them.
 
-*Amended on 2026-11-19*: the second item above fixed the default field by the kind of the file,
-whereas option 5 of the resolved questions takes "the key `id` of the metadata source of the file".
-The default now follows that option. The metadata source of a file is the one that the section
-`metadata` of `anagraphe.yml` declares for it, the source from which the indexes read its fields.
-The built-in sources read the frontmatter of a note, and the key paths `.` then `metadata` of a
-YAML or JSON document, so a key `id` at the root of such a document is now its identifier. A JSON
-document read its default identifier at `metadata.id` before the amendment, and still does. A TOML
-document is a record when its declared source is `toml`, and the record registry admits the format
-`toml`. When several key paths of the source hold `id` with a value other than null, the first
-path in the declared order gives the identifier and its pointer. A later path holding another
-value is the finding `invalid-identifier` at that path, and the record keeps the identifier of
-the first path. A declared item identifier other than null outside `unit-id` is no unit, and is
-the finding `invalid-identifier` at the field of the item. On 2026-11-19, the identifiers of the
-1110 records of the vault, and the findings of its check, were the same under both readings.
+*Amended on 2026-11-19*: the second item above fixed the default field by the kind of the file, whereas option 5 of the resolved questions takes "the key `id` of the metadata source of the file". The default now follows that option. The metadata source of a file is the one that the section `metadata` of `anagraphe.yml` declares for it, the source from which the indexes read its fields. The built-in sources read the frontmatter of a note, and the key paths `.` then `metadata` of a YAML or JSON document, so a key `id` at the root of such a document is now its identifier. A JSON document read its default identifier at `metadata.id` before the amendment, and still does. A TOML document is a record when its declared source is `toml`, and the record registry admits the format `toml`. When several key paths of the source hold `id` with a value other than null, the first path in the declared order gives the identifier and its pointer. A later path holding another value is the finding `invalid-identifier` at that path, and the record keeps the identifier of the first path. A declared item identifier other than null outside `unit-id` is no unit, and is the finding `invalid-identifier` at the field of the item. On 2026-11-19, the identifiers of the 1110 records of the vault, and the findings of its check, were the same under both readings.
 
 A repository derives its identifier, as amended on 2026-11-19, in this order:
 
 1. the override `repository.id` of `anagraphe.yml`, when the configuration declares it;
-2. the name of the remote `origin`: the last segment of its address, after `/` or the `:` of an
-   scp-like address, without a final `/` and `.git`, when the pattern of `repository-id` admits it;
+2. the name of the remote `origin`: the last segment of its address, after `/` or the `:` of an scp-like address, without a final `/` and `.git`, when the pattern of `repository-id` admits it;
 3. the name of the folder of the root, under the same pattern;
 4. otherwise, the repository has no identity.
 
@@ -352,12 +220,7 @@ repository:
   retired: []         # former identifiers, never reused
 ```
 
-The list `repository.retired` names the former identifiers of the repository. A retired
-identifier is never reused, and the resolver follows it to the current identifier with a warning.
-A section `repository` holding another key, an identifier outside the pattern, or a retired list
-holding the identifier is a configuration error. Without an override, a remote name and a folder
-name that are two different identifiers raise the warning `identity-disagreement`. The repository
-of the vault is identified as `geonexus`.
+The list `repository.retired` names the former identifiers of the repository. A retired identifier is never reused, and the resolver follows it to the current identifier with a warning. A section `repository` holding another key, an identifier outside the pattern, or a retired list holding the identifier is a configuration error. Without an override, a remote name and a folder name that are two different identifiers raise the warning `identity-disagreement`. The repository of the vault is identified as `geonexus`.
 
 Until 2026-11-19, a repository declared its identifier in `repository.yml` at its root:
 
@@ -368,28 +231,13 @@ repository:
   retired: []
 ```
 
-The schema of `anagraphe:repository@1` fixes the block `repository`: its `id`, and the optional list
-`retired` of the former identifiers of the repository. A retired identifier is never reused, and
-the resolver follows it to the current identifier with a warning. The identity of a project that the
-[project specification][tool-roles-project] moves into the manifest (its short name, label, kind and
-gloss) sits in a block `project` beside `repository`. That block belongs to the contract of the
-project specification, not to Anagraphe, so `anagraphe:repository@1` leaves every root key other
-than `_schema` and `repository` open. The repository of the vault is identified as `geonexus`. During the migration,
-Anagraphe also reads the current form `schema_version: 1`, and reports it as
-`legacy-repository-manifest`.
+The schema of `anagraphe:repository@1` fixes the block `repository`: its `id`, and the optional list `retired` of the former identifiers of the repository. A retired identifier is never reused, and the resolver follows it to the current identifier with a warning. The identity of a project that the [project specification][tool-roles-project] moves into the manifest (its short name, label, kind and gloss) sits in a block `project` beside `repository`. That block belongs to the contract of the project specification, not to Anagraphe, so `anagraphe:repository@1` leaves every root key other than `_schema` and `repository` open. The repository of the vault is identified as `geonexus`. During the migration, Anagraphe also reads the current form `schema_version: 1`, and reports it as `legacy-repository-manifest`.
 
-*Amended on 2026-11-19*: the check reports a `repository.yml` left at the root as
-`retired-repository-manifest`. The finding names the section `repository` to write when the derived
-identifier differs from the identifier of the manifest, or when the configuration does not yet list
-its former identifiers.
+*Amended on 2026-11-19*: the check reports a `repository.yml` left at the root as `retired-repository-manifest`. The finding names the section `repository` to write when the derived identifier differs from the identifier of the manifest, or when the configuration does not yet list its former identifiers.
 
 #### Checks
 
-The section `targets` of `anagraphe.yml` enables the check. The check reads the schema registry through
-which records reach their schemas, as the section `bindings` already does, so the configuration
-keeps `anagraphe:configuration@2`. Each finding names the citing file as its resource, and the JSON
-Pointer of the target, or of the declaring field, as its locus, under
-[ADR 0004](0004-findings-output.md).
+The section `targets` of `anagraphe.yml` enables the check. The check reads the schema registry through which records reach their schemas, as the section `bindings` already does, so the configuration keeps `anagraphe:configuration@2`. Each finding names the citing file as its resource, and the JSON Pointer of the target, or of the declaring field, as its locus, under [ADR 0004](0004-findings-output.md).
 
 | Finding | Level | Condition | First version |
 | --- | --- | --- | --- |
@@ -412,41 +260,14 @@ Pointer of the target, or of the declaring field, as its locus, under
 | the failures of the [decision on cross-repository resolution][resolution-failures] | error or warning | an unknown repository, an unreadable state, a stale registry, an escaping path, an unverified state | no: [ADR 0009](0009-record-resolver.md) names each of them, with its level |
 | a renamed record | warning | the target names an identifier retired by a declared rename, and the resolver follows the rename | no: ADR 0007 names it `renamed-target` |
 
-A target of the same repository is one without `repository`, or one whose repository equals the
-identifier of the manifest at the checked root. A repository without a manifest resolves only its
-targets without `repository`. *Amended on 2026-11-19*: the identifier of the checked root is its
-derived identity. A repository without identity resolves only its targets without `repository`, and
-those naming one of its former identifiers. A target naming a duplicated identifier receives no
-finding of its own, since `duplicate-identifier` reports its cause. A duplicated unit is reported
-only through a target that names it, because Ekthesis lets an idea and a part share an identifier in
-one record. Anagraphe reports `invalid-target` even when the domain tool of the citing record
-validates the same record against its schema, so that Anagraphe stays usable without that tool. A
-gate that runs both tools removes one of the two findings through its suppressions. The first
-version builds the identifiers of the repository in memory from the walk of the check. Under [ADR
-0007](0007-record-registry.md), the walk stays within one repository, and the record registry serves
-the other repositories.
+A target of the same repository is one without `repository`, or one whose repository equals the identifier of the manifest at the checked root. A repository without a manifest resolves only its targets without `repository`. *Amended on 2026-11-19*: the identifier of the checked root is its derived identity. A repository without identity resolves only its targets without `repository`, and those naming one of its former identifiers. A target naming a duplicated identifier receives no finding of its own, since `duplicate-identifier` reports its cause. A duplicated unit is reported only through a target that names it, because Ekthesis lets an idea and a part share an identifier in one record. Anagraphe reports `invalid-target` even when the domain tool of the citing record validates the same record against its schema, so that Anagraphe stays usable without that tool. A gate that runs both tools removes one of the two findings through its suppressions. The first version builds the identifiers of the repository in memory from the walk of the check. Under [ADR 0007](0007-record-registry.md), the walk stays within one repository, and the record registry serves the other repositories.
 
 ### Final Answers
 
-1. A target is the mapping `{repository, id, unit}`, in a YAML record and in a frontmatter alike.
-   An absent `repository` names the repository holding the citing file, and an absent `unit` names
-   the whole record. A unit is the identifier of a declared item, or the name of a block anchor
-   without its caret.
-2. The resource `addressing.v1.schema.yml`, with an absolute `$id` that carries its major version,
-   publishes the target and its three identifier types. A consumer references
-   `#/$defs/target` by that URI, and types the field by a list of contract identifiers under
-   `x-target-contract`.
-3. `x-identifier` names the identifier field at the root of a schema, by default the key `id` of the
-   metadata source, and the identifier of each unit on the definition of an item. A repository
-   declares its identifier under `repository.id` of its `repository.yml`, in the contract
-   `anagraphe:repository@1`, with its former identifiers under `repository.retired`; the identity of
-   a project sits in a block `project` of the same file, outside the contract of Anagraphe. *Amended
-   on 2026-11-19*: a repository derives its identifier from its remote, else from its folder;
-   `anagraphe.yml` overrides it under `repository.id`, and lists the former identifiers under
-   `repository.retired`.
-4. The first version checks the form, the declarations, the resolution within one repository and
-   the contract, and reports every target into another repository as `unverified-target`. The
-   failures of cross-repository resolution and the renames wait on the registries and the resolver.
+1. A target is the mapping `{repository, id, unit}`, in a YAML record and in a frontmatter alike. An absent `repository` names the repository holding the citing file, and an absent `unit` names the whole record. A unit is the identifier of a declared item, or the name of a block anchor without its caret.
+2. The resource `addressing.v1.schema.yml`, with an absolute `$id` that carries its major version, publishes the target and its three identifier types. A consumer references `#/$defs/target` by that URI, and types the field by a list of contract identifiers under `x-target-contract`.
+3. `x-identifier` names the identifier field at the root of a schema, by default the key `id` of the metadata source, and the identifier of each unit on the definition of an item. A repository declares its identifier under `repository.id` of its `repository.yml`, in the contract `anagraphe:repository@1`, with its former identifiers under `repository.retired`; the identity of a project sits in a block `project` of the same file, outside the contract of Anagraphe. *Amended on 2026-11-19*: a repository derives its identifier from its remote, else from its folder; `anagraphe.yml` overrides it under `repository.id`, and lists the former identifiers under `repository.retired`.
+4. The first version checks the form, the declarations, the resolution within one repository and the contract, and reports every target into another repository as `unverified-target`. The failures of cross-repository resolution and the renames wait on the registries and the resolver.
 5. The order and the versions are stated under "Migration of the consumers", in the Implications.
 6. The needs of each task are stated under "Tasks of the vault", in the Implications.
 
@@ -469,44 +290,20 @@ Each consumer field below writes its target as text, or as a link, until it migr
 | Geonexus, contact, `identity.communities[*]` ([contact schema][geonexus-contact-schema]) | a record: an audience | a Markdown link to the audience file, read by `x-checks` with `extract: link-id` | `{id: computational-modelers}`, typed `['ekthesis:audience']` |
 | Repository manifests | a repository | `schema_version: 1` and `repository.id` in each project, such as [symmetry][symmetry-manifest]; no manifest at the root of Geonexus, nor in Mixture | `_schema: anagraphe:repository@1`; a manifest added where none exists. Amended on 2026-11-19: each repository deletes its manifest, and declares the override `repository.id` only where the derived identifier differs from the former one |
 
-The identifier fields are declared today as follows. The contact schema of Geonexus declares
-`x-identifier: identity.id`, and repeats the field under `x-checks.id_key`
-([contact schema][geonexus-contact-schema]); the decision on tool roles replaces `id_key` by
-`x-identifier`. The audience schema of Ekthesis declares `x-identifier: identity.id`
-([schema][ekthesis-audience-schema]). Both records also hold a block `metadata` without `id`, so the
-default would not apply to them. Onomasia declares its identifier at the root key `id` without
-`x-identifier` ([notation schema][onomasia-notation-schema]), so the default `metadata.id` would
-miss it.
+The identifier fields are declared today as follows. The contact schema of Geonexus declares `x-identifier: identity.id`, and repeats the field under `x-checks.id_key` ([contact schema][geonexus-contact-schema]); the decision on tool roles replaces `id_key` by `x-identifier`. The audience schema of Ekthesis declares `x-identifier: identity.id` ([schema][ekthesis-audience-schema]). Both records also hold a block `metadata` without `id`, so the default would not apply to them. Onomasia declares its identifier at the root key `id` without `x-identifier` ([notation schema][onomasia-notation-schema]), so the default `metadata.id` would miss it.
 
 The migration follows this order:
 
-1. **Anagraphe** releases the resource `addressing.v1`, the contract `anagraphe:repository@1`, the
-   conformance cases, the Python read side and the first check.
-2. **Repository manifests**: Geonexus and Mixture add their `repository.yml`, and each project
-   converts its manifest to `_schema`. A target can name another repository only once that
-   repository declares its identifier. *Amended on 2026-11-19*: the manifests are retired. A
-   repository lists its former identifiers under `repository.retired` of `anagraphe.yml`. It then
-deletes its `repository.yml` once its derived identifier equals the former one, or once
-`anagraphe.yml` declares the override. The contract `anagraphe:repository@1` stays published until
-the files bound to it migrate.
-3. **Declarations without a new version**: Onomasia adds `x-identifier: id` to `onomasia:glossary@1`
-   and `onomasia:notation@1`, and Gnomon declares its units. An annotation invalidates no record and
-   changes no field, so each lands as a coordinated update under the same identifier.
-4. **Onomasia** publishes `onomasia:notation@2` and `onomasia:denotes-targets@2`, and reads both
-   versions of the denotes targets. **Gnomon** then generates `onomasia:denotes-targets@2`.
-5. **Ekthesis** publishes `ekthesis:audience@2` for `concept` and `profile`, and
-   `ekthesis:exposition@3` for `source`, under its task `logical-target-references`.
-6. **Geonexus** publishes `geonexus:contact@17` for `identity.communities[*]`. Homilia starts from the
-   target form when it takes the contact contract.
-7. **Records** migrate in one coordinated update per repository: the audiences and contacts of
-   Geonexus, the notations and expositions of each project, and the frontmatter `id` of each note
-   cited as a source.
+1. **Anagraphe** releases the resource `addressing.v1`, the contract `anagraphe:repository@1`, the conformance cases, the Python read side and the first check.
+2. **Repository manifests**: Geonexus and Mixture add their `repository.yml`, and each project converts its manifest to `_schema`. A target can name another repository only once that repository declares its identifier. *Amended on 2026-11-19*: the manifests are retired. A repository lists its former identifiers under `repository.retired` of `anagraphe.yml`. It then deletes its `repository.yml` once its derived identifier equals the former one, or once `anagraphe.yml` declares the override. The contract `anagraphe:repository@1` stays published until the files bound to it migrate.
+3. **Declarations without a new version**: Onomasia adds `x-identifier: id` to `onomasia:glossary@1` and `onomasia:notation@1`, and Gnomon declares its units. An annotation invalidates no record and changes no field, so each lands as a coordinated update under the same identifier.
+4. **Onomasia** publishes `onomasia:notation@2` and `onomasia:denotes-targets@2`, and reads both versions of the denotes targets. **Gnomon** then generates `onomasia:denotes-targets@2`.
+5. **Ekthesis** publishes `ekthesis:audience@2` for `concept` and `profile`, and `ekthesis:exposition@3` for `source`, under its task `logical-target-references`.
+6. **Geonexus** publishes `geonexus:contact@17` for `identity.communities[*]`. Homilia starts from the target form when it takes the contact contract.
+7. **Records** migrate in one coordinated update per repository: the audiences and contacts of Geonexus, the notations and expositions of each project, and the frontmatter `id` of each note cited as a source.
 8. Each superseded contract leaves its registry once no record uses it.
 
-Each consumer schema that references the resource also selects Anagraphe as a source of resources
-in its configuration of Kleisis. The current schemas of Ekthesis, Onomasia and Geonexus carry a
-relative `$id`, such as `$id: audience.schema.yaml`; their move to base schemas under rule 4 is
-independent of this record.
+Each consumer schema that references the resource also selects Anagraphe as a source of resources in its configuration of Kleisis. The current schemas of Ekthesis, Onomasia and Geonexus carry a relative `$id`, such as `$id: audience.schema.yaml`; their move to base schemas under rule 4 is independent of this record.
 
 ### Tasks of the vault
 
@@ -522,90 +319,40 @@ The tasks below are those of the [task list of Geonexus][geonexus-todo].
 | `record-reader-views` | the omission rule, and the mapping from a unit to the fragment `#^unit` of a Markdown record | the output profiles |
 | `record-reference-migration-dispatch` and its successors | the migration order above | the tasks of each repository |
 
-*Amended on 2026-11-19*: the task `record-reference-schema` no longer needs the contract
-`anagraphe:repository@1`. The task `record-resolver` names a repository by the derived identity of
-its selected state: the override of the configuration of that state, else the name of its remote.
+*Amended on 2026-11-19*: the task `record-reference-schema` no longer needs the contract `anagraphe:repository@1`. The task `record-resolver` names a repository by the derived identity of its selected state: the override of the configuration of that state, else the name of its remote.
 
 ### Package and contracts
 
-- **Schema traversal**: the reading of marks through `allOf`, `anyOf`, `oneOf` and `$ref`, now in
-  `anagraphe.bindings.schemas`, moves to the core, and gains `items` and `additionalProperties`. The
-  capability `anagraphe.targets` and the bindings then share it without importing each other, as
-  [ADR 0003](0003-pointers-across-moves.md) requires of the capabilities.
-- **Registry reading**: Anagraphe resolves an absolute `$ref` through the `resources` map of a
-  registry of format 2, as the bindings already do.
-- **TypeScript**: the TypeScript read side implements the same conformance cases when it moves out
-  of Ekphrasis, under step 2 of the [order of extraction][tool-roles-order].
-- **Moves**: a move rewrites no target, since a target holds no path. A rename of a record
-  identifier is a later command, once the record registry holds the declared renames.
+- **Schema traversal**: the reading of marks through `allOf`, `anyOf`, `oneOf` and `$ref`, now in `anagraphe.bindings.schemas`, moves to the core, and gains `items` and `additionalProperties`. The capability `anagraphe.targets` and the bindings then share it without importing each other, as [ADR 0003](0003-pointers-across-moves.md) requires of the capabilities.
+- **Registry reading**: Anagraphe resolves an absolute `$ref` through the `resources` map of a registry of format 2, as the bindings already do.
+- **TypeScript**: the TypeScript read side implements the same conformance cases when it moves out of Ekphrasis, under step 2 of the [order of extraction][tool-roles-order].
+- **Moves**: a move rewrites no target, since a target holds no path. A rename of a record identifier is a later command, once the record registry holds the declared renames.
 
 ### Contradictions between sources
 
-1. **Typing of every target.** Rule 1 of [references across fields][tool-roles-references] types
-   each target by the contract of its record. Three consumers admit sources without a contract:
-   - a knowledge item cites "a definition in a course, or a page of documentation"
-     ([concept reference][ekthesis-glossaries]);
+1. **Typing of every target.** Rule 1 of [references across fields][tool-roles-references] types each target by the contract of its record. Three consumers admit sources without a contract:
+   - a knowledge item cites "a definition in a course, or a page of documentation" ([concept reference][ekthesis-glossaries]);
    - a referenced idea cites "the file that states it" ([referenced idea][ekthesis-referenced-idea]);
    - a notation entry denotes "the block anchor of a note" ([meaning][onomasia-meaning]).
 
-   *Resolution*: `x-target-contract` is optional, and a field
-   admitting any source omits it. Rule 1 of the decision on tool roles states this exception since
-   2026-11-13.
-2. **Renames of a repository.** The decision on cross-repository resolution states that a repository
-   identifier is never reused and stays stable ([canonical reference][resolution-canonical]),
-   whereas the project specification moves "its retired names" into `repository.yml` ([project
-   specification][tool-roles-project]). *Resolution*: a manifest may list its former identifiers
-   under `repository.retired`; a retired identifier is never reused, and the resolver follows it
-   with a warning. Accepted on 2026-11-13. *Amended on 2026-11-19*: the former identifiers sit under
-   `repository.retired` of `anagraphe.yml`.
-3. **Dotted references of Gnomon.** Gnomon states that "every reference to a record, or to a unit of
-   a record, is a uniform sequence of dots", and that its consumers cite steps from other
-   repositories in that form ([dotted identifiers][gnomon-dotted]). A dotted string names no
-   repository, and rule 1 requires a logical target between fields. *Resolution*: the
-   dotted form stays the syntax of references inside Gnomon within one repository; a target from
-   another field, or into another repository, splits it into `id` and `unit` by the prefix rule of
-   Gnomon. Accepted on 2026-11-13.
-4. **Interim form of a referenced idea.** The decision on [independent research and
-   exposition][independent-decision] states that a citation is checked "only that it is non-empty
-   text". The [referenced idea][ekthesis-referenced-idea] of Ekthesis is a relative link resolved
-   from the directory of the record. *Resolution*: the record of Ekthesis states its
-   interim form; the migration replaces the link in either reading.
-5. **Interim values in the place of a repository.** The audience schema gives the example
-   `gnomon:concept.population-coding` ([schema][ekthesis-audience-example]), which names a tool, and
-   the tests of Onomasia write `mixture:weights` ([test_typography.py][onomasia-tests]), which names
-   no declared repository. A target names a repository by the identifier of its manifest, such as
-   `symmetry-lens-on-representations`. *Resolution*: the migration writes the identifier of each
-   manifest; no alias of a repository is admitted. *Amended on 2026-11-19*: a target names a
-   repository by its derived identity, which equals the identifier of each former manifest.
-6. **Reference to an export.** The decision of Ekthesis on glossaries still names a unit "by a
-   relative link until the source publishes an export" ([concept reference][ekthesis-glossaries]),
-   whereas the export is retired ([decision][independent-decision]). *Resolution*: the
-   wording belongs to Ekthesis, and its migration to targets removes it.
+   *Resolution*: `x-target-contract` is optional, and a field admitting any source omits it. Rule 1 of the decision on tool roles states this exception since 2026-11-13.
+2. **Renames of a repository.** The decision on cross-repository resolution states that a repository identifier is never reused and stays stable ([canonical reference][resolution-canonical]), whereas the project specification moves "its retired names" into `repository.yml` ([project specification][tool-roles-project]). *Resolution*: a manifest may list its former identifiers under `repository.retired`; a retired identifier is never reused, and the resolver follows it with a warning. Accepted on 2026-11-13. *Amended on 2026-11-19*: the former identifiers sit under `repository.retired` of `anagraphe.yml`.
+3. **Dotted references of Gnomon.** Gnomon states that "every reference to a record, or to a unit of a record, is a uniform sequence of dots", and that its consumers cite steps from other repositories in that form ([dotted identifiers][gnomon-dotted]). A dotted string names no repository, and rule 1 requires a logical target between fields. *Resolution*: the dotted form stays the syntax of references inside Gnomon within one repository; a target from another field, or into another repository, splits it into `id` and `unit` by the prefix rule of Gnomon. Accepted on 2026-11-13.
+4. **Interim form of a referenced idea.** The decision on [independent research and exposition][independent-decision] states that a citation is checked "only that it is non-empty text". The [referenced idea][ekthesis-referenced-idea] of Ekthesis is a relative link resolved from the directory of the record. *Resolution*: the record of Ekthesis states its interim form; the migration replaces the link in either reading.
+5. **Interim values in the place of a repository.** The audience schema gives the example `gnomon:concept.population-coding` ([schema][ekthesis-audience-example]), which names a tool, and the tests of Onomasia write `mixture:weights` ([test_typography.py][onomasia-tests]), which names no declared repository. A target names a repository by the identifier of its manifest, such as `symmetry-lens-on-representations`. *Resolution*: the migration writes the identifier of each manifest; no alias of a repository is admitted. *Amended on 2026-11-19*: a target names a repository by its derived identity, which equals the identifier of each former manifest.
+6. **Reference to an export.** The decision of Ekthesis on glossaries still names a unit "by a relative link until the source publishes an export" ([concept reference][ekthesis-glossaries]), whereas the export is retired ([decision][independent-decision]). *Resolution*: the wording belongs to Ekthesis, and its migration to targets removes it.
 
 ### Resolved questions
 
 The researcher answered the open questions of the proposal on 2026-11-13:
 
-1. `x-target-contract` is optional: a field that admits sources of any field omits it, and rule 1
-   of the decision on tool roles names that exception.
-2. A repository may change its identifier: `repository.retired` lists its former identifiers, as the
-   decision on tool roles moves the retired names of a project into `repository.yml`, and a retired
-   identifier is never reused. *Amended on 2026-11-19*: the list sits in `anagraphe.yml`.
-3. A record of Gnomon cites a record of Gnomon in another repository by a logical target; the dotted
-   form stays the syntax of references within one repository.
-4. A record names a project by a target `{repository: R}` without `id`, since a project is
-   identified by its repository.
-5. Anagraphe reports `invalid-target` even when the domain tool validates the record; the gate of a
-   consumer that runs both removes one finding through its suppressions.
-6. An unversioned entry of `x-target-contract` admits a new major version without review, since a
-   target relies on the identity of its record; a field that reads the fields of the target pins
-   the version.
-7. The contract `anagraphe:repository@1` owns `repository.id` and `repository.retired`; the identity
-   of a project sits in a block `project`, owned by the contract of the project specification.
-   *Amended on 2026-11-19*: the section `repository` of `anagraphe.yml` owns the override
-   `repository.id` and the list `repository.retired`, and the configuration keeps
-   `anagraphe:configuration@2`, since the section is optional. The contract `anagraphe:repository@1`
-   stays registered until the files bound to it migrate.
+1. `x-target-contract` is optional: a field that admits sources of any field omits it, and rule 1 of the decision on tool roles names that exception.
+2. A repository may change its identifier: `repository.retired` lists its former identifiers, as the decision on tool roles moves the retired names of a project into `repository.yml`, and a retired identifier is never reused. *Amended on 2026-11-19*: the list sits in `anagraphe.yml`.
+3. A record of Gnomon cites a record of Gnomon in another repository by a logical target; the dotted form stays the syntax of references within one repository.
+4. A record names a project by a target `{repository: R}` without `id`, since a project is identified by its repository.
+5. Anagraphe reports `invalid-target` even when the domain tool validates the record; the gate of a consumer that runs both removes one finding through its suppressions.
+6. An unversioned entry of `x-target-contract` admits a new major version without review, since a target relies on the identity of its record; a field that reads the fields of the target pins the version.
+7. The contract `anagraphe:repository@1` owns `repository.id` and `repository.retired`; the identity of a project sits in a block `project`, owned by the contract of the project specification. *Amended on 2026-11-19*: the section `repository` of `anagraphe.yml` owns the override `repository.id` and the list `repository.retired`, and the configuration keeps `anagraphe:configuration@2`, since the section is optional. The contract `anagraphe:repository@1` stays registered until the files bound to it migrate.
 8. The repository of the vault is identified as `geonexus`.
 
 ---
@@ -615,11 +362,9 @@ The researcher answered the open questions of the proposal on 2026-11-13:
 ### Related Decisions
 
 - [ADR 0001](0001-repository-boundary.md): Relates to. Anagraphe names no field of a consumer.
-- [ADR 0003](0003-pointers-across-moves.md): Extends. A target is a pointer by identity, which
-  moves preserve without a rewrite; the metadata sources fix the default identifier.
+- [ADR 0003](0003-pointers-across-moves.md): Extends. A target is a pointer by identity, which moves preserve without a rewrite; the metadata sources fix the default identifier.
 - [ADR 0004](0004-findings-output.md): Relates to. The findings of targets follow its loci.
-- [ADR 0005](0005-text-bindings.md): Relates to. The targets read the schema registry and the marks
-  of schemas as the bindings do.
+- [ADR 0005](0005-text-bindings.md): Relates to. The targets read the schema registry and the marks of schemas as the bindings do.
 
 ### References and Resources
 

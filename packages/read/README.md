@@ -1,15 +1,10 @@
 # @anagraphe/read
 
-The package `@anagraphe/read` reads the addressing of Anagraphe in TypeScript, as the Python read
-side of Anagraphe reads it. The package serves a host without Python, such as the Obsidian plugin
-Ekphrasis on mobile. The package passes the conformance cases of `specs/conformance/targets.yml`,
-`specs/conformance/identity.yml`, `specs/conformance/record-registry.yml` and
-`specs/conformance/field-paths.yml`, and Python alone writes the record registry.
+The package `@anagraphe/read` reads the addressing of Anagraphe in TypeScript, as the Python read side of Anagraphe reads it. The package serves a host without Python, such as the Obsidian plugin Ekphrasis on mobile. The package passes the conformance cases of `specs/conformance/targets.yml`, `specs/conformance/identity.yml`, `specs/conformance/record-registry.yml` and `specs/conformance/field-paths.yml`, and Python alone writes the record registry.
 
 ## Installation
 
-Each release of Anagraphe attaches the package as a tarball, since npm installs no subdirectory of
-a Git repository. A consumer pins the tarball by its URL in its file `package.json`:
+Each release of Anagraphe attaches the package as a tarball, since npm installs no subdirectory of a Git repository. A consumer pins the tarball by its URL in its file `package.json`:
 
 ```json
 {
@@ -19,18 +14,13 @@ a Git repository. A consumer pins the tarball by its URL in its file `package.js
 }
 ```
 
-After the command `npm install`, the lockfile of the consumer records the integrity hash of the
-tarball, and the command `npm ci` refuses a tarball whose bytes differ from that hash. The command
-below computes the hash of a tarball in the form recorded by the lockfile, so that the hash can be
-checked against the release before the lockfile adopts it:
+After the command `npm install`, the lockfile of the consumer records the integrity hash of the tarball, and the command `npm ci` refuses a tarball whose bytes differ from that hash. The command below computes the hash of a tarball in the form recorded by the lockfile, so that the hash can be checked against the release before the lockfile adopts it:
 
 ```sh
 curl -sL <tarball-url> | openssl dgst -sha512 -binary | base64 | sed 's/^/sha512-/'
 ```
 
-During joint development, a consumer points at a local clone of Anagraphe instead. The package
-exports its build output, so the commands below build the package in the clone, then install it in
-the consumer:
+During joint development, a consumer points at a local clone of Anagraphe instead. The package exports its build output, so the commands below build the package in the clone, then install it in the consumer:
 
 ```sh
 npm --prefix ../anagraphe/packages/read install
@@ -38,14 +28,11 @@ npm --prefix ../anagraphe/packages/read run build
 npm install ../anagraphe/packages/read
 ```
 
-Then, the file `package.json` of the consumer records the dependency as
-`file:../anagraphe/packages/read`, and each change of the sources of the package takes effect after
-a new build.
+Then, the file `package.json` of the consumer records the dependency as `file:../anagraphe/packages/read`, and each change of the sources of the package takes effect after a new build.
 
 ## Ports
 
-A host implements the three port interfaces declared below, with every path relative to the root
-of the open repository:
+A host implements the three port interfaces declared below, with every path relative to the root of the open repository:
 
 ```ts
 interface FileSource {
@@ -75,16 +62,11 @@ interface LoadedSchema {
 }
 ```
 
-The binding resolver names the contract and the schema of a record. Its rule belongs to the host,
-for instance a modeline, a path rule, or the key `_schema` read through a schema registry. A loaded
-schema locates the key of the document named by the address of a `$ref`, an absolute `$id` or a
-relative path. The package recognizes a target field by the URI of the definition `target`, the
-constant `TARGET_REFERENCE`, so the schema loader need not supply the resource of the addressing.
+The binding resolver names the contract and the schema of a record. Its rule belongs to the host, for instance a modeline, a path rule, or the key `_schema` read through a schema registry. A loaded schema locates the key of the document named by the address of a `$ref`, an absolute `$id` or a relative path. The package recognizes a target field by the URI of the definition `target`, the constant `TARGET_REFERENCE`, so the schema loader need not supply the resource of the addressing.
 
 ## Usage
 
-The live index holds the records of the open repository, and the host reports each event of its
-files to it, as the example below shows:
+The live index holds the records of the open repository, and the host reports each event of its files to it, as the example below shows:
 
 ```ts
 import { RepositoryIndex, deriveIdentity, readDeclaredIdentity, readTarget } from "@anagraphe/read";
@@ -106,33 +88,11 @@ const reading = readTarget(value);
 if (reading.ok) console.log(index.resolve(reading.target));
 ```
 
-The option `registry` holds the path of the record registry, named by the section `records` of
-`anagraphe.yml`, and the value `null` declares no registry. When that section names no path, the
-path is the constant `REGISTRY_FILE`, `.record-registry.yml`. The name is hidden, so the file port
-of the host must read a hidden file, and the host must report its changes to the index, even when
-the file index of the host leaves out hidden files. The constant `FORMER_REGISTRY_FILE` holds the
-former default, `record-registry.yml`: a host refuses a section without a path when the root holds
-that file alone, as the command line does. The option `repository` holds the
-identifier of the repository, which the package reads from no file. The host derives it with
-`deriveIdentity`, as the Python read side derives it. The identifier is the override `repository.id`
-of `anagraphe.yml`, else the name of the remote `origin`, else the name of the folder of the root,
-each name kept only when the pattern `repository-id` admits it. `readDeclaredIdentity` validates the
-section `repository`, and throws `IdentityError` for an invalid one. `deriveIdentity` throws
-`IdentityError` when `retired` lists the derived identifier. After a change of that section, the
-host passes the new identifier to `setRepository`. The index never reads `repository.yml`, the
-retired manifest, as a record.
+The option `registry` holds the path of the record registry, named by the section `records` of `anagraphe.yml`, and the value `null` declares no registry. When that section names no path, the path is the constant `REGISTRY_FILE`, `.record-registry.yml`. The name is hidden, so the file port of the host must read a hidden file, and the host must report its changes to the index, even when the file index of the host leaves out hidden files. The constant `FORMER_REGISTRY_FILE` holds the former default, `record-registry.yml`: a host refuses a section without a path when the root holds that file alone, as the command line does. The option `repository` holds the identifier of the repository, which the package reads from no file. The host derives it with `deriveIdentity`, as the Python read side derives it. The identifier is the override `repository.id` of `anagraphe.yml`, else the name of the remote `origin`, else the name of the folder of the root, each name kept only when the pattern `repository-id` admits it. `readDeclaredIdentity` validates the section `repository`, and throws `IdentityError` for an invalid one. `deriveIdentity` throws `IdentityError` when `retired` lists the derived identifier. After a change of that section, the host passes the new identifier to `setRepository`. The index never reads `repository.yml`, the retired manifest, as a record.
 
-The option `metadata` returns the metadata source of a file, which the host selects from the rules
-of the section `metadata` of `anagraphe.yml`. A record whose schema declares no `x-identifier`
-takes the key `id` of that source, as `defaultIdentifier` reads it, and a TOML document is a record
-when its source is `toml`. Without the option, the index reads the built-in source of each file,
-`builtInSource`: the frontmatter of a note, and the top level then the block `metadata` of a YAML
-document. The package holds no TOML parser, so a host that declares a `toml` source supplies one
-under the option `toml`; without it, a TOML record cannot be read.
+The option `metadata` returns the metadata source of a file, which the host selects from the rules of the section `metadata` of `anagraphe.yml`. A record whose schema declares no `x-identifier` takes the key `id` of that source, as `defaultIdentifier` reads it, and a TOML document is a record when its source is `toml`. Without the option, the index reads the built-in source of each file, `builtInSource`: the frontmatter of a note, and the top level then the block `metadata` of a YAML document. The package holds no TOML parser, so a host that declares a `toml` source supplies one under the option `toml`; without it, a TOML record cannot be read.
 
-When an indexing of a file completes after a later indexing or a removal of that file, or after a
-rebuild of the index, the index discards the result of that indexing. The method `resolve` returns a
-resolution in one of these statuses:
+When an indexing of a file completes after a later indexing or a removal of that file, or after a rebuild of the index, the index discards the result of that indexing. The method `resolve` returns a resolution in one of these statuses:
 
 | Status | Meaning |
 | --- | --- |
@@ -163,36 +123,15 @@ The functions, the class and the constants are grouped by reading:
 | resources | `ADDRESSING_ID`, `TARGET_REFERENCE`, `REPOSITORY_CONTRACT`, `REGISTRY_CONTRACT`, `REGISTRY_ID`, `matches`, `IMPLEMENTED_SPECIFICATION` |
 | kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `INVALID_OWN_FIELD_DECLARATION`, `DUPLICATE_UNIT`, `UNKNOWN_UNIT_REFERENCE`, `UNKNOWN_FIELD_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
 
-The schema keyword `x-units` declares a field whose values name units of the same record, as the
-[logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record)
-states. Each entry names an array whose items declare `x-identifier`, or an object that declares
-`x-identifier` and forms a single unit. The declarations returned by `readDeclarations` list each
-valid declaration under `references`, each entry with `single` set for an object, and record each
-invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`, located at the keyword. The
-reading returned by `readRecord` lists under `unknownUnitReferences` each string of such a field
-that names no unit admitted by the field, the finding `UNKNOWN_UNIT_REFERENCE`, located at the
-string. The `path` of an entry is a field-path pattern, since an entry may hold the wildcard `[*]`.
+The schema keyword `x-units` declares a field whose values name units of the same record, as the [logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record) states. Each entry names an array whose items declare `x-identifier`, or an object that declares `x-identifier` and forms a single unit. The declarations returned by `readDeclarations` list each valid declaration under `references`, each entry with `single` set for an object, and record each invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`, located at the keyword. The reading returned by `readRecord` lists under `unknownUnitReferences` each string of such a field that names no unit admitted by the field, the finding `UNKNOWN_UNIT_REFERENCE`, located at the string. The `path` of an entry is a field-path pattern, since an entry may hold the wildcard `[*]`.
 
-The schema keyword `x-own-field` declares a field whose values are
-[field paths of the same record](../../docs/specification/logical-targets.md#references-to-fields-of-the-same-record).
-The declarations list each such field under `ownFields`, and the reading lists under
-`unknownFieldReferences` each string that names no field of the record, the finding
-`UNKNOWN_FIELD_REFERENCE`. The reading also lists under `duplicateUnits` each unit identifier that two
-units of the record hold, the finding `DUPLICATE_UNIT`.
+The schema keyword `x-own-field` declares a field whose values are [field paths of the same record](../../docs/specification/logical-targets.md#references-to-fields-of-the-same-record). The declarations list each such field under `ownFields`, and the reading lists under `unknownFieldReferences` each string that names no field of the record, the finding `UNKNOWN_FIELD_REFERENCE`. The reading also lists under `duplicateUnits` each unit identifier that two units of the record hold, the finding `DUPLICATE_UNIT`.
 
-The [logical targets specification](../../docs/specification/logical-targets.md), the
-[record registry specification](../../docs/specification/record-registry.md) and the
-[field paths specification](../../docs/specification/field-paths.md) state each reading.
-The function `readYaml` reads a YAML text as PyYAML reads it, so that a scalar such as `y`, `09` or
-`1e3` remains a string, as on the Python read side. The constant `IMPLEMENTED_SPECIFICATION`
-declares the implemented versions, as the
-[versioning rules](../../docs/specification/logical-targets.md#versioning) state.
+The [logical targets specification](../../docs/specification/logical-targets.md), the [record registry specification](../../docs/specification/record-registry.md) and the [field paths specification](../../docs/specification/field-paths.md) state each reading. The function `readYaml` reads a YAML text as PyYAML reads it, so that a scalar such as `y`, `09` or `1e3` remains a string, as on the Python read side. The constant `IMPLEMENTED_SPECIFICATION` declares the implemented versions, as the [versioning rules](../../docs/specification/logical-targets.md#versioning) state.
 
 ## Development
 
-The package generates the module `src/generated/resources.ts` from the packaged schemas of
-Anagraphe, so that no pattern is copied by hand. The scripts `typecheck`, `lint`, `test` and `build` run the generator first. The commands
-below run the checks of the continuous integration:
+The package generates the module `src/generated/resources.ts` from the packaged schemas of Anagraphe, so that no pattern is copied by hand. The scripts `typecheck`, `lint`, `test` and `build` run the generator first. The commands below run the checks of the continuous integration:
 
 ```sh
 npm install

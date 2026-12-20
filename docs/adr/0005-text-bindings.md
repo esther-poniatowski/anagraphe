@@ -1,17 +1,12 @@
 # ADR 0005: Text bindings
 
-**Status**: Accepted on 2026-11-04, proposed on 2026-11-03, amended on 2026-11-19. The record implements the bindings assigned to Anagraphe by the
-[decision on designation and typography](https://github.com/esther-poniatowski/geonexus/blob/main/docs/_decisions/designation-and-typography.md)
-of Geonexus.
+**Status**: Accepted on 2026-11-04, proposed on 2026-11-03, amended on 2026-11-19. The record implements the bindings assigned to Anagraphe by the [decision on designation and typography](https://github.com/esther-poniatowski/geonexus/blob/main/docs/_decisions/designation-and-typography.md) of Geonexus.
 
 ---
 
 ## Problem Statement
 
-A tool checking a text reads the resources bound to it: Onomasia reads its glossary, its notation
-and its audiences, and Hermeneia reads its prose profile. The decision of Geonexus assigns the
-resolution of these bindings to Anagraphe, along the directory chain, and lets a record schema mark
-its binding fields by the keyword `x-binds`. That decision leaves five points to Anagraphe.
+A tool checking a text reads the resources bound to it: Onomasia reads its glossary, its notation and its audiences, and Hermeneia reads its prose profile. The decision of Geonexus assigns the resolution of these bindings to Anagraphe, along the directory chain, and lets a record schema mark its binding fields by the keyword `x-binds`. That decision leaves five points to Anagraphe.
 
 **Questions to be addressed**:
 
@@ -25,11 +20,9 @@ its binding fields by the keyword `x-binds`. That decision leaves five points to
 
 ## Decision Drivers
 
-- **Boundary**: following [ADR 0001](0001-repository-boundary.md), Anagraphe names no record type
-  and no vocabulary of another tool.
+- **Boundary**: following [ADR 0001](0001-repository-boundary.md), Anagraphe names no record type and no vocabulary of another tool.
 - **Economy**: one declaration binds a whole folder, and a text overrides it where it differs.
-- **Unambiguous reading**: a key of a file binds only where it is meant to, and two tools never
-  read one role.
+- **Unambiguous reading**: a key of a file binds only where it is meant to, and two tools never read one role.
 - **One report**: a text bound to no value is reported once, in the gate.
 
 ---
@@ -90,28 +83,12 @@ its binding fields by the keyword `x-binds`. That decision leaves five points to
 
 ## Decision
 
-The section `bindings` of `anagraphe.yml` declares the file name of a directory index, each role
-`<tool>.<name>` with its key and its optional condition `required`, and the schema registry of
-the records. A tool declares its role and its merge rule, `override` by default or `union`, when it
-resolves a binding. The resolution reads the own declaration of the file, then the index of each
-enclosing directory up to the root. A text declares in its frontmatter, and a record of a contract
-held by the registry declares in the fields that its schema marks by `x-binds`. The check reports a
-required file bound to no value, an invalid declaration, an unreadable source, an invalid mark, an
-unresolved reference and an unreadable schema. A declaration names at least one value, so an empty
-list is invalid, and the index of the root is the last link of the chain. The contract
-`anagraphe:bindings@1` fixes these readings, its [specification](../specification/bindings-contract.md)
-states them, and the [bindings guide](../guide/bindings.md) states the section and the commands.
+The section `bindings` of `anagraphe.yml` declares the file name of a directory index, each role `<tool>.<name>` with its key and its optional condition `required`, and the schema registry of the records. A tool declares its role and its merge rule, `override` by default or `union`, when it resolves a binding. The resolution reads the own declaration of the file, then the index of each enclosing directory up to the root. A text declares in its frontmatter, and a record of a contract held by the registry declares in the fields that its schema marks by `x-binds`. The check reports a required file bound to no value, an invalid declaration, an unreadable source, an invalid mark, an unresolved reference and an unreadable schema. A declaration names at least one value, so an empty list is invalid, and the index of the root is the last link of the chain. The contract `anagraphe:bindings@1` fixes these readings, its [specification](../specification/bindings-contract.md) states them, and the [bindings guide](../guide/bindings.md) states the section and the commands.
 
 ---
 
 ## Consequences
 
-- Onomasia, Hermeneia and every other reading tool resolve their roles through
-  `anagraphe.bindings`, or through `anagraphe bindings show --format json` for a tool in another language.
-- A repository migrating to bindings declares its roles, then moves its bindings into the
-  frontmatter of its indexes and texts. The bindings of the `project.yml` of each project of
-  Geonexus move the same way.
-- Anagraphe reads the schema registry through `kleisis.registry`, the public reader of Kleisis,
-  declared as a dependency. Kleisis owns the format, and the decision on tool roles of Geonexus
-  forbids a tool to implement a format of another tool again. Amended on 2026-11-19: Anagraphe had
-  read the registry with a reader of its own, which accepted forms that Kleisis rejects.
+- Onomasia, Hermeneia and every other reading tool resolve their roles through `anagraphe.bindings`, or through `anagraphe bindings show --format json` for a tool in another language.
+- A repository migrating to bindings declares its roles, then moves its bindings into the frontmatter of its indexes and texts. The bindings of the `project.yml` of each project of Geonexus move the same way.
+- Anagraphe reads the schema registry through `kleisis.registry`, the public reader of Kleisis, declared as a dependency. Kleisis owns the format, and the decision on tool roles of Geonexus forbids a tool to implement a format of another tool again. Amended on 2026-11-19: Anagraphe had read the registry with a reader of its own, which accepted forms that Kleisis rejects.

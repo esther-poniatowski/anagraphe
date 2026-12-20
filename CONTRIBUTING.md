@@ -13,8 +13,7 @@ To submit a new issue:
 
 ## Developing the Code
 
-Contributions to the codebase should be developed in a local clone of the repository. Follow these
-steps to set up a development environment:
+Contributions to the codebase should be developed in a local clone of the repository. Follow these steps to set up a development environment:
 
 ### Installation
 
@@ -32,12 +31,9 @@ steps to set up a development environment:
    conda env create -f environment.yml
    ```
 
-   By default, the environment will be named `anagraphe`, as specified in the `environment.yml`
-   file. This name can be modified by passing the `-n` option.
+   By default, the environment will be named `anagraphe`, as specified in the `environment.yml` file. This name can be modified by passing the `-n` option.
 
-3. Register the packages in "editable mode". The environment file already installs the read
-   distribution `packages/read-python`, which the command line requires by name; the command below
-   installs the command line:
+3. Register the packages in "editable mode". The environment file already installs the read distribution `packages/read-python`, which the command line requires by name; the command below installs the command line:
 
    ```sh
    conda activate anagraphe
@@ -46,8 +42,7 @@ steps to set up a development environment:
 
 ### Using the Commit Message Template
 
-1. Edit the commit template (`.gitmessage`, at the root of the repository) to specify the name and
-   email address of the committer.
+1. Edit the commit template (`.gitmessage`, at the root of the repository) to specify the name and email address of the committer.
 
 2. Configure `git` to use this file as a commit template:
 
@@ -80,8 +75,7 @@ This project separates configuration concerns between two locations:
 
 ### `pyproject.toml` — Project Management
 
-Contains only build system, package metadata, dependencies, entry points, and tool configurations
-that **must** reside in `pyproject.toml` (because the tool does not support external config paths):
+Contains only build system, package metadata, dependencies, entry points, and tool configurations that **must** reside in `pyproject.toml` (because the tool does not support external config paths):
 
 - `[build-system]` — Build backend (setuptools)
 - `[project]` — Name, version, authors, license, description, keywords, classifiers, URLs
@@ -93,8 +87,7 @@ that **must** reside in `pyproject.toml` (because the tool does not support exte
 
 ### `config/tools/` — Tool-Specific Settings
 
-Contains dedicated configuration files for each development tool. This achieves modular,
-tool-specific settings that are decoupled from the main project file:
+Contains dedicated configuration files for each development tool. This achieves modular, tool-specific settings that are decoupled from the main project file:
 
 | File                  | Tool                   | Purpose                           |
 |-----------------------|------------------------|-----------------------------------|
@@ -120,31 +113,16 @@ Custom word lists for CSpell (VS Code spell checker):
 - **Modularity**: Each tool's configuration is self-contained and independently editable.
 - **Clarity**: `pyproject.toml` stays concise and focused on project identity.
 - **Discoverability**: Tool configs are grouped in a single directory, easy to locate.
-- **Flexibility**: Tools with complex configs (Pylint, MyPy) benefit from dedicated files
-  with inline comments explaining each setting.
+- **Flexibility**: Tools with complex configs (Pylint, MyPy) benefit from dedicated files with inline comments explaining each setting.
 
 ## Releasing a Version
 
-The workflow `release.yml` computes the version from the prefixes of the commits since the last
-tag, and commits `release: <version>` with its tag. The workflow runs Python Semantic Release with
-`--no-changelog`, since `CHANGELOG.md` is written by hand. Therefore, the entries of a release are
-headed by hand:
+The workflow `release.yml` computes the version from the prefixes of the commits since the last tag, and commits `release: <version>` with its tag. The workflow runs Python Semantic Release with `--no-changelog`, since `CHANGELOG.md` is written by hand. Therefore, the entries of a release are headed by hand:
 
 1. Record each change under `## [Unreleased]` of `CHANGELOG.md`, in the commit that makes it.
 2. Run the workflow `release.yml` once the workflow `ci.yml` passes on the last commit.
-3. Pull the release commit, and move the entries of `## [Unreleased]` under a heading
-   `## [<version>] - <date>`, the version and the date of that commit.
+3. Pull the release commit, and move the entries of `## [Unreleased]` under a heading `## [<version>] - <date>`, the version and the date of that commit.
 
-The read distribution `packages/read-python` keeps a version of its own, which the workflow does
-not stamp. A commit that changes the interface or the behaviour of `anagraphe_read` raises that
-version in `packages/read-python/pyproject.toml`, and the pin `anagraphe-read==<version>` of the
-root `pyproject.toml` with it; the test `tests/test_distributions.py` fails while the two differ.
-Each release attaches the wheel and the sdist of both distributions.
+The read distribution `packages/read-python` keeps a version of its own, which the workflow does not stamp. A commit that changes the interface or the behaviour of `anagraphe_read` raises that version in `packages/read-python/pyproject.toml`, and the pin `anagraphe-read==<version>` of the root `pyproject.toml` with it; the test `tests/test_distributions.py` fails while the two differ. Each release attaches the wheel and the sdist of both distributions.
 
-After a release, the workflow `publish-noarch.yml` builds the conda packages of both distributions
-and publishes them to the channel `eresthanaconda`. Each `pyproject.toml` requires the sibling tools
-by version ranges, which its conda recipe copies, and `environment.yml` pins the exact Git commits
-that the tests use. When a change needs a newer sibling, the same commit must raise the lower bound
-of the range and the commit in `environment.yml`, and the channel must already serve a version within
-the range. The job `conda-packages` of `ci.yml` builds both packages without publishing them, and
-fails while the channel lacks such a version.
+After a release, the workflow `publish-noarch.yml` builds the conda packages of both distributions and publishes them to the channel `eresthanaconda`. Each `pyproject.toml` requires the sibling tools by version ranges, which its conda recipe copies, and `environment.yml` pins the exact Git commits that the tests use. When a change needs a newer sibling, the same commit must raise the lower bound of the range and the commit in `environment.yml`, and the channel must already serve a version within the range. The job `conda-packages` of `ci.yml` builds both packages without publishing them, and fails while the channel lacks such a version.

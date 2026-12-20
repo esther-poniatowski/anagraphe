@@ -1,7 +1,6 @@
 # anagraphe-read
 
-The distribution `anagraphe-read` reads the addressing of Anagraphe in Python. The distribution
-covers these objects of a repository:
+The distribution `anagraphe-read` reads the addressing of Anagraphe in Python. The distribution covers these objects of a repository:
 
 - its identity;
 - its files: their metadata, their pointers, and whether the shared exclusions leave them out;
@@ -11,16 +10,11 @@ covers these objects of a repository:
 - the records named by those targets in other repositories;
 - the bindings of its texts.
 
-When a tool only reads the records of Anagraphe, the tool depends on this distribution alone,
-without the command line. The distribution reads files and writes none. The command line of
-Anagraphe, the distribution `anagraphe`, depends on it.
+When a tool only reads the records of Anagraphe, the tool depends on this distribution alone, without the command line. The distribution reads files and writes none. The command line of Anagraphe, the distribution `anagraphe`, depends on it.
 
 ## Installation
 
-A consumer pins the distribution by a commit of the repository of Anagraphe and the subdirectory
-that holds it. The `dependencies` of the `pyproject.toml` of the consumer, or the `pip` section of
-its `environment.yml`, hold this requirement, with the commits of the three tools that the
-distribution requires by version ranges, since pip finds them on no index:
+A consumer pins the distribution by a commit of the repository of Anagraphe and the subdirectory that holds it. The `dependencies` of the `pyproject.toml` of the consumer, or the `pip` section of its `environment.yml`, hold this requirement, with the commits of the three tools that the distribution requires by version ranges, since pip finds them on no index:
 
 ```text
 hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@<commit>
@@ -29,11 +23,9 @@ merismos @ git+https://github.com/esther-poniatowski/merismos.git@<commit>
 anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@<commit>#subdirectory=packages/read-python
 ```
 
-Each commit is a full commit identifier. Each release of Anagraphe also attaches the wheel of the
-distribution, `anagraphe_read-<version>-py3-none-any.whl`, to its GitHub release.
+Each commit is a full commit identifier. Each release of Anagraphe also attaches the wheel of the distribution, `anagraphe_read-<version>-py3-none-any.whl`, to its GitHub release.
 
-When a consumer and Anagraphe change together, the consumer installs a local clone of Anagraphe in
-editable mode instead:
+When a consumer and Anagraphe change together, the consumer installs a local clone of Anagraphe in editable mode instead:
 
 ```sh
 pip install -e ../anagraphe/packages/read-python
@@ -41,24 +33,11 @@ pip install -e ../anagraphe/packages/read-python
 
 ## Interface
 
-The module `anagraphe_read` is the interface, and its `__all__` lists every public name. The
-subpackages and modules below it open on an underscore: they are private, and they can change
-without a change of the version.
+The module `anagraphe_read` is the interface, and its `__all__` lists every public name. The subpackages and modules below it open on an underscore: they are private, and they can change without a change of the version.
 
-The entry point `open_repository(root, *, config=None, provider=None)` opens a repository for
-reading. The function locates `anagraphe.yml` through Hodegos, at the root, in its subfolder
-`.config/`, or in its subfolder `config/`, as the
-[specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states, unless `config` names another file. Two places
-holding the file is an error. A root holding no file at these places opens with an empty
-configuration, so that its submodules still resolve. The provider reads the selected states of other repositories, and
-defaults to the Git provider returned by `git_provider()`. That provider reads a state from a local
-clone of its repository when the machine holds one, else from the cache of the machine. The
-configuration of a state lies at the same places of that state, unless the key `config` of its entry
-under `resolution.repositories` names another file of the state. When no accepted place of a state
-holds the file, the default place named by the key `resolution.config` is read.
+The entry point `open_repository(root, *, config=None, provider=None)` opens a repository for reading. The function locates `anagraphe.yml` through Hodegos, at the root, in its subfolder `.config/`, or in its subfolder `config/`, as the [specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states, unless `config` names another file. Two places holding the file is an error. A root holding no file at these places opens with an empty configuration, so that its submodules still resolve. The provider reads the selected states of other repositories, and defaults to the Git provider returned by `git_provider()`. That provider reads a state from a local clone of its repository when the machine holds one, else from the cache of the machine. The configuration of a state lies at the same places of that state, unless the key `config` of its entry under `resolution.repositories` names another file of the state. When no accepted place of a state holds the file, the default place named by the key `resolution.config` is read.
 
-The script below opens a repository, resolves a target into another repository and reads the record
-that the target names:
+The script below opens a repository, resolves a target into another repository and reads the record that the target names:
 
 ```python
 from pathlib import Path
@@ -98,30 +77,15 @@ The returned `Repository` exposes the members below:
 The other public names fall into five groups:
 
 - the value types of the results: `Finding`, `Outcome`, `Provenance`, `InvalidTarget`, `Merge`;
-- the port of a repository-state provider, `StateProvider`, with the types of the values that it
-  returns (`State`, `Reading`, `Blob`, `Mode`, `Missing`, `Escaping`, `Unavailable`, `Availability`)
-  and the in-memory provider `MemoryProvider` for tests;
-- the kinds of the findings carried by a resolution, a read or an identity, such as
-  `RENAMED_REPOSITORY`, `RENAMED_TARGET` and `UNVERIFIED_TARGET`;
-- the field paths, as the [specification of field paths](../../docs/specification/field-paths.md)
-  states: `parse_field_path` and `print_field_path` read and write the text naming one node,
-  `to_pointer`, `from_pointer` and `pointer_tokens` convert it to and from a JSON Pointer,
-  `parse_field_path_pattern`, `match_nodes` and `expand` read a pattern with the wildcards
-  `ANY_ITEM` and `ANY_KEY`, and `FieldPathError` and `PointerError` carry the reason of a defect;
-- the published specification: the identifier `ADDRESSING_ID` of the resource `addressing.v1`, the
-  function `addressing_schema()` returning a copy of that resource, and the mapping
-  `IMPLEMENTED_SPECIFICATION` of the versions that the distribution implements.
+- the port of a repository-state provider, `StateProvider`, with the types of the values that it returns (`State`, `Reading`, `Blob`, `Mode`, `Missing`, `Escaping`, `Unavailable`, `Availability`) and the in-memory provider `MemoryProvider` for tests;
+- the kinds of the findings carried by a resolution, a read or an identity, such as `RENAMED_REPOSITORY`, `RENAMED_TARGET` and `UNVERIFIED_TARGET`;
+- the field paths, as the [specification of field paths](../../docs/specification/field-paths.md) states: `parse_field_path` and `print_field_path` read and write the text naming one node, `to_pointer`, `from_pointer` and `pointer_tokens` convert it to and from a JSON Pointer, `parse_field_path_pattern`, `match_nodes` and `expand` read a pattern with the wildcards `ANY_ITEM` and `ANY_KEY`, and `FieldPathError` and `PointerError` carry the reason of a defect;
+- the published specification: the identifier `ADDRESSING_ID` of the resource `addressing.v1`, the function `addressing_schema()` returning a copy of that resource, and the mapping `IMPLEMENTED_SPECIFICATION` of the versions that the distribution implements.
 
 Every invalid configuration raises `ConfigurationError`.
 
 ## Versioning
 
-The distribution carries a version of its own. The version follows [Semantic
-Versioning](https://semver.org/) and starts at `0.1.0`. The version changes only when the interface
-or the behaviour of `anagraphe_read` changes. Before 1.0.0, a breaking change raises the minor
-version. The version of the command line changes apart, and a release of the command line leaves
-this version unchanged.
+The distribution carries a version of its own. The version follows [Semantic Versioning](https://semver.org/) and starts at `0.1.0`. The version changes only when the interface or the behaviour of `anagraphe_read` changes. Before 1.0.0, a breaking change raises the minor version. The version of the command line changes apart, and a release of the command line leaves this version unchanged.
 
-The test suites of Anagraphe run the conformance cases under `specs/conformance/` against this
-distribution, as they run them against the TypeScript read package
-[`@anagraphe/read`](../read/README.md).
+The test suites of Anagraphe run the conformance cases under `specs/conformance/` against this distribution, as they run them against the TypeScript read package [`@anagraphe/read`](../read/README.md).

@@ -1,7 +1,6 @@
 # CLI Reference
 
-Anagraphe provides one group of commands per section of `anagraphe.yml`, and one check of every
-declared section.
+Anagraphe provides one group of commands per section of `anagraphe.yml`, and one check of every declared section.
 
 ## Global options
 
@@ -67,19 +66,11 @@ anagraphe repository rename OLD NEW [--repository PATH] [--dry-run] [--yes] [--f
 | `--dry-run` | of `move` and `repository rename`: prints the plan and changes no file; of `records migrate`: lists the changes and changes no file | applies the plan |
 | `--yes` | of `move` and `repository rename`: applies the plan without asking for a confirmation | asks on a terminal, and stops with status `2` without one |
 
-Every path typed on the command line, a target, `OLD` and `NEW` of `move`, `--repository`, `--plan`, `--config` or `--output`, is read from
-the current folder; every path written in the configuration is read from the root. For the
-indexes, each path may name an index, a directory, or a member whose parent index must be
-processed. For the references, the bindings and the targets, each path names a file or a directory
-to check. The command `records check` reads every record of the repository, even when
-`anagraphe check` runs it with paths.
+Every path typed on the command line, a target, `OLD` and `NEW` of `move`, `--repository`, `--plan`, `--config` or `--output`, is read from the current folder; every path written in the configuration is read from the root. For the indexes, each path may name an index, a directory, or a member whose parent index must be processed. For the references, the bindings and the targets, each path names a file or a directory to check. The command `records check` reads every record of the repository, even when `anagraphe check` runs it with paths.
 
 ## Output and exit status
 
-Each command prints one line per issue, `path:line: [warning: |note: ]kind: detail`, then one
-summary line per section. The summary counts the violations, the warnings, the notes when one is
-reported, and the issues of each kind. A warning and a note do not block, so they leave the exit
-status at `0`.
+Each command prints one line per issue, `path:line: [warning: |note: ]kind: detail`, then one summary line per section. The summary counts the violations, the warnings, the notes when one is reported, and the issues of each kind. A warning and a note do not block, so they leave the exit status at `0`.
 
 | Status | Meaning |
 | --- | --- |
@@ -89,15 +80,9 @@ status at `0`.
 
 ## Findings log
 
-Under `--format sarif`, a check command also writes its findings as a SARIF 2.1.0 log of the
-[findings profile](https://github.com/esther-poniatowski/elenchos) of the gate Elenchos, as
-[ADR 0004](../adr/0004-findings-output.md) decides. The text report and the exit status stay
-unchanged. When the log takes standard output, the text report moves to standard error, so that
-standard output holds the log alone.
+Under `--format sarif`, a check command also writes its findings as a SARIF 2.1.0 log of the [findings profile](https://github.com/esther-poniatowski/elenchos) of the gate Elenchos, as [ADR 0004](../adr/0004-findings-output.md) decides. The text report and the exit status stay unchanged. When the log takes standard output, the text report moves to standard error, so that standard output holds the log alone.
 
-The log holds one run of the driver `anagraphe`, which lists every kind of every section as a rule
-`<section>/<kind>`, such as `references/broken` or `indexes/retired-key`. Each issue yields one
-result:
+The log holds one run of the driver `anagraphe`, which lists every kind of every section as a rule `<section>/<kind>`, such as `references/broken` or `indexes/retired-key`. Each issue yields one result:
 
 | Field | Value |
 | --- | --- |
@@ -108,22 +93,11 @@ result:
 | logical location | `path:<file>`, followed by `#<locus>` when the issue has a locus |
 | `partialFingerprints["discriminator/v1"]` | the entry of a list, or the raw anchor token, that the issue concerns, when the locus does not suffice |
 
-The locus is `link:<target as written>` for a reference, the JSON Pointer of a key for an issue of
-the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file and for a
-raw anchor, which its token discriminates. The run
-declares itself failed in two cases. In the first, an invalid configuration or target stopped it,
-and it holds the results of the sections that ran, none when no section ran. In the second, a file
-could not be parsed, as `unreadable-file`, `unreadable-metadata`, `unreadable-binding-source` and
-`unreadable-schema` report, or the record registry could not be compared, as
-`invalid-record-registry` reports.
+The locus is `link:<target as written>` for a reference, the JSON Pointer of a key for an issue of the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file and for a raw anchor, which its token discriminates. The run declares itself failed in two cases. In the first, an invalid configuration or target stopped it, and it holds the results of the sections that ran, none when no section ran. In the second, a file could not be parsed, as `unreadable-file`, `unreadable-metadata`, `unreadable-binding-source` and `unreadable-schema` report, or the record registry could not be compared, as `invalid-record-registry` reports.
 
 ## Plan of a rename
 
-Under the option `--format json`, the command `repository rename` prints its plan on standard
-output, as one JSON object. The plan lists the changed files of each repository, which the
-researcher commits once per repository. The [targets guide](targets.md) lists the values edited by
-a rename, and the [decision on repository renames](../adr/0012-repository-rename.md) records the
-reason for each choice. The object holds the keys below:
+Under the option `--format json`, the command `repository rename` prints its plan on standard output, as one JSON object. The plan lists the changed files of each repository, which the researcher commits once per repository. The [targets guide](targets.md) lists the values edited by a rename, and the [decision on repository renames](../adr/0012-repository-rename.md) records the reason for each choice. The object holds the keys below:
 
 | Key | Value |
 | --- | --- |
@@ -140,15 +114,7 @@ Each entry of the list `files` holds three keys:
 - `created`, true for a file created by the rename;
 - `edits`, the list of its edited values.
 
-Each edit holds its kind under the key `kind`, one of `identifier`, `retired`, `registry`,
-`resolution` and `target`. The key `pointer` holds the JSON Pointer of the value, or of the key
-under its former name for an edit of kind `resolution`. The key `line` holds the line of the value
-after the rename. The keys `old` and `new` hold the values before and after; `old` is null for an
-item added to a list. Each warning holds its `kind` and its `detail`, with a `line` that is always
-null. Its `path` is relative to its repository, empty for the repository itself, and absolute for a
-machine file outside the repository. The plan below renames `x-lab` to `x-hub` at
-`projects/x`, under a root `lab` holding no citer, and rewrites one key of the resolution context
-of `projects/y`:
+Each edit holds its kind under the key `kind`, one of `identifier`, `retired`, `registry`, `resolution` and `target`. The key `pointer` holds the JSON Pointer of the value, or of the key under its former name for an edit of kind `resolution`. The key `line` holds the line of the value after the rename. The keys `old` and `new` hold the values before and after; `old` is null for an item added to a list. Each warning holds its `kind` and its `detail`, with a `line` that is always null. Its `path` is relative to its repository, empty for the repository itself, and absolute for a machine file outside the repository. The plan below renames `x-lab` to `x-hub` at `projects/x`, under a root `lab` holding no citer, and rewrites one key of the resolution context of `projects/y`:
 
 ```json
 {

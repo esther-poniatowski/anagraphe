@@ -1,17 +1,10 @@
 # Reference specification
 
-Anagraphe keeps the pointers between the files of a repository valid. The command
-`anagraphe refs check` reports each pointer that names no file or anchor, or breaks a convention,
-and each block anchor token written in the prose in place of a link. The command `anagraphe move` moves a file or a folder while rewriting every pointer to it. This
-page assumes an installed Anagraphe and an `anagraphe.yml` of the format
-`anagraphe:configuration@4`, as the [configuration guide](configuration.md) describes.
+Anagraphe keeps the pointers between the files of a repository valid. The command `anagraphe refs check` reports each pointer that names no file or anchor, or breaks a convention, and each block anchor token written in the prose in place of a link. The command `anagraphe move` moves a file or a folder while rewriting every pointer to it. This page assumes an installed Anagraphe and an `anagraphe.yml` of the format `anagraphe:configuration@4`, as the [configuration guide](configuration.md) describes.
 
 ## Kinds of pointer
 
-A pointer is written in one **syntax**, and a syntax yields candidates that may or may not name a
-file. A candidate naming a file is a pointer. A candidate naming no file is reported as `broken`
-only where its syntax is **strict**, since a code span or a string of code may hold an example, a
-command or no path at all. Four syntaxes are built in:
+A pointer is written in one **syntax**, and a syntax yields candidates that may or may not name a file. A candidate naming a file is a pointer. A candidate naming no file is reported as `broken` only where its syntax is **strict**, since a code span or a string of code may hold an example, a command or no path at all. Four syntaxes are built in:
 
 | Syntax | Notation | Files read | Omitted suffixes | Strict by default |
 | --- | --- | --- | --- | --- |
@@ -20,34 +13,15 @@ command or no path at all. Four syntaxes are built in:
 | `code` | a path written alone in a code span: `` `notes/a.md` `` | `md` | none | no |
 | `latex` | `\input`, `\include`, `\subfile`, `\includegraphics`, `\includepdf`, `\lstinputlisting`, `\addbibresource` | `tex`, `sty`, `cls` | `.tex`, `.pdf`, `.png`, `.jpg`, `.jpeg`, `.eps`, `.svg`, `.bib` | yes |
 
-The Markdown syntaxes read the regions of [Merismos](https://github.com/esther-poniatowski/merismos), the
-span library, under its Obsidian syntax. No syntax reads a link inside a code block, a code span or
-mathematics. A link written in a frontmatter value is read as in the body.
-The syntax `latex` skips comments and resolves each path from the compile folder of LaTeX, the
-folder of the main document. A **main document** is a file holding `\documentclass`. LaTeX
-compiles each file reached from a main document through `\input`, `\include` or `\subfile`, at any
-depth, from the folder of the main document. For example, `tex/main.tex` includes
-`tex/parts/body.tex`, and `body.tex` names `tex/parts/table.tex` as `\input{parts/table}`. LaTeX
-also searches a graphic of `\includegraphics` or `\includepdf` in each folder listed by a
-`\graphicspath` declaration that the main document reaches. When several main documents reach one
-file, a path in that file names its target as soon as one main document finds it.
+The Markdown syntaxes read the regions of [Merismos](https://github.com/esther-poniatowski/merismos), the span library, under its Obsidian syntax. No syntax reads a link inside a code block, a code span or mathematics. A link written in a frontmatter value is read as in the body. The syntax `latex` skips comments and resolves each path from the compile folder of LaTeX, the folder of the main document. A **main document** is a file holding `\documentclass`. LaTeX compiles each file reached from a main document through `\input`, `\include` or `\subfile`, at any depth, from the folder of the main document. For example, `tex/main.tex` includes `tex/parts/body.tex`, and `body.tex` names `tex/parts/table.tex` as `\input{parts/table}`. LaTeX also searches a graphic of `\includegraphics` or `\includepdf` in each folder listed by a `\graphicspath` declaration that the main document reaches. When several main documents reach one file, a path in that file names its target as soon as one main document finds it.
 
-The check reads neither a command whose path holds a macro, such as `\input{\RootPath/style}`, nor
-a search path that the build sets, such as `TEXINPUTS`. Three constructions therefore hide a folder
-from the search of a graphic: an input whose path holds a macro, an input that leaves the
-repository, and a `\graphicspath` folder built from a macro. When the files of a main document hold
-one of them, a graphic that no searched folder holds counts as `unevaluated-search-path`, a warning,
-instead of `broken`.
+The check reads neither a command whose path holds a macro, such as `\input{\RootPath/style}`, nor a search path that the build sets, such as `TEXINPUTS`. Three constructions therefore hide a folder from the search of a graphic: an input whose path holds a macro, an input that leaves the repository, and a `\graphicspath` folder built from a macro. When the files of a main document hold one of them, a graphic that no searched folder holds counts as `unevaluated-search-path`, a warning, instead of `broken`.
 
-Besides the declared syntaxes, a move rewrites every **bare path**
-of every text file, such as a path in a Python string or a configuration value, when the path
-resolves to a moved file. A token counts as a path when it holds a slash or names a file with a
-suffix, so a bare word is never rewritten.
+Besides the declared syntaxes, a move rewrites every **bare path** of every text file, such as a path in a Python string or a configuration value, when the path resolves to a moved file. A token counts as a path when it holds a slash or names a file with a suffix, so a bare word is never rewritten.
 
 ## Declare the section
 
-The section below admits three URL schemes, reads the Markdown links of YAML files as well, and
-declares a syntax of keys for the `source` values of the glossary records:
+The section below admits three URL schemes, reads the Markdown links of YAML files as well, and declares a syntax of keys for the `source` values of the glossary records:
 
 ```yaml
 _schema: anagraphe:configuration@4
@@ -63,8 +37,7 @@ references:
       keys: [source]
 ```
 
-Each key of the section is optional. A section written as `references: {}` reads the built-in
-syntaxes under the default conventions.
+Each key of the section is optional. A section written as `references: {}` reads the built-in syntaxes under the default conventions.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -78,9 +51,7 @@ syntaxes under the default conventions.
 
 ## Syntaxes
 
-A built-in syntax is redefined under its name, with the keys `when`, `omit`, `unresolved` and
-`enabled` of the table below. A further syntax is declared under a new name, either by a pattern
-or by keys:
+A built-in syntax is redefined under its name, with the keys `when`, `omit`, `unresolved` and `enabled` of the table below. A further syntax is declared under a new name, either by a pattern or by keys:
 
 ```yaml
 references:
@@ -109,15 +80,11 @@ references:
 | `unresolved` | `report` or `ignore` a target naming no file | `report` |
 | `enabled` | whether the syntax is read | `true` |
 
-A value of a key may be one string or a list of strings, and a bare path is read as written,
-without percent-decoding. When a key holds values of several kinds across the repository, only the
-files holding paths are named under `when`. For example, a `source` key may hold a path in the
-glossary records and the name of a website in an asset registry.
+A value of a key may be one string or a list of strings, and a bare path is read as written, without percent-decoding. When a key holds values of several kinds across the repository, only the files holding paths are named under `when`. For example, a `source` key may hold a path in the glossary records and the name of a website in an asset registry.
 
 ## Conventions
 
-A convention fixes how the pointers of a file are written: in which **syntaxes**, in which **path
-styles**, and which syntaxes are **strict**. The path styles are the starting points of a path:
+A convention fixes how the pointers of a file are written: in which **syntaxes**, in which **path styles**, and which syntaxes are **strict**. The path styles are the starting points of a path:
 
 | Style | Starting point | Example from `notes/sub/a.md` to `docs/b.md` |
 | --- | --- | --- |
@@ -128,8 +95,7 @@ styles**, and which syntaxes are **strict**. The path styles are the starting po
 | `{base: folder}` | a declared folder, such as the root of a project inside a vault | `b.md`, under `{base: docs}` |
 | `document` | for LaTeX, the folder of a main document compiling the file, or a folder of its `\graphicspath` for a graphic | `docs/b.md`, when `main.tex` at the root compiles the file |
 
-The section `conventions` lists rules. Each rule holds an optional condition under `when`, and sets
-`format`, `path` or `strict`, each as one value or as a list of admitted values:
+The section `conventions` lists rules. Each rule holds an optional condition under `when`, and sets `format`, `path` or `strict`, each as one value or as a list of admitted values:
 
 ```yaml
 references:
@@ -147,8 +113,7 @@ references:
       path: [relative, {base: manuscript}]
 ```
 
-A condition admits five parts, and a rule applies to a pointer meeting every part stated by the
-rule:
+A condition admits five parts, and a rule applies to a pointer meeting every part stated by the rule:
 
 | Part | Value |
 | --- | --- |
@@ -165,17 +130,11 @@ The rules cascade. The built-in rules come first:
 - a backticked path admits both `relative` and `root`, as backticked paths are customarily written;
 - a LaTeX path admits `document` and `relative`.
 
-Each declared rule follows in its order, and a matching rule overrides only the keys set by that
-rule. A rule setting a format alone therefore keeps the path style of an earlier rule. The keys of
-an index that name files, such as `members` and `external`, are links in the metadata of the index,
-and are checked as such.
+Each declared rule follows in its order, and a matching rule overrides only the keys set by that rule. A rule setting a format alone therefore keeps the path style of an earlier rule. The keys of an index that name files, such as `members` and `external`, are links in the metadata of the index, and are checked as such.
 
 ## Unlinkable files
 
-Some files must not be cited by the rest of a repository, since their content is provisional or
-superseded. The section `unlinkable` lists entries, each selecting such files under `target`. The
-entries below forbid citing an archived or deprecated note, except from an index. They also report
-a link into an unfiled note as a warning:
+Some files must not be cited by the rest of a repository, since their content is provisional or superseded. The section `unlinkable` lists entries, each selecting such files under `target`. The entries below forbid citing an archived or deprecated note, except from an index. They also report a link into an unfiled note as a warning:
 
 ```yaml
 references:
@@ -193,19 +152,11 @@ references:
 | `blocking` | whether a citation is a violation, or a warning when `false` | `true` |
 | `syntaxes` | the syntaxes of the pointers governed by the entry | `markdown`, `wikilink` |
 
-A pointer breaks an entry when its syntax is listed, its cited file meets `target`, and its holding
-file does not meet `unless`. The first entry broken is reported. A file selected by the `target` of
-an entry cites freely, since the rule protects the other files from depending on that material, not
-the material from itself. A file that the section excludes by path, such as a template, is never
-unlinkable, since its metadata belongs to the notes that it instantiates. A file excluded by its
-metadata, such as an archived note left unchecked, stays unlinkable.
+A pointer breaks an entry when its syntax is listed, its cited file meets `target`, and its holding file does not meet `unless`. The first entry broken is reported. A file selected by the `target` of an entry cites freely, since the rule protects the other files from depending on that material, not the material from itself. A file that the section excludes by path, such as a template, is never unlinkable, since its metadata belongs to the notes that it instantiates. A file excluded by its metadata, such as an archived note left unchecked, stays unlinkable.
 
 ## Raw anchors
 
-A block anchor `^name` closing a line declares the anchor of its block, which a fragment `#^name`
-cites. The same token written elsewhere in the prose is a **raw anchor**: a reader sees the token,
-and no link leads to the block. The check reports a raw anchor as `raw-anchor` in each Markdown file
-that it reads:
+A block anchor `^name` closing a line declares the anchor of its block, which a fragment `#^name` cites. The same token written elsewhere in the prose is a **raw anchor**: a reader sees the token, and no link leads to the block. The check reports a raw anchor as `raw-anchor` in each Markdown file that it reads:
 
 ```markdown
 A bound holds for every input. ^bound-claim
@@ -214,33 +165,17 @@ Use ^bound-claim for details.
 Use [the bound](#^bound-claim) for details.
 ```
 
-The first paragraph declares the anchor. In the second paragraph, the first line holds a raw
-anchor, and the second line cites the block by a link. A token is a caret followed by a block anchor name, after the start of a line, a space, an
-opening parenthesis or the `#` of a fragment. A caret after a word or a closing bracket, as in
-`x^2` or `\mathbb{R}^d`, is a superscript, and a footnote `[^1]` opens on a bracket, so neither is
-a token. A token closing its line after a space declares an anchor, as the check of `broken-anchor`
-reads a declaration, so it is never reported.
+The first paragraph declares the anchor. In the second paragraph, the first line holds a raw anchor, and the second line cites the block by a link. A token is a caret followed by a block anchor name, after the start of a line, a space, an opening parenthesis or the `#` of a fragment. A caret after a word or a closing bracket, as in `x^2` or `\mathbb{R}^d`, is a superscript, and a footnote `[^1]` opens on a bracket, so neither is a token. A token closing its line after a space declares an anchor, as the check of `broken-anchor` reads a declaration, so it is never reported.
 
-The check reads the prose through the regions of Merismos. A token inside a link, its text
-included, a code span, a code block, mathematics or the frontmatter lies outside the prose, so it
-is never reported. Each raw anchor is reported, several on one line included. The kind is listed
-under `ignore` to leave the prose unread.
+The check reads the prose through the regions of Merismos. A token inside a link, its text included, a code span, a code block, mathematics or the frontmatter lies outside the prose, so it is never reported. Each raw anchor is reported, several on one line included. The kind is listed under `ignore` to leave the prose unread.
 
 ## Move a file or a folder
 
-The command `anagraphe move OLD NEW` moves one file or one folder, and rewrites every pointer to it
-in the files left unexcluded by the section. A rewritten pointer keeps its syntax, its path style,
-its fragment, a suffix omitted by its syntax and, in a Markdown link, its percent-encoding. A
-wikilink written by its shortest end takes the shortest end naming the moved file alone. A
-file-relative pointer held by a moved file is recomputed from its new folder. When the
-configuration declares the section `indexes`, the move also updates the indexes, as the [usage
-guide](usage.md) describes. The option `--dry-run` prints every planned rename and edit, and
-changes no file.
+The command `anagraphe move OLD NEW` moves one file or one folder, and rewrites every pointer to it in the files left unexcluded by the section. A rewritten pointer keeps its syntax, its path style, its fragment, a suffix omitted by its syntax and, in a Markdown link, its percent-encoding. A wikilink written by its shortest end takes the shortest end naming the moved file alone. A file-relative pointer held by a moved file is recomputed from its new folder. When the configuration declares the section `indexes`, the move also updates the indexes, as the [usage guide](usage.md) describes. The option `--dry-run` prints every planned rename and edit, and changes no file.
 
 ## Read the reported issues
 
-Each issue is printed as `path:line: kind: target: detail`. For each kind of issue, the cause and
-the repair are as follows:
+Each issue is printed as `path:line: kind: target: detail`. For each kind of issue, the cause and the repair are as follows:
 
 | Kind | Cause | Repair |
 | --- | --- | --- |
@@ -257,6 +192,4 @@ the repair are as follows:
 | `unlinkable-target` | the cited file is declared unlinkable under `unlinkable`, and the holding file is not | cite a linkable file, or change the status of the cited file |
 | `unreadable-file` | a document read by a syntax of keys cannot be parsed | correct the syntax of the document |
 
-A kind listed under `ignore` is not reported. The kind `unreadable-file` cannot be ignored, since a
-file left unparsed hides all its pointers. The command exits with `1` when an issue is reported,
-and with `2` when the configuration or a named target is invalid.
+A kind listed under `ignore` is not reported. The kind `unreadable-file` cannot be ignored, since a file left unparsed hides all its pointers. The command exits with `1` when an issue is reported, and with `2` when the configuration or a named target is invalid.

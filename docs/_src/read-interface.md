@@ -1,7 +1,6 @@
 # Read Interface
 
-The module `anagraphe_read` is the public interface of the read distribution `anagraphe-read`; its
-`__all__` lists every public name.
+The module `anagraphe_read` is the public interface of the read distribution `anagraphe-read`; its `__all__` lists every public name.
 
 ```{eval-rst}
 .. automodule:: anagraphe_read
