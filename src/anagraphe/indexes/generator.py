@@ -82,6 +82,13 @@ class Settings:
     #: The keys that an index may hold beside the keys of its type; None when the metadata of an
     #: index stays open.
     closure: MetadataClosure | None = None
+    #: The control files common to the indexes of every type, listed after those of the type.
+    control_files: tuple[str, ...] = ()
+
+    def expected(self, kind: IndexType) -> tuple[str, ...]:
+        """Return the names of the control files of an index: those of its type, then the common
+        ones, each name once."""
+        return tuple(dict.fromkeys((*kind.expected, *self.control_files)))
 
 
 @dataclass
@@ -235,6 +242,11 @@ class IndexGenerator:
                 else ()
             )
         ]
+        # The common keys belong to every type, so their parsers check them in every index too.
+        typed += [
+            Issue(index_rel, None, "malformed-groups", problem, locus=pointer("groups"))
+            for problem in (index_note.slot_problems if index_note is not None else ())
+        ]
         # An index whose type declaration fails is reported by index-type alone, since the keys of
         # the fallback type say nothing of the keys that the index meant to hold.
         if index_note is not None and self.settings.closure is not None and not type_problems:
@@ -252,7 +264,9 @@ class IndexGenerator:
             ]
         # The expected files are listed by the control block, never as entries, and a file declared
         # under the key files takes its declared entry, never a second one as a member.
-        controls = {normalize(PurePosixPath(folder) / name) for name in kind.expected}
+        controls = {
+            normalize(PurePosixPath(folder) / name) for name in self.settings.expected(kind)
+        }
         controls |= {
             normalize(PurePosixPath(folder) / spec.file)
             for spec in (index_note.files if index_note is not None else ())
@@ -292,10 +306,6 @@ class IndexGenerator:
                 # A malformed marker opens no known region, so its body stays as written.
                 bodies.append(block.body)
         if index_note is not None and has_region:
-            issues.extend(
-                Issue(index_rel, None, "malformed-groups", problem, locus=pointer("groups"))
-                for problem in index_note.slot_problems
-            )
             issues.extend(self._relation_issues(index_rel, index_note, members))
             issues.extend(self._external_issues(index_rel, index_note, members))
             # Outside its slots, an index holds no prose: each other unit moves to its owner.
@@ -889,11 +899,12 @@ class IndexGenerator:
     def _control_files(self, folder: str, kind: IndexType) -> list[Note]:
         """Return the control files present in a folder: the expected files, then the worklogs.
 
-        The expected files follow the order of the type, and the files of an unlisted role, such
+        The expected files of the type stand first, then the common control files, each in their
+        declared order. The files of an unlisted role, such
         as a handoff or a plan, follow them by title.
         """
         found: list[Note] = []
-        for name in kind.expected:
+        for name in self.settings.expected(kind):
             note = self.reader.read(normalize(PurePosixPath(folder) / name))
             if note is not None:
                 found.append(note)

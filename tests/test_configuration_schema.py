@@ -54,6 +54,8 @@ ADMITTED: tuple[dict[str, Any], ...] = (
     {"indexes": {"entry_point": "_index.md", "index_types": "types", "inspect_git": False}},
     {"indexes": {"entry_point": "_index.md", "index_type_locations": {"a/*": "plain"}}},
     {"indexes": {"entry_point": "_index.md", "sequences": {"a/": ["b.md"]}}},
+    {"indexes": {"entry_point": "_index.md", "control_files": ["plan.md"]}},
+    {"indexes": {"entry_point": "_index.md", "control_files": None}},
     {
         "indexes": {
             "entry_point": "_index.md",
@@ -129,6 +131,9 @@ REJECTED: tuple[dict[str, Any], ...] = (
     {"indexes": {"entry_point": "_index.md", "archived_statuses": "old"}},
     {"indexes": {"entry_point": "_index.md", "sequences": {"a": "b.md"}}},
     {"indexes": {"entry_point": "_index.md", "members": []}},
+    {"indexes": {"entry_point": "_index.md", "control_files": "plan.md"}},
+    {"indexes": {"entry_point": "_index.md", "control_files": ["plans/plan.md"]}},
+    {"indexes": {"entry_point": "_index.md", "control_files": [""]}},
     {"indexes": {"entry_point": "_index.md", "members": [{"key": ["m"]}]}},
     {"indexes": {"entry_point": "_index.md", "migrations": [{"key": "cites", "paths": ["a"]}]}},
     {

@@ -49,3 +49,4 @@ Generates repository indexes from record metadata, and checks their drift and th
 - [ADR 0017: Order of the metadata keys](adr/0017-ordered-metadata.md)
 - [ADR 0018: References within one record](adr/0018-references-within-one-record.md)
 - [ADR 0019: Records without a contract](adr/0019-records-without-contract.md)
+- [ADR 0020: Common keys and control files of the indexes](adr/0020-common-index-keys.md)

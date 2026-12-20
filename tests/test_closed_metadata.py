@@ -15,13 +15,13 @@ from anagraphe_read._core.configuration import ConfigurationError
 from anagraphe.configuration import load_config
 from anagraphe.indexes.service import RunResult, run
 
-#: A type adding the key ``date`` and the key of the groups.
+#: A type adding the key ``date``.
 DATED: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "dated.schema.yaml",
     "type": "object",
     "x-default-mode": "registry",
-    "properties": {"groups": {}, "date": {"type": "string", "format": "date"}},
+    "properties": {"date": {"type": "string", "format": "date"}},
 }
 
 #: A metadata schema declaring the universal keys at its root and the keys of each role under a
@@ -32,7 +32,7 @@ METADATA: dict[str, Any] = {
     "type": "object",
     "properties": {"role": {}, "aliases": {}, "status": {"enum": ["active", "retired"]}},
     "anyOf": [
-        {"required": ["role"], "properties": {"role": {"const": "index"}, "index_type": {}}},
+        {"required": ["role"], "properties": {"role": {"const": "index"}}},
         {"required": ["role"], "properties": {"role": {"const": "talk"}, "day": {}}},
     ],
 }
@@ -99,6 +99,13 @@ def test_keys_of_the_type_the_root_and_the_matching_branch_are_admitted(tmp_path
     """The keys of the type, of the root of the schema and of the branch of the role must pass."""
     _repository(tmp_path)
     _index(tmp_path, status="active", index_type="dated", date="2001-02-03")
+    assert _undeclared(tmp_path) == []
+
+
+def test_common_keys_are_admitted_without_any_declaration(tmp_path: Path) -> None:
+    """The keys that Anagraphe reads in every index must pass, though no schema declares them."""
+    _repository(tmp_path)
+    _index(tmp_path, index_type="dated", files=[], external=[], context_relations=[])
     assert _undeclared(tmp_path) == []
 
 

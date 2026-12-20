@@ -10,7 +10,7 @@ its type, as :mod:`anagraphe.indexes.closure` reads them. Under ``ordered_metada
 schema fixes the order of the keys of each frontmatter, as :mod:`anagraphe.indexes.key_order`
 checks it. The section declares the file name of an index under ``entry_point``, the areas whose
 indexes are generated, the statuses of an archived note, the roles that an index lists in its
-control block alone, the types of the files that an index lists, the task states, the build
+control block alone, the control files common to the indexes of every type, the types of the files that an index lists, the task states, the build
 manifests and the migration classes. Its paths are exempted in addition to the paths that the whole
 configuration exempts.
 
@@ -56,6 +56,7 @@ SECTION_KEYS = READ_KEYS | frozenset(
         "generated_areas",
         "archived_statuses",
         "unlisted_roles",
+        "control_files",
         "exclude",
         "task_states",
         "sequences",
@@ -108,6 +109,8 @@ class IndexConfig:
     archived_statuses: tuple[str, ...] = ()
     #: The roles that an index lists in its control block, never as entries, such as a log.
     unlisted_roles: frozenset[str] = frozenset()
+    #: The control files common to the indexes of every type, such as a task list, in their order.
+    control_files: tuple[str, ...] = ()
     #: The files tolerating a retired key until a declared migration.
     migrations: tuple[MigrationClass, ...] = ()
     inspect_git: bool = True
@@ -215,6 +218,20 @@ def _entry_point(value: Any, field_name: str) -> str:
     return value
 
 
+def _control_files(value: Any, field_name: str) -> tuple[str, ...]:
+    """Return the names of the control files common to every index, each without a folder.
+
+    Examples
+    --------
+    >>> _control_files(["plan.md", "tasks.yml"], "indexes.control_files")
+    ('plan.md', 'tasks.yml')
+    """
+    names = strings_in_order(value, field_name)
+    if any(not name or "/" in name for name in names):
+        raise ConfigurationError(f"{field_name} must list names of files, each without a folder")
+    return names
+
+
 def _migrations(value: Any, field: str) -> tuple[MigrationClass, ...]:
     """Return the declared migration classes, each tolerating one migratable retired key."""
     if value is None:
@@ -312,6 +329,7 @@ def parse_section(  # pylint: disable=too-many-arguments,too-many-positional-arg
             f"{field}.archived_statuses",
         ),
         unlisted_roles=frozenset(strings(raw.get("unlisted_roles"), f"{field}.unlisted_roles")),
+        control_files=_control_files(raw.get("control_files"), f"{field}.control_files"),
         warnings=_undeclared_keys(
             keys, sets, schema.relative_to(root).as_posix() if schema is not None else None
         ),

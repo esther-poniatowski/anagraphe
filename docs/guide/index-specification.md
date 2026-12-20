@@ -157,7 +157,8 @@ The check command reports each issue of a specification as a violation, unless t
 | `nest-cycle` | a cycle of the parents named through `nest` separates the member from the first level |
 | `invalid-external` | `external` names a member of the index |
 | `invalid-context-relation` | a relation of `context_relations` lies outside the enumeration of the metadata schema, or names a file absent from the members |
-| `malformed-groups` | a key of a slot is malformed (e.g. an unknown key, a duplicate id, both `members` and `where`) |
+| `malformed-groups` | a key of a slot is malformed (e.g. an unknown key, a duplicate id, both `members` and `where`), whether or not the index holds a generated region |
+| `malformed-groups` | a text, such as a heading or a title, is a list or a mapping; or `show` or `sort` is neither a name nor a list of names |
 | `malformed-groups` | no member of a group holds one of its sort keys |
 | `malformed-groups` | a group declares the retired key `strategy` or the retired mode `construction`, or names a retired member key (`group`, `cites`) in `show` |
 | `malformed-groups` | a name in `show` opens a bracket and is not a field path |
@@ -178,7 +179,7 @@ The command also reports the issues below. These issues concern the regions of a
 | `ungenerated-index` | an index of a generated area, or an index created since the last commit, holds no region of groups |
 | `index-type` | the index declares a type that is not loaded, or a type other than the type fixed by its location |
 | `index-schema` | the metadata of the index breaks the schema of its type, reported at the key in error; the built-in type `plain` checks no metadata |
-| `undeclared-index-key` | under `closed_metadata`, the index holds a key that neither the schema of its type nor the metadata schema declares, reported at that key |
+| `undeclared-index-key` | under `closed_metadata`, the index holds a key that is not common to every index, and that neither the schema of its type nor the metadata schema declares; reported at that key |
 | `unordered-keys` | under `ordered_metadata`, the keys of a frontmatter stand out of the order of the metadata schema; every file with a frontmatter is checked, whether or not an index lists it |
 | `index-prose` | the index holds a unit other than its slots, its title, its control block and its embedded views (warning) |
 | `unknown-file` | an entry of `files` names no file of the folder |

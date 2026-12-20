@@ -121,6 +121,15 @@ A schema declares an index type when two conditions hold: its filename ends in `
 
 The annotation `x-expected-files` of a type lists its control files, each entry naming one file as `{name: TODO.md}`. The control block of an index, the region `<!-- index control -->`, lists the control files present in its folder. Its parameter `show` names the keys displayed beside each title, as in `<!-- index control show=description,status -->`. These keys must be bound to a displayed field (`description`, `status`, `blocked_by` or `details`). When an entry of `x-expected-files` declares `required` or `role`, the command stops. The files required in a folder, and their roles, belong to a layout tool.
 
+The optional key `control_files` names the control files common to the indexes of every type, such as a task list. The control block lists them after the files of the type, and names a file of both lists once. Each name is the name of a file, without a folder:
+
+```yaml
+indexes:
+  control_files: [tasks.yml, plan.md]
+```
+
+A type schema declares only the keys of its own type. The keys that Anagraphe reads in every index need no declaration: `index_type`, `groups`, `files`, `external` and `context_relations`. The parsers of Anagraphe check their values, as the [index specification](index-specification.md) states. Therefore, a tool can publish a complete type that a repository loads without composing it. The [ADR 0020](../adr/0020-common-index-keys.md) records the decision.
+
 ## Place the index types
 
 The type of an index supplies the default mode of its groups and the names of its control files. These optional keys place the types:
@@ -180,7 +189,7 @@ Anagraphe reads the fields below from each member, each under one key of its met
 | `role` | `role` | the class of a file, read by `unlisted_roles` |
 | `status` | `status` | displayed in parentheses, and bounded by `archived_statuses` |
 | `superseded_by` | `superseded_by` | the link of an archived member to its successor |
-| `date` | `date` | the date sort; a date opening the file name replaces a missing date |
+| `date` | `date` | the date sort; a date opening the file name replaces a missing date. The schema of the file states which day the date names |
 | `description` | `description` | displayed after the title |
 | `details` | `details` | each clause displayed on a line below the entry |
 | `blocked_by` | `blocked_by` | the tasks blocking the status, displayed in parentheses |
@@ -255,7 +264,7 @@ properties:
 
 ## Close the metadata of an index
 
-By default, an index may hold any key that the schema of its type admits. The Boolean setting `closed_metadata` of the section `indexes` restricts an index to the keys declared by the schema of its type or by the metadata schema. `anagraphe indexes check` reports each other key as `undeclared-index-key`, at that key. Like every blocking issue, an undeclared key also stops `anagraphe indexes write`. `closed_metadata` defaults to `false`, and requires `metadata_schema`:
+By default, an index may hold any key that the schema of its type admits. The Boolean setting `closed_metadata` of the section `indexes` restricts an index to the common keys, and to the keys declared by the schema of its type or by the metadata schema. `anagraphe indexes check` reports each other key as `undeclared-index-key`, at that key. Like every blocking issue, an undeclared key also stops `anagraphe indexes write`. `closed_metadata` defaults to `false`, and requires `metadata_schema`:
 
 ```yaml
 indexes:
@@ -275,7 +284,7 @@ The schema of the type and the metadata schema declare keys by one rule. A keywo
 
 Only `anyOf`, `oneOf` and `if` depend on the values of the index, since they select a subschema by matching it. A value that breaks a subschema of `allOf`, of `$ref` or of `properties` leaves its key declared. `closed_metadata` reports no error of these values, which the validator of the repository checks.
 
-Every key of the index counts, the keys of the index protocol included, such as `groups`, `files` or `external`. When no type declares them, the metadata schema declares them. In particular, an index of the built-in type `plain` declares no key through its type.
+Every other key of the index counts, including the keys bound to the fields, such as `role` or `status`. An index of the built-in type `plain` declares no key through its type, so the metadata schema declares each key that such an index holds beside the common keys.
 
 A metadata schema shared by every file can declare the keys of each role under a branch selected by the role. The branch tests the key bound to the field `role`, as the section "Bind the fields to keys" states, and the index holds that key:
 
@@ -289,14 +298,14 @@ anyOf:
   - required: [role]
     properties:
       role: {const: index}
-      index_type: {}
+      topic: {}
   - required: [role]
     properties:
       role: {const: talk}
       day: {}
 ```
 
-Under this schema, an index of the type `series` whose `role` is `index` may hold the keys of the schema of `series`. The same index may also hold four keys of the metadata schema: `role`, `aliases`, `tags` and `index_type`. `anagraphe indexes check` reports the key `day` on that index.
+Under this schema, an index of the type `series` whose `role` is `index` may hold the keys of the schema of `series`. The same index may also hold four keys of the metadata schema: `role`, `aliases`, `tags` and `topic`. `anagraphe indexes check` reports the key `day` on that index.
 
 A branch of `anyOf` declares its keys only when the index matches the whole branch, its values included. To keep its keys declared, the branch of an index should constrain only the key that selects the branch. The keys under `then` count when the index matches `if`, even when their values break `then`. However, the walk that reads the categorical values gives a node under `then` no key path, so an `enum` under `then` gives no categorical values.
 

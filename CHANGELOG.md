@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- The key `control_files` of the section `indexes` names the control files common to the indexes of every type. The control block lists them after the files of the type. The [ADR 0020](docs/adr/0020-common-index-keys.md) records the decision.
+- The read distribution `anagraphe-read` takes the version 0.18.0, whose schema of `anagraphe:configuration@4` declares the new key.
+
+### Changed
+
+- Under `closed_metadata`, an index may hold the keys `index_type`, `groups`, `files`, `external` and `context_relations` without any declaration. An index-type schema therefore declares only the keys of its own type.
+- **Breaking.** `anagraphe indexes check` reports a malformed common key as `malformed-groups` in an index without generated region too. The command also reports a text written as a list or a mapping, such as the heading of a group.
+
+### Fixed
+
+- A group whose `show` or `sort` is a number, or another value that is neither a name nor a list of names, is reported as `malformed-groups`. Such a value used to stop the command.
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

@@ -1,6 +1,6 @@
 # ADR 0015: Closed metadata of an index
 
-**Status**: Accepted by the researcher on 2026-12-10. The researcher ratified these points:
+**Status**: Accepted by the researcher on 2026-12-10. Amended on 2026-12-20 by [ADR 0020](0020-common-index-keys.md): the keys that Anagraphe reads in every index need no declaration. The researcher ratified these points:
 
 - Anagraphe reports a key of an index that neither the schema of its type nor the metadata schema of the repository declares;
 - the check is optional, so that a repository without a metadata schema of every key keeps its indexes open.

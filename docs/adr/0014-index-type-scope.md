@@ -1,6 +1,6 @@
 # ADR 0014: Scope of index types
 
-**Status**: Accepted by the researcher on 2026-12-09. The researcher ratified these points:
+**Status**: Accepted by the researcher on 2026-12-09. Amended on 2026-12-20 by [ADR 0020](0020-common-index-keys.md): the configuration names the control files common to the indexes of every type. The researcher ratified these points:
 
 - an index type states how its index renders: its ordering mode, its frontmatter schema, and the control files that its control block lists, in their order;
 - an index type no longer states which files a folder requires, nor the `role` that a control file declares. The keys `required` and `role` leave `x-expected-files`, and the finding kinds `missing-control-file` and `control-file-role` are removed;

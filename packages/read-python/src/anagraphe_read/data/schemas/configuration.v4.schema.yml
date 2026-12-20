@@ -286,7 +286,7 @@ $defs:
       closed_metadata:
         type: boolean
         default: false
-        description: Whether an index may hold only the keys that its type or the metadata schema declares.
+        description: Whether an index may hold, beside the keys common to every index, only the keys that its type or the metadata schema declares.
       ordered_metadata:
         type: boolean
         default: false
@@ -301,6 +301,10 @@ $defs:
       unlisted_roles:
         $ref: '#/$defs/strings'
         description: The roles that an index lists in its control block alone.
+      control_files:
+        type: [array, 'null']
+        items: {$ref: '#/$defs/file-name'}
+        description: The control files common to the indexes of every type, listed after those of the type.
       exclude: {$ref: '#/$defs/exclusion'}
       task_states:
         description: The file mapping each task identifier to whether the task is complete.

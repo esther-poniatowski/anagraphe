@@ -976,6 +976,56 @@ def test_an_unlisted_role_stays_out_of_the_entries(tmp_path: Path) -> None:
     assert _entries(tmp_path) == ["a.md"]
 
 
+def test_common_control_files_follow_those_of_the_type(tmp_path: Path) -> None:
+    """The files under control_files are listed in the control block after the files of the type,
+    each once, and never as entries."""
+    _repository(tmp_path, configuration="control_files: [tasks.yml, plan.md]\n")
+    schema = tmp_path / "config" / "index-types" / "module.schema.yaml"
+    typed = {
+        **yaml.safe_load(schema.read_text(encoding="utf-8")),
+        "x-expected-files": [{"name": "status.md"}, {"name": "plan.md"}],
+    }
+    _write(schema, yaml.safe_dump(typed))
+    data = {"role": "index", "aliases": ["Module"], "groups": [{"id": "*"}]}
+    regions = "<!-- index control -->\n<!-- /index -->\n\n<!-- index groups -->\n<!-- /index -->\n"
+    _write(tmp_path / "m" / "_index.md", _markdown(data, f"# Module\n\n{regions}"))
+    _note(tmp_path, "a.md")
+    _note(tmp_path, "status.md")
+    _note(tmp_path, "plan.md")
+    _write(tmp_path / "m" / "tasks.yml", "aliases: [Tasks]\n")
+    _run(tmp_path, "write")
+    control, groups = (tmp_path / "m" / "_index.md").read_text(encoding="utf-8").split("/index", 1)
+    assert [path.rsplit("/", 1)[-1] for path in ENTRY.findall(control)] == [
+        "status.md",
+        "plan.md",
+        "tasks.yml",
+    ]
+    assert [path.rsplit("/", 1)[-1] for path in ENTRY.findall(groups)] == ["a.md"]
+
+
+@pytest.mark.parametrize(
+    ("keys", "message"),
+    [
+        ({"groups": [{"id": "*", "colour": "red"}]}, "unknown keys: colour"),
+        ({"groups": [{"id": "*", "heading": ["A"]}]}, "heading must be a text"),
+        ({"groups": [{"id": "*", "show": 5}]}, "show must be a name or a list of names"),
+        ({"files": [{"file": "a.pdf", "title": {"a": 1}}]}, "title must be a text"),
+        ({"external": [{"target": "a.md", "for": "x"}]}, "target is not a link"),
+        ({"context_relations": ["a"]}, "must be a mapping"),
+    ],
+)
+def test_common_keys_are_checked_in_an_index_without_region(
+    tmp_path: Path, keys: dict[str, Any], message: str
+) -> None:
+    """A malformed common key must be reported once, whether or not the index holds a region."""
+    _repository(tmp_path)
+    data = {"role": "index", "aliases": ["Module"], **keys}
+    for body in ("# Module\n", "# Module\n\n<!-- index groups -->\n<!-- /index -->\n"):
+        _write(tmp_path / "m" / "_index.md", _markdown(data, body))
+        found = [issue.detail for issue in _found(_run(tmp_path), "malformed-groups")]
+        assert len([detail for detail in found if message in detail]) == 1
+
+
 def test_an_index_of_a_generated_area_must_hold_its_region(tmp_path: Path) -> None:
     _repository(tmp_path, configuration="generated_areas: [m]\n")
     data = {"role": "index", "aliases": ["Module"], "groups": [{"id": "*"}]}

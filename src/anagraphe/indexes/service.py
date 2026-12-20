@@ -96,6 +96,7 @@ def run(
         is_member=config.is_member,
         keys=config.field_keys,
         closure=config.closure,
+        control_files=config.control_files,
     )
     metadata = config.metadata if config.metadata is not None else MetadataReader(root)
     ordered = (

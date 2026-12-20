@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from anagraphe_read._core.filters import Filter, parse_filter, scalar, scalars
 
@@ -35,6 +35,9 @@ from anagraphe_read._core.regions import fenced_blocks
 from anagraphe_read._targets.field_paths import FieldPathError, parse_field_path_pattern
 from anagraphe.indexes.retired import RETIRED_MODES, retired_keys, retired_mode
 
+#: The keys that Anagraphe reads in an index of any type: the type and the slots. No index-type
+#: schema declares them, since the parsers of this module check their values.
+COMMON_KEYS = frozenset({"index_type", "groups", "files", "external", "context_relations"})
 #: The keys of one group, the id alone being required.
 GROUP_KEYS = frozenset(
     {
@@ -187,6 +190,39 @@ def as_strings(value: Any) -> tuple[str, ...]:
     return tuple(str(item) for item in value)
 
 
+def _text_problems(entry: Mapping[str, Any], keys: Iterable[str | None]) -> list[str]:
+    """Return one problem per named key of an entry that holds a list or a mapping, not a text.
+
+    Examples
+    --------
+    >>> _text_problems({"heading": ["A"], "nest": "parent", "id": 1}, ("id", "heading", "nest"))
+    ['heading must be a text, not a list or a mapping']
+    """
+    return [
+        f"{key} must be a text, not a list or a mapping"
+        for key in keys
+        if key is not None and isinstance(entry.get(key), (list, Mapping))
+    ]
+
+
+def _names(entry: Mapping[str, Any], key: str) -> tuple[tuple[str, ...], list[str]]:
+    """Return the names listed by a key of a group, none for an invalid value, and its problems.
+
+    Examples
+    --------
+    >>> _names({"sort": ["kind", "title"]}, "sort"), _names({"show": "status, title"}, "show")
+    ((('kind', 'title'), []), (('status', 'title'), []))
+    >>> _names({"show": 5}, "show"), _names({"sort": [["kind"]]}, "sort")
+    (((), ['show must be a name or a list of names']), ((), ['sort must be a name or a list of names']))
+    """
+    value = entry.get(key)
+    if value is None or isinstance(value, str):
+        return (as_strings(value), [])
+    if not isinstance(value, list) or any(isinstance(item, (list, Mapping)) for item in value):
+        return ((), [f"{key} must be a name or a list of names"])
+    return (as_strings(value), [])
+
+
 def _links(entry: Mapping[str, Any], key: str) -> tuple[tuple[str, ...] | None, list[str]]:
     """Return the files named by a list of links of a group, None when the key is absent."""
     if key not in entry:
@@ -276,7 +312,10 @@ def parse_groups(value: Any) -> tuple[tuple[GroupSpec, ...], list[str]]:
             continue
         retired = retired_keys("group", entry)
         entry_problems = [retired_key.message() for retired_key in retired]
-        show = as_strings(entry.get("show"))
+        entry_problems.extend(_text_problems(entry, ("id", "heading", "description", "nest")))
+        show, show_problems = _names(entry, "show")
+        sort, sort_problems = _names(entry, "sort")
+        entry_problems.extend(show_problems + sort_problems)
         # A retired member key displays nothing, so its place in show is reported, not dropped.
         entry_problems.extend(
             f"show: {retired_key.message()}"
@@ -312,7 +351,7 @@ def parse_groups(value: Any) -> tuple[tuple[GroupSpec, ...], list[str]]:
                 heading=str(entry["heading"]) if entry.get("heading") else None,
                 description=(str(entry["description"]) if entry.get("description") else None),
                 mode=mode,
-                sort=as_strings(entry.get("sort")) or (SORT_KEYS[0],),
+                sort=sort or (SORT_KEYS[0],),
                 order=tuple(scalar(item) for item in order) if isinstance(order, list) else (),
                 show=show,
                 where=where,
@@ -392,6 +431,10 @@ def parse_files(
         unknown = sorted(set(entry) - FILE_KEYS - {description})
         if unknown:
             problems.append(f"file {number}: unknown keys: {', '.join(unknown)}")
+        problems.extend(
+            f"file {number}: {problem}"
+            for problem in _text_problems(entry, ("file", "title", "group", description))
+        )
         files.append(
             FileSpec(
                 str(entry["file"]),
@@ -429,6 +472,7 @@ def parse_context_relations(
         entry_problems = []
         if not {"source", "relation", "target"} <= set(entry) or not set(entry) <= RELATION_KEYS:
             entry_problems.append("keys must be source, relation, target and optionally for")
+        entry_problems.extend(_text_problems(entry, ("relation", "for")))
         ends = {}
         for end in ("source", "target"):
             target = link_target(entry.get(end))

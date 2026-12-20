@@ -1,9 +1,10 @@
 """
-The closure of the metadata of an index: the keys that neither its type nor the metadata schema
-declares.
+The closure of the metadata of an index: the keys that neither Anagraphe, nor its type, nor the
+metadata schema declares.
 
-When the section ``indexes`` sets ``closed_metadata``, an index may hold only the keys that the
-schema of its type or the metadata schema declares. Both schemas declare keys by one rule, the walk
+When the section ``indexes`` sets ``closed_metadata``, an index may hold only the common keys that
+Anagraphe reads in every index, and the keys that the schema of its type or the metadata schema
+declares. Both schemas declare keys by one rule, the walk
 of :mod:`anagraphe.indexes.keywalk`: ``properties``, ``allOf`` and ``$ref`` declare their keys
 whatever the values of the index, whereas ``anyOf``, ``oneOf`` and ``if`` select their subschemas
 by matching the index. A schema of the frontmatter of every file can therefore declare the keys of
@@ -21,13 +22,12 @@ Examples
 --------
 >>> from anagraphe.indexes.types import IndexType, IndexTypes
 >>> schema = {"type": "object", "properties": {"role": {}, "tags": {}},
-...           "anyOf": [{"required": ["role"],
-...                      "properties": {"role": {"const": "index"}, "index_type": {}}},
+...           "anyOf": [{"required": ["role"], "properties": {"role": {"const": "index"}}},
 ...                     {"required": ["role"],
 ...                      "properties": {"role": {"const": "talk"}, "day": {}}}]}
 >>> closure = MetadataClosure(schema, "metadata.schema.yml", SchemaReader(Path("."), None))
 >>> types = IndexTypes({})
->>> closure.undeclared(types, types.types["plain"], {"role": "index", "day": 1, "tags": []})
+>>> closure.undeclared(types, types.types["plain"], {"role": "index", "day": 1, "groups": []})
 ('day',)
 """
 
@@ -47,6 +47,7 @@ from anagraphe_read._core.configuration import ConfigurationError
 from anagraphe_read._core.schemas import SCHEME, SchemaReader
 
 from anagraphe.indexes.keywalk import KeyWalk, normalized
+from anagraphe.indexes.slots import COMMON_KEYS
 from anagraphe.indexes.types import IndexType, IndexTypes
 
 #: The scheme and authority of the URI under which a schema file of the repository is registered
@@ -121,8 +122,8 @@ class MetadataClosure:
     def undeclared(
         self, types: IndexTypes, kind: IndexType, data: Mapping[str, Any]
     ) -> tuple[str, ...]:
-        """Return the keys of the metadata of an index that neither its type nor the metadata
-        schema declares, in the order of the metadata.
+        """Return the keys of the metadata of an index that are no common key, and that neither its
+        type nor the metadata schema declares, in the order of the metadata.
 
         Raises
         ------
@@ -131,8 +132,10 @@ class MetadataClosure:
         """
         values = normalized(data)
         try:
-            declared = types.declared_keys(kind, values) | self.walk.declared(
-                self._contents(self.rel), self.rel, values
+            declared = (
+                COMMON_KEYS
+                | types.declared_keys(kind, values)
+                | self.walk.declared(self._contents(self.rel), self.rel, values)
             )
         except SCHEMA_ERRORS as error:
             raise ConfigurationError(
