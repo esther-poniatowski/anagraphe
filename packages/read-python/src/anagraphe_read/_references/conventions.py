@@ -12,7 +12,9 @@ The rules cascade: the built-in rules come first, then each declared rule in its
 matching rule overrides the keys that it sets. The built-in rules admit every syntax, the style
 ``relative`` in the content of a file and the style ``root`` in its metadata, both styles for a
 backticked path, the styles ``document`` and ``relative`` for LaTeX, and leave the strictness to
-each syntax. A condition may also name the syntaxes of the pointers to which its rule applies.
+each syntax. A condition may also name the syntaxes of the pointers to which its rule applies. A
+rule governs the syntax ``record-path`` only when its condition names it, since the schema of a
+record, not the conventions of the files, fixes the meaning of its fields.
 
 Examples
 --------
@@ -42,6 +44,7 @@ from anagraphe_read._references.model import (
     CODE,
     DOCUMENT,
     LATEX,
+    RECORD_PATH,
     RELATIVE,
     ROOT,
     Reference,
@@ -80,7 +83,8 @@ class ConventionRule:
 
     condition: Condition = Condition()
     regions: frozenset[Region] = frozenset()
-    #: The syntaxes of the pointers to which the rule applies, empty for every syntax.
+    #: The syntaxes of the pointers to which the rule applies, empty for every syntax but
+    #: ``record-path``, which a rule governs only by naming it.
     syntaxes: frozenset[str] = frozenset()
     formats: tuple[str, ...] | None = None
     styles: tuple[Style, ...] | None = None
@@ -93,10 +97,20 @@ class ConventionRule:
         syntax: str,
         metadata: Callable[[str], Mapping[str, Any]] | None,
     ) -> bool:
-        """Whether a reference of a file, in a region and a syntax, meets the condition of the rule."""
+        """Whether a reference of a file, in a region and a syntax, meets the condition of the rule.
+
+        Examples
+        --------
+        >>> ConventionRule().holds("a.md", Region.CONTENT, "markdown", None)
+        True
+        >>> ConventionRule().holds("a.yml", Region.CONTENT, "record-path", None)
+        False
+        """
         if self.regions and region not in self.regions:
             return False
         if self.syntaxes and syntax not in self.syntaxes:
+            return False
+        if syntax == RECORD_PATH and RECORD_PATH not in self.syntaxes:
             return False
         return self.condition.holds(rel, metadata)
 

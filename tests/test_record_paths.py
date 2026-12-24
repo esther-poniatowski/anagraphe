@@ -238,14 +238,26 @@ def test_the_unlinkable_files_and_the_strictness_apply(tmp_path: Path) -> None:
     assert not _issues(tmp_path)
 
 
-def test_a_convention_rule_governs_the_syntax(tmp_path: Path) -> None:
-    """A rule admitting other syntaxes alone reports a marked value as a link format."""
+def test_a_convention_rule_governs_the_syntax_when_it_names_it(tmp_path: Path) -> None:
+    """A rule naming the syntax and admitting other syntaxes alone reports a marked value as a link
+    format."""
     _repository(
         tmp_path,
         {"data/a.yml": _record(source="notes/b.md")},
-        conventions=[{"format": ["markdown"]}],
+        conventions=[{"when": {"syntaxes": ["record-path"]}, "format": ["markdown"]}],
     )
     assert _issues(tmp_path) == [("data/a.yml", 2, "link-format", "notes/b.md")]
+
+
+def test_a_convention_rule_naming_no_syntax_leaves_the_syntax_out(tmp_path: Path) -> None:
+    """A rule naming no syntax governs no marked value: its formats leave the syntax admitted, and
+    its strictness leaves the syntax strict."""
+    _repository(
+        tmp_path,
+        {"data/a.yml": _record(source="notes/b.md", cover="notes/gone.md")},
+        conventions=[{"format": ["markdown"]}, {"strict": ["markdown"]}],
+    )
+    assert _issues(tmp_path) == [("data/a.yml", 3, "broken", "notes/gone.md")]
 
 
 def test_the_disabled_syntax_reads_nothing(tmp_path: Path) -> None:

@@ -10,7 +10,8 @@
 
 The researcher approved on 2026-12-24 the following rules, which replace rules of the first draft:
 
-- `anagraphe move` rewrites a marked value in the styles of its mark, as the check resolves the value, rather than in the first style naming its file.
+- `anagraphe move` rewrites a marked value in the styles of its mark, as the check resolves the value, rather than in the first style naming its file;
+- a rule of `conventions` governs the syntax `record-path` only when the `syntaxes` of its condition name it, as an entry of `unlinkable` does, so a rule that sets `format` and names no syntax leaves the syntax out.
 
 The drafter derived the remaining rules from these points and from accepted records. The researcher has not ratified them separately:
 
@@ -76,7 +77,7 @@ A record often names a file of its repository in a field, such as the source of 
 
 - The built-in syntax `record-path` reads the frontmatter of a note and the YAML, JSON and TOML documents, and reports a value naming no file as `broken`.
 - A record is read when its binding key names a contract of the schema registry of the records.
-- A value of a marked field is a bare path with an optional fragment. The value resolves under the style of its mark, which replaces the path styles of the conventions for that field. The conventions still fix the admitted syntaxes and the strictness, and the entries of `unlinkable` apply to the syntax when they name it.
+- A value of a marked field is a bare path with an optional fragment. The value resolves under the style of its mark, which replaces the path styles of the conventions for that field. The rules of the conventions still fix the admitted syntaxes and the strictness, and the entries of `unlinkable` apply to the syntax, when they name it.
 - An invalid mark is reported as `invalid-path-declaration`, at the mark, and its field is left unread.
 
 **Discarded options**:
@@ -95,7 +96,7 @@ A record often names a file of its repository in a field, such as the source of 
 ## Implications
 
 - **Syntax of keys**: a declared syntax of keys still reads the documents that no schema covers, such as a configuration file of a tool without a contract. A repository removes from its syntaxes of keys each key that a schema now marks, since both syntaxes otherwise report one broken value twice.
-- **Rule of formats**: a rule of `conventions` that sets `format` and names no `syntaxes` under `when` also governs the syntax `record-path`. A repository with such a rule lists `record-path` in it, or the check reports each marked value as `link-format`.
+- **Rule of formats**: a rule of `conventions` that names no `syntaxes` under `when` leaves the syntax `record-path` out, whether it sets `format` or `strict`. A repository adopting the mark therefore edits no rule of its conventions.
 - **Read side**: the method `references` of `anagraphe_read` yields the values of the marked fields as pointers of the syntax `record-path`.
 - **Moves**: `anagraphe move` rewrites a marked value as the check resolves it. The value names its file under the styles of its mark first, each base folder of the mark tried besides the base folders of the conventions, and the rewritten value keeps that style and its fragment. A value marked `root` therefore stays `root` when its path also names a file from the folder of its record. A value naming its file under no style of its mark keeps the first style naming it, so the check still reports it as `convention` after the move.
 

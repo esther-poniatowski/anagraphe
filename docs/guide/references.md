@@ -103,7 +103,7 @@ A record of this contract may then write `source: notes/a.md#^claim`, `figures: 
 
 - **Records read**: a note, through its frontmatter, or a YAML, JSON or TOML document, when the binding key of the record, `_schema` by default, names a contract of the schema registry. The registry is the schema registry that `targets.records` declares, else `bindings.records`; without a registry, the syntax reads no file. A record naming no contract, or a contract outside the registry, is not read.
 - **Path style**: the style of the mark replaces the path styles of the conventions for the field. A value naming its file under another style is reported as `convention`.
-- **Other settings**: the conventions still fix the admitted syntaxes and the strictness, the entries of `unlinkable` apply when their `syntaxes` name `record-path`, and the syntax is redefined under its name, such as `record-path: {enabled: false}`. A rule of `conventions` that sets `format` and names no `syntaxes` under `when` therefore lists `record-path`, or each marked value is reported as `link-format`. A syntax of keys that reads a marked key reports a broken value a second time, so the key is removed from it.
+- **Other settings**: a rule of `conventions` and an entry of `unlinkable` govern the syntax only when their `syntaxes` name `record-path`. A rule naming no syntax therefore leaves the syntax admitted, under the strictness of its definition. The syntax is redefined under its name, such as `record-path: {enabled: false}`. A syntax of keys that reads a marked key reports a broken value a second time, so the key is removed from it.
 - **Values read**: a non-empty string alone; a number, an empty string, and the value of a mark on an object or an array node yield no pointer.
 
 A mark naming no style, a mark at the root of a schema, and a mark under an applicator other than `properties`, `items` as a single schema, `additionalProperties`, `allOf`, `anyOf`, `oneOf` and `$ref` are reported as `invalid-path-declaration`, at the mark in the schema file, and their field is not read. The check reports the invalid marks of every contract of the registry, including on a run that names files. The [ADR 0021](../adr/0021-path-fields-of-records.md) records the decision.
@@ -147,7 +147,7 @@ A condition admits five parts, and a rule applies to a pointer meeting every par
 | `types` | file suffixes, such as `md` or `tex` |
 | `where` | metadata filters of the form of the `where` of a group; one matching filter suffices |
 | `regions` | `metadata`, the span holding the fields read by the metadata source of the file, or `content` |
-| `syntaxes` | the syntaxes of the pointers governed by the rule |
+| `syntaxes` | the syntaxes of the pointers governed by the rule; without it, every syntax but `record-path` |
 
 The rules cascade. The built-in rules come first:
 
