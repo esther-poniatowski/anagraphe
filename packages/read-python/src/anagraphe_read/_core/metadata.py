@@ -218,12 +218,11 @@ class Source:
             for path in self.at:
                 node = root
                 for key in [] if path == TOP else path.split("."):
+                    if not isinstance(node, yaml.MappingNode):
+                        node = None
+                        break
                     node = next(
-                        (
-                            value
-                            for name, value in getattr(node, "value", [])
-                            if isinstance(node, yaml.MappingNode) and name.value == key
-                        ),
+                        (value for name, value in node.value if name.value == key),
                         None,
                     )
                 if node is not None:
