@@ -6,10 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-24
+
+### Fixed
+
+- `anagraphe --version` and `anagraphe -v` print the version and exit with status 0. The flag used to stop with `Missing command`, since Click required a command before the callback of the group read the flag.
+- `anagraphe refs check` reports references in YAML files with a list at the root. The reader `anagraphe-read` 0.19.1 skips a metadata path when a list or scalar blocks the next key. The lookup used to raise an exception.
+
+## [0.23.0] - 2026-12-24
+
 ### Added
 
-- The key `control_files` of the section `indexes` names the control files common to the indexes of every type. The control block lists them after the files of the type. The [ADR 0020](docs/adr/0020-common-index-keys.md) records the decision.
-- The read distribution `anagraphe-read` takes the version 0.18.0, whose schema of `anagraphe:configuration@4` declares the new key.
 - The key `build_products` of the section `references` lists the folders that a build writes, as patterns in the syntax of `.gitignore`. A path naming no file below such a folder is not `broken` while the folder is absent, so a fresh clone that lacks the generated files passes the check. `Resolution.sought` of `anagraphe-read` lists the paths sought for a target. The read distribution `anagraphe-read` takes the version 0.19.0, whose schema of `anagraphe:configuration@4` declares the new key. The [ADR 0022](docs/adr/0022-build-products.md) records the decision.
 - The keyword `x-path` of a record schema marks a field whose string values are paths to files of the repository, and names the path style of the field. The built-in syntax `record-path` reads these values in the records whose contract the schema registry holds, and `anagraphe refs check` reports an invalid mark as `invalid-path-declaration`. `anagraphe move` rewrites a marked value in the style of its mark, a base folder of the mark included. A rule of `conventions` governs the syntax only when its `syntaxes` name `record-path`. The [ADR 0021](docs/adr/0021-path-fields-of-records.md) records the decision.
 
@@ -17,15 +24,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - The packaged schema of the retired contract `anagraphe:repository@1` is renamed `repository.v1.schema.yml`, after the major version of its contract, as the other packaged schemas are named. It takes the `$id` `https://github.com/esther-poniatowski/anagraphe/schemas/repository.v1.schema.yml`, and the schema registry `specs/schema-registry.yml` lists it among the resources.
 - The detail of a `broken` pointer names each starting point from which `anagraphe refs check` sought its path, a base folder and the end of a path included. A path opening on a slash is sought from the repository root alone.
+
+### Fixed
+
+- `anagraphe move` leaves unedited a value of a JSON or TOML document that the text spells with an escape, such as `"notes\/a.md"`. The move used to overwrite the first characters of the document.
+
+## [0.22.0] - 2026-12-21
+
+### Added
+
+- The key `control_files` of the section `indexes` names the control files common to the indexes of every type. The control block lists them after the files of the type. The [ADR 0020](docs/adr/0020-common-index-keys.md) records the decision.
+- The read distribution `anagraphe-read` takes the version 0.18.0, whose schema of `anagraphe:configuration@4` declares the new key.
+
+### Changed
+
 - Under `closed_metadata`, an index may hold the keys `index_type`, `groups`, `files`, `external` and `context_relations` without any declaration. An index-type schema therefore declares only the keys of its own type.
 - **Breaking.** `anagraphe indexes check` reports a malformed common key as `malformed-groups` in an index without generated region too. The command also reports a text written as a list or a mapping, such as the heading of a group.
 
 ### Fixed
 
-- `anagraphe move` leaves unedited a value of a JSON or TOML document that the text spells with an escape, such as `"notes\/a.md"`. The move used to overwrite the first characters of the document.
 - A group whose `show` or `sort` is a number, or another value that is neither a name nor a list of names, is reported as `malformed-groups`. Such a value used to stop the command.
-- `anagraphe --version` and `anagraphe -v` print the version and exit with status 0. The flag used to stop with `Missing command`, since Click required a command before the callback of the group read the flag.
-- `anagraphe refs check` reports references in YAML files with a list at the root. The reader `anagraphe-read` 0.19.1 skips a metadata path when a list or scalar blocks the next key. The lookup used to raise an exception.
 
 ## [0.21.0] - 2026-12-20
 
