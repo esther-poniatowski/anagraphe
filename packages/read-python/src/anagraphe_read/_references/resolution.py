@@ -125,7 +125,8 @@ class Resolver:
         convention admits it, since a Markdown viewer resolves no end of a path. A target holding
         only a fragment names its own file. A path opening on ``../`` resolves
         only from the folder of its file. A path opening on ``./`` resolves from the root without
-        that prefix.
+        that prefix. Each admitted style ``base`` is tried besides the declared base folders, since
+        the schema of a record may name a folder of its own.
 
         Examples
         --------
@@ -164,7 +165,8 @@ class Resolver:
             found = self._inside(rooted, omit)
             if found is not None:
                 resolved[ROOT] = found
-            for base in self.bases:
+            admitted_bases = (style.folder for style in admitted if style.kind is StyleKind.BASE)
+            for base in dict.fromkeys((*self.bases, *admitted_bases)):
                 found = self._inside(posixpath.join(base, rooted), omit)
                 if found is not None:
                     resolved[Style(StyleKind.BASE, base)] = found

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - The key `control_files` of the section `indexes` names the control files common to the indexes of every type. The control block lists them after the files of the type. The [ADR 0020](docs/adr/0020-common-index-keys.md) records the decision.
 - The read distribution `anagraphe-read` takes the version 0.18.0, whose schema of `anagraphe:configuration@4` declares the new key.
+- The keyword `x-path` of a record schema marks a field whose string values are paths to files of the repository, and names the path style of the field. The built-in syntax `record-path` reads these values in the records whose contract the schema registry holds, and `anagraphe refs check` reports an invalid mark as `invalid-path-declaration`. The [ADR 0021](docs/adr/0021-path-fields-of-records.md) records the decision.
 
 ### Changed
 

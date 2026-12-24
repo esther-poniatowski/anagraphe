@@ -17,7 +17,9 @@ that every section excludes under ``exclude``. The read side parses these sectio
 - ``repository``, parsed by :mod:`anagraphe_read._targets.identity`, which declares the override of
   the identifier of the repository and its former identifiers;
 - ``references``, of which :mod:`anagraphe_read._references.configuration` parses the syntaxes, the
-  conventions, the schemes and the exclusions, which find and resolve the pointers of a file;
+  conventions, the schemes and the exclusions, which find and resolve the pointers of a file. Its
+  syntax ``record-path`` reads the schemas of the records through the schema registry of
+  :attr:`Configuration.record_schemas`;
 - ``indexes``, of which :mod:`anagraphe_read._indexes.configuration` parses the field keys and the
   index types, which resolve the key of a field and the type of an index.
 
@@ -42,6 +44,7 @@ from anagraphe_read._core.configuration import (
 )
 from anagraphe_read._core.exclusions import Exemptions, exemptions
 from anagraphe_read._core.metadata import MetadataReader, parse_metadata
+from anagraphe_read._core.schemas import RecordSchemas
 from anagraphe_read._indexes import configuration as indexes
 from anagraphe_read._references.configuration import ReadReferences, parse_read_section
 from anagraphe_read._resolution import configuration as resolution
@@ -133,6 +136,27 @@ class Configuration:  # pylint: disable=too-many-instance-attributes
     #: The mapping read from the file, which also holds the sections of the command line.
     document: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
+    @property
+    def record_schemas(self) -> RecordSchemas | None:
+        """Return the schema registry of the records and their binding key, as the section
+        ``targets`` declares them, else as the section ``bindings`` does; None when neither does."""
+        return record_schemas(self.targets, self.bindings)
+
+
+def record_schemas(
+    targets_section: targets.TargetConfig | None, bindings_section: bindings.BindingConfig | None
+) -> RecordSchemas | None:
+    """Return the schema registry of the records declared by the section ``targets``, else by the
+    section ``bindings``; None when neither declares one."""
+    return next(
+        (
+            section.records
+            for section in (targets_section, bindings_section)
+            if section is not None and section.records is not None
+        ),
+        None,
+    )
+
 
 def _require_format(raw: Mapping[str, Any]) -> None:
     """Require the format of ``anagraphe.yml``, or raise an error naming the value to write."""
@@ -186,17 +210,19 @@ def load_configuration(root: Path, path: Path) -> Configuration:
     known_keys(raw, TOP_LEVEL_KEYS, "anagraphe.yml")
     reader = MetadataReader(root, parse_metadata(raw.get("metadata"), "metadata"))
     shared = exemptions(raw.get("exclude"), "exclude", root, reader)
+    targets_section = (
+        targets.parse_section(root, mapping(raw["targets"], "targets"), shared, reader)
+        if "targets" in raw
+        else None
+    )
+    bindings_section = (
+        bindings.parse_section(root, mapping(raw["bindings"], "bindings"), shared, reader)
+        if "bindings" in raw
+        else None
+    )
     configuration = Configuration(
-        targets=(
-            targets.parse_section(root, mapping(raw["targets"], "targets"), shared, reader)
-            if "targets" in raw
-            else None
-        ),
-        bindings=(
-            bindings.parse_section(root, mapping(raw["bindings"], "bindings"), shared, reader)
-            if "bindings" in raw
-            else None
-        ),
+        targets=targets_section,
+        bindings=bindings_section,
         records=(
             records.parse_section(root, mapping(raw["records"], "records"))
             if "records" in raw
@@ -214,7 +240,13 @@ def load_configuration(root: Path, path: Path) -> Configuration:
         metadata=reader,
         exclusions=shared,
         references=(
-            parse_read_section(root, mapping(raw["references"], "references"), shared, reader)
+            parse_read_section(
+                root,
+                mapping(raw["references"], "references"),
+                shared,
+                reader,
+                records=record_schemas(targets_section, bindings_section),
+            )
             if "references" in raw
             else None
         ),

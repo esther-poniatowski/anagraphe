@@ -382,6 +382,7 @@ $defs:
           wikilink: {$ref: '#/$defs/built-in-syntax'}
           code: {$ref: '#/$defs/built-in-syntax'}
           latex: {$ref: '#/$defs/built-in-syntax'}
+          record-path: {$ref: '#/$defs/built-in-syntax'}
         additionalProperties: {$ref: '#/$defs/declared-syntax'}
       conventions:
         type: [array, 'null']

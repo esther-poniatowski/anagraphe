@@ -4,7 +4,7 @@ Anagraphe keeps the pointers between the files of a repository valid. The comman
 
 ## Kinds of pointer
 
-A pointer is written in one **syntax**, and a syntax yields candidates that may or may not name a file. A candidate naming a file is a pointer. A candidate naming no file is reported as `broken` only where its syntax is **strict**, since a code span or a string of code may hold an example, a command or no path at all. Four syntaxes are built in:
+A pointer is written in one **syntax**, and a syntax yields candidates that may or may not name a file. A candidate naming a file is a pointer. A candidate naming no file is reported as `broken` only where its syntax is **strict**, since a code span or a string of code may hold an example, a command or no path at all. Five syntaxes are built in:
 
 | Syntax | Notation | Files read | Omitted suffixes | Strict by default |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ A pointer is written in one **syntax**, and a syntax yields candidates that may 
 | `wikilink` | `[[notes/a#^claim\|text]]`, embeds included | `md` | `.md` | yes |
 | `code` | a path written alone in a code span: `` `notes/a.md` `` | `md` | none | no |
 | `latex` | `\input`, `\include`, `\subfile`, `\includegraphics`, `\includepdf`, `\lstinputlisting`, `\addbibresource` | `tex`, `sty`, `cls` | `.tex`, `.pdf`, `.png`, `.jpg`, `.jpeg`, `.eps`, `.svg`, `.bib` | yes |
+| `record-path` | a string value of a field that the schema of its record marks by `x-path`, as [Path fields of records](#path-fields-of-records) states | `md` (frontmatter), `yml`, `yaml`, `json`, `toml` | none | yes |
 
 The Markdown syntaxes read the regions of [Merismos](https://github.com/esther-poniatowski/merismos), the span library, under its Obsidian syntax. No syntax reads a link inside a code block, a code span or mathematics. A link written in a frontmatter value is read as in the body. The syntax `latex` skips comments and resolves each path from the compile folder of LaTeX, the folder of the main document. A **main document** is a file holding `\documentclass`. LaTeX compiles each file reached from a main document through `\input`, `\include` or `\subfile`, at any depth, from the folder of the main document. For example, `tex/main.tex` includes `tex/parts/body.tex`, and `body.tex` names `tex/parts/table.tex` as `\input{parts/table}`. LaTeX also searches a graphic of `\includegraphics` or `\includepdf` in each folder listed by a `\graphicspath` declaration that the main document reaches. When several main documents reach one file, a path in that file names its target as soon as one main document finds it.
 
@@ -80,7 +81,32 @@ references:
 | `unresolved` | `report` or `ignore` a target naming no file | `report` |
 | `enabled` | whether the syntax is read | `true` |
 
-A value of a key may be one string or a list of strings, and a bare path is read as written, without percent-decoding. When a key holds values of several kinds across the repository, only the files holding paths are named under `when`. For example, a `source` key may hold a path in the glossary records and the name of a website in an asset registry.
+A value of a key may be one string or a list of strings, and a bare path is read as written, without percent-decoding. When a key holds values of several kinds across the repository, only the files holding paths are named under `when`. For example, a `source` key may hold a path in the glossary records and the name of a website in an asset registry. A record whose schema declares its path fields needs no syntax of keys, as the next section states.
+
+## Path fields of records
+
+The schema of a record contract marks by the keyword `x-path` each field whose values are paths to files of the repository. The value of the mark is the path style from which every value of the field resolves: `relative`, `root`, `absolute`, `shortest`, `document`, or `{base: folder}`, as the table of [Conventions](#conventions) defines them. The mark sits on the schema node of a string field, on the `items` of an array of strings, or on a definition that a `$ref` reaches:
+
+```yaml
+type: object
+properties:
+  source: {type: string, x-path: root}
+  figures:
+    type: array
+    items: {type: string, x-path: {base: figures}}
+  cover: {$ref: '#/$defs/file'}
+$defs:
+  file: {type: string, x-path: relative}
+```
+
+A record of this contract may then write `source: notes/a.md#^claim`, `figures: [plot.png]` and `cover: ../covers/a.png`. Each value is a bare path with an optional fragment, read as written, and the built-in syntax `record-path` reads it:
+
+- **Records read**: a note, through its frontmatter, or a YAML, JSON or TOML document, when the binding key of the record, `_schema` by default, names a contract of the schema registry. The registry is the schema registry that `targets.records` declares, else `bindings.records`; without a registry, the syntax reads no file. A record naming no contract, or a contract outside the registry, is not read.
+- **Path style**: the style of the mark replaces the path styles of the conventions for the field. A value naming its file under another style is reported as `convention`.
+- **Other settings**: the conventions still fix the admitted syntaxes and the strictness, the entries of `unlinkable` apply when their `syntaxes` name `record-path`, and the syntax is redefined under its name, such as `record-path: {enabled: false}`. A rule of `conventions` that sets `format` and names no `syntaxes` under `when` therefore lists `record-path`, or each marked value is reported as `link-format`. A syntax of keys that reads a marked key reports a broken value a second time, so the key is removed from it.
+- **Values read**: a non-empty string alone; a number, an empty string, and the value of a mark on an object or an array node yield no pointer.
+
+A mark naming no style, a mark at the root of a schema, and a mark under an applicator other than `properties`, `items` as a single schema, `additionalProperties`, `allOf`, `anyOf`, `oneOf` and `$ref` are reported as `invalid-path-declaration`, at the mark in the schema file, and their field is not read. The check reports the invalid marks of every contract of the registry, including on a run that names files. The [ADR 0021](../adr/0021-path-fields-of-records.md) records the decision.
 
 ## Conventions
 
@@ -191,5 +217,6 @@ Each issue is printed as `path:line: kind: target: detail`. For each kind of iss
 | `raw-anchor` | a block anchor token `^name` is written in the prose, elsewhere than at the end of its line | cite the block by a link, such as `[text](#^name)`, or move the token to the end of the line that it declares |
 | `unlinkable-target` | the cited file is declared unlinkable under `unlinkable`, and the holding file is not | cite a linkable file, or change the status of the cited file |
 | `unreadable-file` | a document read by a syntax of keys cannot be parsed | correct the syntax of the document |
+| `invalid-path-declaration` | a mark `x-path` of a record schema names no path style, marks the root of the schema, or sits under another applicator | write one path style on the node of the string field |
 
-A kind listed under `ignore` is not reported. The kind `unreadable-file` cannot be ignored, since a file left unparsed hides all its pointers. The command exits with `1` when an issue is reported, and with `2` when the configuration or a named target is invalid.
+A kind listed under `ignore` is not reported. The kinds `unreadable-file` and `invalid-path-declaration` cannot be ignored, since a file left unparsed, or a field whose mark is invalid, hides its pointers. The command exits with `1` when an issue is reported, and with `2` when the configuration or a named target is invalid.

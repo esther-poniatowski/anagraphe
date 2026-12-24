@@ -16,6 +16,8 @@ MARKDOWN = "markdown"
 WIKILINK = "wikilink"
 CODE = "code"
 LATEX = "latex"
+#: The syntax of the values of the fields that the schema of a record marks by ``x-path``.
+RECORD_PATH = "record-path"
 #: The syntax of a bare path, read by a move in every text file.
 BARE = "bare"
 
@@ -112,3 +114,6 @@ class Reference:
     exact: bool = True
     #: The suffixes that the syntax may omit, such as ``.md`` for a wikilink or ``.tex`` for LaTeX.
     omit: tuple[str, ...] = ()
+    #: The path styles that the schema of the holding record fixes for the field of the target, by
+    #: ``x-path``; empty for the path styles of the conventions.
+    styles: tuple[Style, ...] = ()

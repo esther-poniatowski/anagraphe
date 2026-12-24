@@ -103,7 +103,7 @@ class PointerReader:
     def _pointer(self, reference: Reference, syntax: str, default: bool) -> Pointer | None:
         """Return the pointer of one candidate, or None for a candidate that is no pointer."""
         target = Target.parse(reference.raw, decode=reference.encoded)
-        convention = self.section.conventions.of(reference.holder, reference.region, syntax)
+        convention = self.section.conventions.of_reference(reference, syntax)
         strict = default if convention.strict is None else syntax in convention.strict
         named: str | None = None
         if not target.scheme:

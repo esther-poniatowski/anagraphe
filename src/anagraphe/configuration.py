@@ -108,15 +108,8 @@ def load_config(root: Path, path: Path, provider: StateProvider | None = None) -
     # A configuration loaded from a file holds its shared exclusions and its metadata reader.
     assert shared is not None and reader is not None
     # The metadata schema of the indexes resolves an absolute $ref through the schema registry of
-    # the records, as the targets declare it, else as the bindings declare it.
-    records_schemas = next(
-        (
-            section.records
-            for section in (read.targets, read.bindings)
-            if section is not None and section.records is not None
-        ),
-        None,
-    )
+    # the records, and the syntax record-path reads the schemas of the records through it.
+    records_schemas = read.record_schemas
     config = RepositoryConfig(
         reading,
         indexes=(
@@ -132,7 +125,13 @@ def load_config(root: Path, path: Path, provider: StateProvider | None = None) -
             else None
         ),
         references=(
-            references.parse_section(root, mapping(raw["references"], "references"), shared, reader)
+            references.parse_section(
+                root,
+                mapping(raw["references"], "references"),
+                shared,
+                reader,
+                records=records_schemas,
+            )
             if "references" in raw
             else None
         ),

@@ -3,7 +3,8 @@ The section ``references`` of ``anagraphe.yml``, as the read side reads it.
 
 The read side parses the part of the section that finds and resolves the pointers of a file: the
 files left unread, the URL schemes resolved outside the repository, the syntaxes, and the
-conventions. The command line of Anagraphe parses the rest of the section, which only its check
+conventions. The syntax ``record-path`` reads the fields that the schemas of the record contracts
+mark by ``x-path``, through the schema registry of the records that another section declares. The command line of Anagraphe parses the rest of the section, which only its check
 reads: the fragments, the unlinkable files and the ignored kinds.
 """
 
@@ -16,7 +17,9 @@ from typing import Any, Mapping
 from anagraphe_read._core.configuration import ConfigurationError, known_keys, strings
 from anagraphe_read._core.exclusions import Exemptions, exemptions
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._core.schemas import RecordSchemas
 from anagraphe_read._references.conventions import Conventions, parse_conventions
+from anagraphe_read._references.schemas import SchemaPaths
 from anagraphe_read._references.syntaxes import Syntaxes, parse_syntaxes
 
 #: The keys of the section ``references``.
@@ -59,8 +62,13 @@ def parse_read_section(
     shared: Exemptions,
     metadata: MetadataReader | None = None,
     field: str = "references",
+    records: RecordSchemas | None = None,
 ) -> ReadReferences:
     """Validate the keys of the section ``references``, and resolve its read side.
+
+    ``records`` names the schema registry of the records and their binding key, through which the
+    syntax ``record-path`` finds the fields marked by ``x-path``; without it, the syntax reads no
+    file.
 
     Raises
     ------
@@ -72,7 +80,8 @@ def parse_read_section(
         if key in raw:
             raise ConfigurationError(f"{field}.{key} is retired: declare {replacement}")
     known_keys(raw, SECTION_KEYS, field)
-    syntaxes = parse_syntaxes(raw.get("syntaxes"), f"{field}.syntaxes", metadata)
+    schemas = SchemaPaths(root, records) if records is not None else None
+    syntaxes = parse_syntaxes(raw.get("syntaxes"), f"{field}.syntaxes", metadata, schemas)
     rules = parse_conventions(raw.get("conventions"), f"{field}.conventions", syntaxes.names())
     return ReadReferences(
         exemptions=shared.union(exemptions(raw.get("exclude"), f"{field}.exclude", root, metadata)),

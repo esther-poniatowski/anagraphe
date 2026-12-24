@@ -5,7 +5,9 @@ The check reads each selected file through the syntaxes that cover it, locates e
 the metadata or the content of its file, resolves it once, and applies the rules of
 :data:`~anagraphe.references.rules.RULES` in their order. A candidate naming no file is a pointer
 only when its syntax is strict there. The check then reads the prose of each selected Markdown file
-under the rules of :data:`~anagraphe.references.rules.PROSE_RULES`. The check writes no file.
+under the rules of :data:`~anagraphe.references.rules.PROSE_RULES`. When the syntax ``record-path``
+reads the schemas of the records, the check last reports each invalid mark ``x-path`` of these
+schemas, every contract of the registry read. The check writes no file.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from anagraphe_read._core.links import Target
 from anagraphe.references.configuration import ReferenceConfig
 from anagraphe_read._references.model import SHORTEST, WIKILINK, Reference
 from anagraphe_read._references.resolution import FileIndex, Resolver
+from anagraphe_read._references.schemas import INVALID_PATH_DECLARATION
 from anagraphe.references.rules import (
     PROSE_RULES,
     RULES,
@@ -39,11 +42,17 @@ UNREADABLE = "unreadable-file"
 MARKDOWN_SUFFIX = ".md"
 
 #: Every kind of issue that the check can report: one per rule of a reference, one per rule of the
-#: prose, then the unreadable file.
+#: prose, then the unreadable file and the invalid mark of a schema.
 KINDS: tuple[IssueKind, ...] = (
     tuple(IssueKind(rule.kind, rule.description) for rule in RULES)
     + tuple(IssueKind(rule.kind, rule.description) for rule in PROSE_RULES)
-    + (IssueKind(UNREADABLE, "A document read by a syntax of keys cannot be parsed."),)
+    + (
+        IssueKind(UNREADABLE, "A document read by a syntax of keys cannot be parsed."),
+        IssueKind(
+            INVALID_PATH_DECLARATION,
+            "A schema mark x-path names no path style, or sits where a field has no key path.",
+        ),
+    )
 )
 
 
@@ -96,7 +105,16 @@ class ReferenceChecker:
         """
         files = select(self.root, paths, self.config.exemptions, self.covers, strict)
         issues = [issue for rel in files for issue in self.check_file(rel)]
+        issues.extend(self.check_schemas())
         return Report(len(files), tuple(issues))
+
+    def check_schemas(self) -> list[Issue]:
+        """Return the issues of the invalid marks ``x-path`` of the schemas of the records, whose
+        fields the syntax ``record-path`` therefore leaves unread."""
+        return [
+            Issue(problem.rel, None, problem.kind, problem.detail, locus=problem.pointer)
+            for problem in self.config.syntaxes.schema_problems()
+        ]
 
     def check_file(self, rel: str) -> list[Issue]:
         """Return the issues of the references written in one file, then those of its prose."""
@@ -144,7 +162,7 @@ class ReferenceChecker:
         """
         target = Target.parse(reference.raw, decode=reference.encoded)
         syntax = found.syntax if found is not None else reference.format
-        convention = self.config.conventions.of(reference.holder, reference.region, syntax)
+        convention = self.config.conventions.of_reference(reference, syntax)
         default = found.reports_unresolved if found is not None else True
         strict = default if convention.strict is None else syntax in convention.strict
         resolution = None

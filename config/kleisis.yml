@@ -18,5 +18,6 @@ keywords:
   x-target-contract: the contracts that the record named by a logical target must follow, declared on the field holding the target
   x-units: the field paths, relative to the root of the record, with or without the wildcard [*], of the arrays whose items, or of the single objects, are the units that the value of the field names, declared on the field holding the reference
   x-own-field: true on a field whose values are field paths of the same record, relative to its root
+  x-path: the path style from which the values of a string field, or the items of an array of strings, resolve as paths to files of the repository, one of relative, root, absolute, shortest and document, or a mapping naming a base folder, declared on the field holding the paths
   x-default-mode: the ordering mode that a type of index gives to the groups of an index
   x-expected-files: the names of the control files that the control block of an index of a type lists, each entry naming one file

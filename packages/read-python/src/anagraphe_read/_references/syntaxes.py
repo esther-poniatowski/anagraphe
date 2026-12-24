@@ -1,14 +1,18 @@
 """
 The syntaxes in which the pointers of a repository are written, declared as one registry.
 
-A syntax finds the candidate pointers of one notation in the text of a file. Four syntaxes are
+A syntax finds the candidate pointers of one notation in the text of a file. Five syntaxes are
 built in:
 
 - ``markdown``, the links and embeds ``[text](path)``;
 - ``wikilink``, the links and embeds ``[[path#^anchor|alias]]``, which may omit the suffix ``.md``;
 - ``code``, a path written alone in a code span, such as ``notes/a.md`` between backticks;
 - ``latex``, the targets of ``\\input``, ``\\include``, ``\\subfile``, ``\\includegraphics``,
-  ``\\includepdf``, ``\\lstinputlisting`` and ``\\addbibresource``, which may omit their suffix.
+  ``\\includepdf``, ``\\lstinputlisting`` and ``\\addbibresource``, which may omit their suffix;
+- ``record-path``, the string values of the fields that the schema of a record marks by ``x-path``,
+  in the frontmatter of a note or in a YAML, JSON or TOML document, each resolved under the path
+  style that the mark names. The syntax reads the records whose binding key names a contract of the
+  schema registry, and no file when the configuration declares no registry.
 
 A repository declares further syntaxes by name under ``references.syntaxes``: a ``pattern`` syntax
 finds its targets by a regular expression with a group ``target``, and a ``keys`` syntax reads the
@@ -30,7 +34,7 @@ from __future__ import annotations
 import bisect
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterator, Mapping, Protocol
 
 import yaml
@@ -43,6 +47,14 @@ from anagraphe_read._core.configuration import (
     strings_in_order,
 )
 from anagraphe_read._core.json_text import load_json
+from anagraphe_read._core.schemas import (
+    Items,
+    Property,
+    SchemaProblem,
+    Step,
+    parse_document,
+    values_at,
+)
 
 from anagraphe_read._core.links import VALUE_LINK, VALUE_WIKILINK
 from anagraphe_read._core.regions import CODE_KIND, markdown_regions
@@ -50,11 +62,14 @@ from anagraphe_read._references.model import (
     CODE,
     LATEX,
     MARKDOWN,
+    RECORD_PATH,
     WIKILINK as WIKILINK_NAME,
     Form,
     Reference,
     Region,
+    Style,
 )
+from anagraphe_read._references.schemas import SchemaPaths
 
 #: The name of each link syntax of Merismos among the syntaxes of Anagraphe.
 LINK_SYNTAXES = {"markdown": MARKDOWN, "wiki": WIKILINK_NAME}
@@ -75,6 +90,11 @@ SYNTAX_KEYS = frozenset(
 BUILT_IN_KEYS = frozenset({"when", "omit", "unresolved", "enabled"})
 #: The resolved tag of a YAML string scalar.
 STRING_TAG = "tag:yaml.org,2002:str"
+#: The types of the records whose fields ``x-path`` marks: a note, read through its frontmatter, and
+#: a YAML, JSON or TOML document.
+RECORD_TYPES = frozenset({"md", "yml", "yaml", "json", "toml"})
+#: The suffix of a note, whose fields are written in its frontmatter.
+NOTE_SUFFIX = ".md"
 
 
 class ExtractionError(ValueError):
@@ -90,6 +110,8 @@ class Candidate:
     exact: bool = True
     #: The link syntax of a value of a field, ``markdown`` or ``wikilink``, None for the syntax itself.
     link: str | None = None
+    #: The path styles that the schema of the record fixes for the field, empty for the conventions.
+    styles: tuple[Style, ...] = ()
 
 
 def shaped(token: str) -> bool:
@@ -280,24 +302,150 @@ class FieldSyntax:
 
     def _located(self, text: str, value: str, start: int, end: int) -> Iterator[Candidate]:
         """Yield the candidate of one value, located at the characters spelling its target."""
-        link: str | None = None
-        raw = value
-        if self.form is Form.LINK:
-            markdown, wiki = VALUE_LINK.match(value), VALUE_WIKILINK.match(value)
-            if markdown:
-                raw, link = markdown.group(1), MARKDOWN
-            elif wiki:
-                raw, link = wiki.group(1), WIKILINK_NAME
-            else:
-                return
-        if not raw:
-            return
-        prefix = {MARKDOWN: "(", WIKILINK_NAME: "[["}.get(link or "", "")
-        found = text.find(prefix + raw, start, end)
-        if found == -1:
-            yield Candidate(start, raw, exact=False, link=link)
+        yield from locate(text, value, start, end, self.form)
+
+
+def locate(
+    text: str, value: str, start: int, end: int, form: Form = Form.PATH
+) -> Iterator[Candidate]:
+    """Yield the candidate of one value of a field, written between two offsets of a text, located at
+    the characters spelling its target; an empty value, and a value of the form ``link`` holding no
+    link, yield none.
+
+    Examples
+    --------
+    >>> text = "source: 'notes/a.md'\\n"
+    >>> list(locate(text, "notes/a.md", 8, 20))
+    [Candidate(start=9, raw='notes/a.md', exact=True, link=None, styles=())]
+    """
+    link: str | None = None
+    raw = value
+    if form is Form.LINK:
+        markdown, wiki = VALUE_LINK.match(value), VALUE_WIKILINK.match(value)
+        if markdown:
+            raw, link = markdown.group(1), MARKDOWN
+        elif wiki:
+            raw, link = wiki.group(1), WIKILINK_NAME
         else:
-            yield Candidate(found + len(prefix), raw, link=link)
+            return
+    if not raw:
+        return
+    prefix = {MARKDOWN: "(", WIKILINK_NAME: "[["}.get(link or "", "")
+    found = text.find(prefix + raw, start, end)
+    if found == -1:
+        yield Candidate(start, raw, exact=False, link=link)
+    else:
+        yield Candidate(found + len(prefix), raw, link=link)
+
+
+def _composed_nodes(node: yaml.Node, path: tuple[Step, ...]) -> Iterator[yaml.Node]:
+    """Yield the nodes of a composed YAML document at a key path, in the order of the text."""
+    if not path:
+        yield node
+        return
+    step, rest = path[0], path[1:]
+    if isinstance(step, Items):
+        if isinstance(node, yaml.SequenceNode):
+            for item in node.value[step.start :]:
+                yield from _composed_nodes(item, rest)
+    elif isinstance(node, yaml.MappingNode):
+        for key, value in node.value:
+            name = key.value if isinstance(key, yaml.ScalarNode) else None
+            if (name == step.name) if isinstance(step, Property) else name not in step.declared:
+                yield from _composed_nodes(value, rest)
+
+
+@dataclass(frozen=True)
+class RecordPaths:
+    """The string values of the fields that the schema of a record marks by ``x-path``.
+
+    A record names its contract under the binding key at the top level of its fields, in the
+    frontmatter of a note or at the top level of a document. A value is a bare path, with an
+    optional fragment, and resolves under the styles of its mark instead of the path styles of the
+    conventions. A record that cannot be parsed, or names no contract of the registry, yields no
+    candidate, since the check of the targets reports it.
+    """
+
+    name: str = RECORD_PATH
+    condition: Condition = Condition(types=RECORD_TYPES)
+    omit: tuple[str, ...] = ()
+    reports_unresolved: bool = True
+    encoded: bool = False
+    enabled: bool = True
+    #: The path fields of the contracts of the schema registry; None without a registry.
+    schemas: SchemaPaths | None = field(default=None, compare=False)
+
+    def find(self, text: str) -> Iterator[Candidate]:
+        raise NotImplementedError("a syntax of the records reads a record; call find_in")
+
+    def find_in(self, rel: str, text: str) -> Iterator[Candidate]:
+        """Yield the candidates of the marked fields of a record, in the order of its text."""
+        if self.schemas is None:
+            return
+        found = (
+            self._plain(rel, text) if rel.endswith((".json", ".toml")) else self._yaml(rel, text)
+        )
+        yield from sorted(found, key=lambda candidate: candidate.start)
+
+    def _yaml(self, rel: str, text: str) -> list[Candidate]:
+        """Return the candidates of a note or a YAML document, each located by its node."""
+        assert self.schemas is not None
+        offset, source = 0, text
+        if rel.endswith(NOTE_SUFFIX):
+            end = text.find("\n---", 4) if text.startswith("---\n") else -1
+            if end == -1:
+                return []
+            offset, source = 4, text[4:end]
+        try:
+            root = yaml.compose(source, Loader=yaml.SafeLoader)
+        except yaml.YAMLError:
+            return []
+        contract = next(
+            (
+                value.value
+                for key, value in (root.value if isinstance(root, yaml.MappingNode) else ())
+                if isinstance(key, yaml.ScalarNode)
+                and key.value == self.schemas.binding
+                and isinstance(value, yaml.ScalarNode)
+                and value.tag == STRING_TAG
+            ),
+            None,
+        )
+        found: list[Candidate] = []
+        for path_field in (self.schemas.fields(contract) or ()) if contract else ():
+            for node in _composed_nodes(root, path_field.path):
+                if isinstance(node, yaml.ScalarNode) and node.tag == STRING_TAG:
+                    start, end = offset + node.start_mark.index, offset + node.end_mark.index
+                    found.extend(
+                        replace(candidate, styles=path_field.styles)
+                        for candidate in locate(text, node.value, start, end)
+                    )
+        return found
+
+    def _plain(self, rel: str, text: str) -> list[Candidate]:
+        """Return the candidates of a JSON or TOML document, each value located by its text; a value
+        that the text does not spell is located at the start of the document, inexactly."""
+        assert self.schemas is not None
+        try:
+            data = parse_document(rel, text)
+        except ValueError:
+            return []
+        contract = data.get(self.schemas.binding) if isinstance(data, Mapping) else None
+        found: list[Candidate] = []
+        cursor: dict[str, int] = {}
+        for path_field in (
+            (self.schemas.fields(contract) or ()) if isinstance(contract, str) else ()
+        ):
+            for _, value in values_at(data, path_field.path):
+                if not isinstance(value, str) or not value:
+                    continue
+                at = text.find(value, cursor.get(value, 0))
+                if at == -1:
+                    found.append(Candidate(0, value, exact=False, styles=path_field.styles))
+                else:
+                    cursor[value] = at + len(value)
+                    found.append(Candidate(at, value, styles=path_field.styles))
+        return found
 
 
 #: The built-in syntaxes, by name.
@@ -312,6 +460,7 @@ BUILT_IN: dict[str, Any] = {
         LATEX_SUFFIXES,
         comment="%",
     ),
+    RECORD_PATH: RecordPaths(),
 }
 
 
@@ -323,12 +472,22 @@ class Syntaxes:
     metadata: Callable[[str], Mapping[str, Any]] | None = field(default=None, compare=False)
 
     def covering(self, rel: str) -> list[Any]:
-        """Return the enabled syntaxes whose condition holds for a file."""
+        """Return the enabled syntaxes whose condition holds for a file, a syntax of the records
+        only with a schema registry."""
         return [
             syntax
             for syntax in self.items
-            if syntax.enabled and syntax.condition.holds(rel, self.metadata)
+            if _reads(syntax) and syntax.condition.holds(rel, self.metadata)
         ]
+
+    def schema_problems(self) -> list[SchemaProblem]:
+        """Return the invalid marks ``x-path`` of the schemas that an enabled syntax of the records
+        reads, every contract of its registry read."""
+        problems: list[SchemaProblem] = []
+        for syntax in self.items:
+            if isinstance(syntax, RecordPaths) and syntax.enabled and syntax.schemas is not None:
+                problems.extend(syntax.schemas.read_all())
+        return problems
 
     def names(self) -> tuple[str, ...]:
         """Return the names of every syntax, enabled or not."""
@@ -337,6 +496,11 @@ class Syntaxes:
     def strict(self) -> frozenset[str]:
         """Return the names of the syntaxes reporting a target that names no file, by default."""
         return frozenset(syntax.name for syntax in self.items if syntax.reports_unresolved)
+
+
+def _reads(syntax: Any) -> bool:
+    """Whether a syntax reads files: it is enabled, and a syntax of the records has a registry."""
+    return bool(syntax.enabled) and not (isinstance(syntax, RecordPaths) and syntax.schemas is None)
 
 
 def _unresolved(value: Any, default: bool, field_name: str) -> bool:
@@ -387,9 +551,16 @@ def _declared(name: str, raw: Mapping[str, Any], field_name: str) -> Any:
 
 
 def parse_syntaxes(
-    value: Any, field_name: str, metadata: Callable[[str], Mapping[str, Any]] | None = None
+    value: Any,
+    field_name: str,
+    metadata: Callable[[str], Mapping[str, Any]] | None = None,
+    schemas: SchemaPaths | None = None,
 ) -> Syntaxes:
-    """Parse the syntaxes: redefinitions of the built-in ones, and new ones by name."""
+    """Parse the syntaxes: redefinitions of the built-in ones, and new ones by name.
+
+    ``schemas`` reads the path fields of the contracts of the schema registry, for the syntax
+    ``record-path``, which reads no file without them.
+    """
     raw = mapping(value, field_name)
     items: dict[str, Any] = dict(BUILT_IN)
     for name, entry in raw.items():
@@ -421,6 +592,8 @@ def parse_syntaxes(
             )
         else:
             items[str(name)] = _declared(str(name), definition, item)
+    if schemas is not None:
+        items[RECORD_PATH] = replace(items[RECORD_PATH], schemas=schemas)
     return Syntaxes(tuple(items.values()), metadata)
 
 
@@ -444,7 +617,9 @@ def references_of(
     starts = [0, *(index + 1 for index, char in enumerate(text) if char == "\n")]
     for syntax in syntaxes:
         candidates: Iterator[Candidate] = (
-            syntax.find_in(rel, text) if isinstance(syntax, FieldSyntax) else syntax.find(text)
+            syntax.find_in(rel, text)
+            if isinstance(syntax, (FieldSyntax, RecordPaths))
+            else syntax.find(text)
         )
         for candidate in candidates:
             number = bisect.bisect_right(starts, candidate.start)
@@ -465,6 +640,7 @@ def references_of(
                     encoded=fmt == MARKDOWN,
                     exact=candidate.exact,
                     omit=(".md",) if candidate.link == WIKILINK_NAME else syntax.omit,
+                    styles=candidate.styles,
                 ),
                 syntax.name,
                 syntax.reports_unresolved,

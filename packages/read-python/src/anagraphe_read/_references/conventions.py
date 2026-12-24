@@ -32,7 +32,7 @@ Examples
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable, Mapping
 
 from anagraphe_read._core.conditions import FILE_KEYS, Condition, parse_condition
@@ -44,6 +44,7 @@ from anagraphe_read._references.model import (
     LATEX,
     RELATIVE,
     ROOT,
+    Reference,
     Region,
     Style,
     StyleKind,
@@ -130,6 +131,12 @@ class Conventions:
                 strict = rule.strict if rule.strict is not None else strict
         return Convention(formats, styles, strict)
 
+    def of_reference(self, reference: Reference, syntax: str) -> Convention:
+        """Return the convention of a reference found by a syntax, its path styles replaced by the
+        styles that the schema of its record fixes, when it fixes some."""
+        convention = self.of(reference.holder, reference.region, syntax)
+        return replace(convention, styles=reference.styles) if reference.styles else convention
+
     def bases(self) -> tuple[str, ...]:
         """Return the folders of the styles ``base`` that a rule declares."""
         return tuple(
@@ -164,27 +171,32 @@ def _names(value: Any, field_name: str, names: Iterable[str]) -> tuple[str, ...]
     return tuple(found)
 
 
+def parse_style(value: Any, field_name: str) -> Style:
+    """Parse one path style: a style name, or a mapping ``{base: folder}``.
+
+    Examples
+    --------
+    >>> str(parse_style("root", "path")), str(parse_style({"base": "/docs/"}, "path"))
+    ('root', 'base docs')
+    """
+    if isinstance(value, Mapping):
+        folder = value.get("base")
+        if set(value) != {"base"} or not isinstance(folder, str) or not folder.strip("/"):
+            raise ConfigurationError(f"{field_name} must write a base folder as {{base: folder}}")
+        return Style(StyleKind.BASE, folder.strip("/"))
+    names = [kind.value for kind in StyleKind if kind is not StyleKind.BASE]
+    if value in names:
+        return Style(StyleKind(value))
+    raise ConfigurationError(
+        f"{field_name} must name styles among: {', '.join(names)}, or {{base: folder}}"
+    )
+
+
 def _styles(value: Any, field_name: str) -> tuple[Style, ...] | None:
     """Parse the path styles of a rule: a style name, a mapping ``{base: folder}``, or a list."""
     if value is None:
         return None
-    names = [kind.value for kind in StyleKind if kind is not StyleKind.BASE]
-    styles: list[Style] = []
-    for item in _listed(value):
-        if isinstance(item, Mapping):
-            folder = item.get("base")
-            if set(item) != {"base"} or not isinstance(folder, str) or not folder.strip("/"):
-                raise ConfigurationError(
-                    f"{field_name} must write a base folder as {{base: folder}}"
-                )
-            styles.append(Style(StyleKind.BASE, folder.strip("/")))
-        elif item in names:
-            styles.append(Style(StyleKind(item)))
-        else:
-            raise ConfigurationError(
-                f"{field_name} must name styles among: {', '.join(names)}, or {{base: folder}}"
-            )
-    return tuple(styles)
+    return tuple(parse_style(item, field_name) for item in _listed(value))
 
 
 def _regions(raw: Mapping[str, Any], field_name: str) -> frozenset[Region]:

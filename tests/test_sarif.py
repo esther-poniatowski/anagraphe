@@ -21,6 +21,7 @@ from elenchos.profile import identities, violations
 from typer.testing import CliRunner
 
 from anagraphe_read._core.issues import Issue, IssueKind, Report
+from anagraphe_read._references.schemas import INVALID_PATH_DECLARATION
 
 from anagraphe import __version__
 from anagraphe.cli import CATALOGUES, app
@@ -161,7 +162,11 @@ def test_catalogues_list_every_kind_written_in_the_sources() -> None:
             for kind in _written_kinds(ast.parse(path.read_text(encoding="utf-8")))
         }
         if section == "references":
-            written |= {rule.kind for rule in (*RULES, *PROSE_RULES)} | {"unreadable-file"}
+            # The invalid marks x-path take their kind from the schema reader of the read side.
+            written |= {rule.kind for rule in (*RULES, *PROSE_RULES)} | {
+                "unreadable-file",
+                INVALID_PATH_DECLARATION,
+            }
         listed = {kind.kind for kind in CATALOGUES[section]}
         assert written == listed, (section, written ^ listed)
 

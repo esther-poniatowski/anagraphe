@@ -22,6 +22,7 @@ from anagraphe_read._core.conditions import parse_condition
 from anagraphe_read._core.configuration import ConfigurationError, known_keys, mapping, strings
 from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.metadata import MetadataReader
+from anagraphe_read._core.schemas import RecordSchemas
 from anagraphe_read._references.configuration import (
     DEFAULT_SCHEMES,
     ReadReferences,
@@ -115,13 +116,15 @@ def parse_section(
     shared: Exemptions,
     metadata: MetadataReader | None = None,
     field: str = "references",
+    records: RecordSchemas | None = None,
 ) -> ReferenceConfig:
     """Validate and resolve the section ``references``, its exemptions added to the shared ones.
 
-    The read distribution parses the part that finds and resolves the pointers; the check adds the
-    fragments, the unlinkable files and the ignored kinds.
+    The read distribution parses the part that finds and resolves the pointers, the syntax
+    ``record-path`` reading the schemas of ``records``; the check adds the fragments, the
+    unlinkable files and the ignored kinds.
     """
-    read: ReadReferences = parse_read_section(root, raw, shared, metadata, field)
+    read: ReadReferences = parse_read_section(root, raw, shared, metadata, field, records)
     ignored = strings(raw.get("ignore"), f"{field}.ignore")
     unknown = sorted(ignored - set(KINDS))
     if unknown:
