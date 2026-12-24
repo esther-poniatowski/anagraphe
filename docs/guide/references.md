@@ -190,7 +190,7 @@ references:
   build_products: ["**/tex/generated/"]
 ```
 
-A path that names no file is not reported as `broken` when one of the paths sought for it lies below a declared folder that is absent. The outermost folder of the path that a pattern names decides. Once that folder exists, the build has run, so a file that the build did not write is `broken`. The declaration applies to every syntax and every path style, such as the folder of a main document compiling the file.
+A path that names no file is not reported as `broken` when one of the paths sought for it lies below a declared folder that is absent. The outermost folder of the path that a pattern names decides. Once that folder exists, the build has run, so a file that the build did not write is `broken`. The declaration applies to every syntax and every path style, such as the folder of a main document compiling the file. The check reports no issue for an exempt path. The [ADR 0022](../adr/0022-build-products.md) records the decision.
 
 ## Raw anchors
 
