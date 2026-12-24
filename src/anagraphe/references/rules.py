@@ -24,7 +24,15 @@ from anagraphe_read._core.published import body
 
 from anagraphe_read._core.links import Target
 from anagraphe_read._references.conventions import Convention
-from anagraphe_read._references.model import LATEX, MARKDOWN, WIKILINK, Fragments, Reference
+from anagraphe_read._references.model import (
+    LATEX,
+    MARKDOWN,
+    WIKILINK,
+    Fragments,
+    Reference,
+    Style,
+    StyleKind,
+)
 from anagraphe_read._references.resolution import Resolution
 
 
@@ -174,9 +182,56 @@ class HeadingFragment:
         return Breach(f"the fragment #{fragment} is no block anchor #^name")
 
 
+#: The order in which the detail of a broken path names the kinds of the styles tried.
+SOUGHT_ORDER = (
+    StyleKind.RELATIVE,
+    StyleKind.DOCUMENT,
+    StyleKind.ROOT,
+    StyleKind.ABSOLUTE,
+    StyleKind.BASE,
+    StyleKind.SHORTEST,
+)
+
+
+def _sought(style: Style) -> str:
+    """Return the starting point of a path style, in words."""
+    if style.kind is StyleKind.BASE:
+        return f"from the folder {style.folder}"
+    return {
+        StyleKind.RELATIVE: "from the folder of the file",
+        StyleKind.DOCUMENT: "from the folder of a main document compiling it",
+        StyleKind.ROOT: "from the repository root",
+        StyleKind.ABSOLUTE: "from the repository root",
+        StyleKind.SHORTEST: "as the end of the path of a file",
+    }[style.kind]
+
+
+def sought(styles: tuple[Style, ...]) -> str:
+    """Return the detail of a path naming no file under the styles tried, each starting point
+    named once.
+
+    Examples
+    --------
+    >>> from anagraphe_read._references.model import RELATIVE, ROOT
+    >>> sought((RELATIVE, ROOT))
+    'names no file, from the folder of the file nor from the repository root'
+    >>> sought((RELATIVE, ROOT, Style(StyleKind.BASE, "notes")))
+    'names no file, from the folder of the file, from the repository root, nor from the folder notes'
+    >>> sought((RELATIVE,))
+    'names no file from the folder of the file'
+    """
+    ordered = sorted(styles, key=lambda style: SOUGHT_ORDER.index(style.kind))
+    points = list(dict.fromkeys(_sought(style) for style in ordered))
+    if len(points) < 2:
+        return " ".join(["names no file", *points])
+    head = ", ".join(points[:-1])
+    return f"names no file, {head}{',' if len(points) > 2 else ''} nor {points[-1]}"
+
+
 @dataclass(frozen=True)
 class Broken:
-    """The path of a target names no file under any path style."""
+    """The path of a target names no file under any path style; the detail names each starting
+    point from which the path was sought."""
 
     kind: str = "broken"
     description: str = "The path of a strict syntax names no file."
@@ -191,12 +246,7 @@ class Broken:
             or resolution.unevaluated
         ):
             return None
-        if subject.reference.format == LATEX:
-            return Breach(
-                "names no file, from the folder of the file, from the folder of a main document "
-                "compiling it, nor from the repository root"
-            )
-        return Breach("names no file, from the folder of the file nor from the repository root")
+        return Breach(sought(resolution.tried))
 
 
 @dataclass(frozen=True)

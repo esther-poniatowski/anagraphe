@@ -205,7 +205,7 @@ Each issue is printed as `path:line: kind: target: detail`. For each kind of iss
 
 | Kind | Cause | Repair |
 | --- | --- | --- |
-| `broken` | the path of a strict syntax names no file under any path style | correct the path, or restore the file |
+| `broken` | the path of a strict syntax names no file under any path style; the detail names each starting point from which the path was sought, such as the folder of the file, the repository root or a base folder | correct the path, or restore the file |
 | `unevaluated-search-path` | a warning: a LaTeX graphic names no file in the folders searched, and the files of its main document hide a folder of the search | none when the build finds the graphic; otherwise correct the path |
 | `ambiguous-link` | the end of a path names several files, and no other style names one | write a longer end, or a path from the root |
 | `link-format` | the pointer is written in a syntax left out by its convention | rewrite the pointer in an admitted syntax |

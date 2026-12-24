@@ -52,6 +52,8 @@ class Resolution:
     #: Whether a LaTeX graphic is searched through a folder that the reader cannot locate, so
     #: that a graphic naming no file is not known to be missing.
     unevaluated: bool = False
+    #: The styles under which the path was sought, in the order of the styles tried.
+    tried: tuple[Style, ...] = ()
 
     @property
     def cited(self) -> Path | None:
@@ -143,13 +145,20 @@ class Resolver:
         (['relative'], ['root'], ['absolute'])
         >>> styles("target", "wikilink", (".md",))
         ['shortest']
+        >>> reference = Reference("a/note.md", 1, 1, "gone.md")
+        >>> [str(style) for style in resolver.resolve(reference, Target.parse("gone.md")).tried]
+        ['relative', 'root']
         """
         holder = self.root / reference.holder
         if not target.path:
             return Resolution({RELATIVE: holder})
         omit = reference.omit
         resolved: dict[Style, Path] = {}
+        tried: list[Style] = []
         outside: Path | None = None
+        # A path opening on a slash, joined to the folder of the holder, names a path of the
+        # machine, which finds a file outside the repository; it is sought as absolute alone.
+        tried.append(ABSOLUTE if target.path.startswith("/") else RELATIVE)
         relative = self._file((holder.parent / target.path).resolve(), omit)
         if relative is not None:
             if self.root in relative.parents:
@@ -162,17 +171,20 @@ class Resolver:
                 resolved[ABSOLUTE] = found
         elif not target.path.startswith("../"):
             rooted = target.path[2:] if target.path.startswith("./") else target.path
+            tried.append(ROOT)
             found = self._inside(rooted, omit)
             if found is not None:
                 resolved[ROOT] = found
             admitted_bases = (style.folder for style in admitted if style.kind is StyleKind.BASE)
             for base in dict.fromkeys((*self.bases, *admitted_bases)):
+                tried.append(Style(StyleKind.BASE, base))
                 found = self._inside(posixpath.join(base, rooted), omit)
                 if found is not None:
                     resolved[Style(StyleKind.BASE, base)] = found
         ambiguous: tuple[Path, ...] = ()
         shortest = reference.format == WIKILINK or SHORTEST in admitted
         if shortest and self.index is not None and not target.path.startswith(("../", "./", "/")):
+            tried.append(SHORTEST)
             ends = self.index.ending(target.path)
             if len(ends) == 1:
                 resolved[SHORTEST] = self.root / ends[0]
@@ -180,10 +192,11 @@ class Resolver:
                 ambiguous = tuple(self.root / rel for rel in ends)
         unevaluated = False
         if reference.format == LATEX and not target.path.startswith("/"):
+            tried.append(DOCUMENT)
             found, unevaluated = self._compiled(reference, target.path, omit)
             if found is not None:
                 resolved.setdefault(DOCUMENT, found)
-        return Resolution(resolved, outside, ambiguous, unevaluated)
+        return Resolution(resolved, outside, ambiguous, unevaluated, tuple(tried))
 
     def _compiled(
         self, reference: Reference, path: str, omit: tuple[str, ...]

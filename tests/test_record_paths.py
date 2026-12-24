@@ -119,6 +119,19 @@ def test_a_broken_value_is_reported_at_its_line(tmp_path: Path) -> None:
     ]
 
 
+def test_a_broken_value_names_the_styles_tried(tmp_path: Path) -> None:
+    """The detail of a broken value names each path style from which the check sought its file,
+    the base folder of a mark included."""
+    _repository(tmp_path, {"data/a.yml": _record(source="notes/gone.md", local="gone.md")})
+    config = load_config(tmp_path, tmp_path / "anagraphe.yml").references
+    assert config is not None
+    assert [issue.detail for issue in ReferenceChecker(tmp_path, config).check().issues] == [
+        "notes/gone.md: names no file, from the folder of the file nor from the repository root",
+        "gone.md: names no file, from the folder of the file, from the repository root, nor from"
+        " the folder notes",
+    ]
+
+
 def test_anchors_resolve_as_the_anchors_of_other_references(tmp_path: Path) -> None:
     """A block anchor of the cited file resolves, a missing one is reported, and a heading
     fragment is reported under the fragments of blocks alone."""
