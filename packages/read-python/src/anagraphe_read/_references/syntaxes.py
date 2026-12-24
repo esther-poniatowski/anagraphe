@@ -400,10 +400,12 @@ class RecordPaths:
             root = yaml.compose(source, Loader=yaml.SafeLoader)
         except yaml.YAMLError:
             return []
+        if not isinstance(root, yaml.MappingNode):
+            return []
         contract = next(
             (
                 value.value
-                for key, value in (root.value if isinstance(root, yaml.MappingNode) else ())
+                for key, value in root.value
                 if isinstance(key, yaml.ScalarNode)
                 and key.value == self.schemas.binding
                 and isinstance(value, yaml.ScalarNode)
