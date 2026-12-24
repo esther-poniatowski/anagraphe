@@ -11,7 +11,8 @@
 The researcher approved on 2026-12-24 the following rules, which replace rules of the first draft:
 
 - `anagraphe move` rewrites a marked value in the styles of its mark, as the check resolves the value, rather than in the first style naming its file;
-- a rule of `conventions` governs the syntax `record-path` only when the `syntaxes` of its condition name it, as an entry of `unlinkable` does, so a rule that sets `format` and names no syntax leaves the syntax out.
+- a rule of `conventions` governs the syntax `record-path` only when the `syntaxes` of its condition name it, as an entry of `unlinkable` does, so a rule that sets `format` and names no syntax leaves the syntax out;
+- a value that names its file only under a style other than the styles of its mark is reported as `convention`, as a value outside the styles of the conventions is, rather than as `broken`.
 
 The drafter derived the remaining rules from these points and from accepted records. The researcher has not ratified them separately:
 
