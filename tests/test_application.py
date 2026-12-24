@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from anagraphe_read._core.configuration import ConfigurationError
 
+from anagraphe import __version__
 from anagraphe.cli import app
 from anagraphe.configuration import load_config
 import anagraphe.core.writes as writes
@@ -293,3 +294,11 @@ def test_configuration_rejects_path_outside_repository(tmp_path: Path) -> None:
         ConfigurationError, match="indexes.metadata_schema must stay inside the repository"
     ):
         load_config(tmp_path, tmp_path / "anagraphe.yml")
+
+
+@pytest.mark.parametrize("flag", ["--version", "-v"])
+def test_cli_prints_its_version_without_a_command(flag: str) -> None:
+    """The version flag prints the version and exits before the group asks for a command."""
+    result = CliRunner().invoke(app, [flag])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{__version__}\n"

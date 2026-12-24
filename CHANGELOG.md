@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - `anagraphe move` leaves unedited a value of a JSON or TOML document that the text spells with an escape, such as `"notes\/a.md"`. The move used to overwrite the first characters of the document.
 - A group whose `show` or `sort` is a number, or another value that is neither a name nor a list of names, is reported as `malformed-groups`. Such a value used to stop the command.
+- `anagraphe --version` and `anagraphe -v` print the version and exit with status 0. The flag used to stop with `Missing command`, since Click required a command before the callback of the group read the flag.
 
 ## [0.21.0] - 2026-12-20
 

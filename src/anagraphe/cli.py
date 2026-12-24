@@ -1028,13 +1028,28 @@ def _end_rename(
         raise typer.Exit(1)
 
 
+def _print_version(requested: bool) -> None:
+    """Print the version and exit, when the flag is given.
+
+    The option is eager, so Click calls this function while it parses the options of the group,
+    before it requires a command.
+    """
+    if requested:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
 @app.callback()
 def main_callback(
-    version: Annotated[
-        bool, typer.Option("--version", "-v", help="Show the version and exit.")
+    _version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-v",
+            help="Show the version and exit.",
+            callback=_print_version,
+            is_eager=True,
+        ),
     ] = False,
 ) -> None:
     """Index the files of a repository, and check the references between them."""
-    if version:
-        typer.echo(__version__)
-        raise typer.Exit()
