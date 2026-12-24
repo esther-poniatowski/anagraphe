@@ -6,6 +6,8 @@ issues of ``anagraphe refs check`` on its records.
 
 from __future__ import annotations
 
+import json
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -324,3 +326,83 @@ def test_a_move_rewrites_a_marked_value(tmp_path: Path) -> None:
         "near": "../figures/plot.png",
     }
     assert not _issues(tmp_path)
+
+
+def _typed_record(suffix: str, **fields: str) -> str:
+    """Return a record of the contract of the schema in the syntax of a file suffix."""
+    values = {"_schema": "test:note@1", **fields}
+    if suffix == "json":
+        return json.dumps(values, indent=2) + "\n"
+    if suffix == "toml":
+        return "".join(f"{key} = {json.dumps(value)}\n" for key, value in values.items())
+    if suffix == "md":
+        return f"---\n{yaml.safe_dump(values, sort_keys=False)}---\n# Body\n"
+    return yaml.safe_dump(values, sort_keys=False)
+
+
+def _typed_fields(path: Path) -> dict[str, Any]:
+    """Return the fields of a record written by :func:`_typed_record`."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".json":
+        return dict(json.loads(text))
+    if path.suffix == ".toml":
+        return tomllib.loads(text)
+    if path.suffix == ".md":
+        return dict(yaml.safe_load(text.split("---\n")[1]))
+    return dict(yaml.safe_load(text))
+
+
+def _mover(root: Path) -> MoveService:
+    """Return the move service of a repository written by :func:`_repository`."""
+    return MoveService(
+        root, load_config(root, root / "anagraphe.yml"), "anagraphe.yml", FileMover()
+    )
+
+
+@pytest.mark.parametrize("suffix", ["yml", "md", "json", "toml"])
+def test_a_move_keeps_the_style_of_the_mark(tmp_path: Path, suffix: str) -> None:
+    """A move rewrites a marked value in the style of its mark, as the check resolves it: a value
+    marked root stays root though a file of the same path lies in the folder of the record, a value
+    marked by a base folder that no convention declares is rewritten under that base, and the
+    fragment of the value is kept."""
+    record = f"data/r.{suffix}"
+    _repository(
+        tmp_path,
+        {
+            "data/notes/b.md": "# Near\n",
+            record: _typed_record(suffix, source="notes/b.md#^claim", local="c.md"),
+        },
+    )
+    service = _mover(tmp_path)
+    service.apply(service.plan("notes/b.md", "archive/b.md"))
+    service.apply(service.plan("notes/c.md", "notes/sub/c.md"))
+    fields = _typed_fields(tmp_path / record)
+    assert (fields["source"], fields["local"]) == ("archive/b.md#^claim", "sub/c.md")
+    assert not _issues(tmp_path)
+
+
+def test_a_move_leaves_a_value_naming_its_file_under_the_mark(tmp_path: Path) -> None:
+    """Moving a file that a marked value names only under another style leaves the value, since the
+    value names its file under the style of its mark."""
+    _repository(
+        tmp_path,
+        {"data/notes/b.md": "# Near\n", "data/a.yml": _record(source="notes/b.md")},
+    )
+    service = _mover(tmp_path)
+    plan = service.plan("data/notes/b.md", "data/other/b.md")
+    assert not plan.pointer_edits
+    service.apply(plan)
+    assert yaml.safe_load((tmp_path / "data/a.yml").read_text(encoding="utf-8"))["source"] == (
+        "notes/b.md"
+    )
+    assert not _issues(tmp_path)
+
+
+def test_a_move_edits_no_value_that_the_text_does_not_spell(tmp_path: Path) -> None:
+    """A JSON value spelled with an escape is located inexactly, at the start of its document, so a
+    move leaves the document unedited instead of overwriting its first characters."""
+    text = '{\n  "_schema": "test:note@1",\n  "source": "notes\\/b.md"\n}\n'
+    _repository(tmp_path, {"data/r.json": text})
+    service = _mover(tmp_path)
+    plan = service.plan("notes/b.md", "archive/b.md")
+    assert "data/r.json" not in plan.texts

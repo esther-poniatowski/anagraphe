@@ -197,7 +197,7 @@ The check reads the prose through the regions of Merismos. A token inside a link
 
 ## Move a file or a folder
 
-The command `anagraphe move OLD NEW` moves one file or one folder, and rewrites every pointer to it in the files left unexcluded by the section. A rewritten pointer keeps its syntax, its path style, its fragment, a suffix omitted by its syntax and, in a Markdown link, its percent-encoding. A wikilink written by its shortest end takes the shortest end naming the moved file alone. A file-relative pointer held by a moved file is recomputed from its new folder. When the configuration declares the section `indexes`, the move also updates the indexes, as the [usage guide](usage.md) describes. The option `--dry-run` prints every planned rename and edit, and changes no file.
+The command `anagraphe move OLD NEW` moves one file or one folder, and rewrites every pointer to it in the files left unexcluded by the section. A rewritten pointer keeps its syntax, its path style, its fragment, a suffix omitted by its syntax and, in a Markdown link, its percent-encoding. A wikilink written by its shortest end takes the shortest end naming the moved file alone. A file-relative pointer held by a moved file is recomputed from its new folder. A value of a field marked by `x-path` keeps the style of its mark, a base folder of the mark included, even when its path also names a file under another style. When the configuration declares the section `indexes`, the move also updates the indexes, as the [usage guide](usage.md) describes. The option `--dry-run` prints every planned rename and edit, and changes no file.
 
 ## Read the reported issues
 

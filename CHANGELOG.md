@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - The key `control_files` of the section `indexes` names the control files common to the indexes of every type. The control block lists them after the files of the type. The [ADR 0020](docs/adr/0020-common-index-keys.md) records the decision.
 - The read distribution `anagraphe-read` takes the version 0.18.0, whose schema of `anagraphe:configuration@4` declares the new key.
-- The keyword `x-path` of a record schema marks a field whose string values are paths to files of the repository, and names the path style of the field. The built-in syntax `record-path` reads these values in the records whose contract the schema registry holds, and `anagraphe refs check` reports an invalid mark as `invalid-path-declaration`. The [ADR 0021](docs/adr/0021-path-fields-of-records.md) records the decision.
+- The keyword `x-path` of a record schema marks a field whose string values are paths to files of the repository, and names the path style of the field. The built-in syntax `record-path` reads these values in the records whose contract the schema registry holds, and `anagraphe refs check` reports an invalid mark as `invalid-path-declaration`. `anagraphe move` rewrites a marked value in the style of its mark, a base folder of the mark included. The [ADR 0021](docs/adr/0021-path-fields-of-records.md) records the decision.
 
 ### Changed
 
@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Fixed
 
+- `anagraphe move` leaves unedited a value of a JSON or TOML document that the text spells with an escape, such as `"notes\/a.md"`. The move used to overwrite the first characters of the document.
 - A group whose `show` or `sort` is a number, or another value that is neither a name nor a list of names, is reported as `malformed-groups`. Such a value used to stop the command.
 
 ## [0.21.0] - 2026-12-20

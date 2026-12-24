@@ -8,6 +8,10 @@
 - the check of the references reads the marked fields of each record whose binding key names a contract of the schema registry;
 - each value is a reference of one built-in syntax, subject to the settings `unresolved`, `enabled`, `unlinkable` and `conventions`, like the references of the other syntaxes.
 
+The researcher approved on 2026-12-24 the following rules, which replace rules of the first draft:
+
+- `anagraphe move` rewrites a marked value in the styles of its mark, as the check resolves the value, rather than in the first style naming its file.
+
 The drafter derived the remaining rules from these points and from accepted records. The researcher has not ratified them separately:
 
 - the name of the syntax, `record-path`, its default reading of every note, YAML, JSON and TOML file, and its default strictness, which reports a value naming no file as `broken`;
@@ -93,7 +97,7 @@ A record often names a file of its repository in a field, such as the source of 
 - **Syntax of keys**: a declared syntax of keys still reads the documents that no schema covers, such as a configuration file of a tool without a contract. A repository removes from its syntaxes of keys each key that a schema now marks, since both syntaxes otherwise report one broken value twice.
 - **Rule of formats**: a rule of `conventions` that sets `format` and names no `syntaxes` under `when` also governs the syntax `record-path`. A repository with such a rule lists `record-path` in it, or the check reports each marked value as `link-format`.
 - **Read side**: the method `references` of `anagraphe_read` yields the values of the marked fields as pointers of the syntax `record-path`.
-- **Moves**: `anagraphe move` rewrites a marked value as it rewrites the values of a syntax of keys, in the first style that names the file, tried in the order relative, then absolute or root, then the base folders of the conventions. The move reads no mark: a value marked `root` that also names a file from the folder of its record is rewritten in the style `relative`, and a value under a style `{base: folder}` that no rule of the conventions declares is not rewritten.
+- **Moves**: `anagraphe move` rewrites a marked value as the check resolves it. The value names its file under the styles of its mark first, each base folder of the mark tried besides the base folders of the conventions, and the rewritten value keeps that style and its fragment. A value marked `root` therefore stays `root` when its path also names a file from the folder of its record. A value naming its file under no style of its mark keeps the first style naming it, so the check still reports it as `convention` after the move.
 
 ---
 

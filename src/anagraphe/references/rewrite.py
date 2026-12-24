@@ -3,9 +3,11 @@ Rewriting of the pointers to moved files, found by their syntax and by their res
 
 A Markdown link is a pointer by its syntax. A bare path is a pointer to a moved file when it
 resolves to that file, from the folder of its holder or from the root, in the tree before the
-move. A rewritten path keeps its base, its fragment, a leading ``./`` and, in a link, its
-percent-encoding. A pointer held by a moved file, and written relative to that file, is recomputed
-from the new folder of the file.
+move. A value of a field that the schema of its record marks by ``x-path`` names its file under
+the styles of its mark first, as the check resolves it, so that it keeps the style of its mark. A
+rewritten path keeps its base, its fragment, a leading ``./`` and, in a link, its percent-encoding.
+A pointer held by a moved file, and written relative to that file, is recomputed from the new
+folder of the file.
 """
 
 from __future__ import annotations
@@ -165,9 +167,13 @@ class PointerRewriter:
         starts = [0, *(index + 1 for index, char in enumerate(text) if char == "\n")]
         taken = [(edit.start, edit.end) for edit in reserved]
         found: list[PointerEdit] = []
-        for start, raw, fmt, omit in self._pointers(holder, text, starts):
+        for start, raw, fmt, omit, styles in self._pointers(holder, text, starts):
             path = raw.split("#", 1)[0]
             if not path or SCHEME.match(path) or self._overlaps(taken, start, start + len(path)):
+                continue
+            # A value located inexactly, such as a JSON string spelled with an escape, is not
+            # spelled at its offset, so an edit there would overwrite other characters.
+            if not text.startswith(path, start):
                 continue
             taken.append((start, start + len(path)))
             encoded = fmt == MARKDOWN
@@ -176,7 +182,7 @@ class PointerRewriter:
             if fmt == LATEX:
                 line = bisect.bisect_right(starts, start)
                 searched = self._searched(holder, line, start - starts[line - 1] + 1)
-            new = self._respell(holder, decoded, fmt, omit, searched)
+            new = self._respell(holder, decoded, fmt, omit, searched, styles)
             if new is None:
                 continue
             if encoded and (decoded != path or any(char in new for char in " ()<>")):
@@ -193,8 +199,9 @@ class PointerRewriter:
 
     def _pointers(
         self, holder: str, text: str, starts: list[int]
-    ) -> Iterator[tuple[int, str, str, tuple[str, ...]]]:
-        """Yield the offset, the raw target, the syntax and the omitted suffixes of each candidate."""
+    ) -> Iterator[tuple[int, str, str, tuple[str, ...], tuple[Style, ...]]]:
+        """Yield the offset, the raw target, the syntax, the omitted suffixes and the path styles
+        that the schema of a record fixes, of each candidate."""
         covering = self.syntaxes.covering(holder)
         names = {syntax.name for syntax in covering}
         syntaxes = [
@@ -213,6 +220,7 @@ class PointerRewriter:
                     reference.raw,
                     reference.format,
                     reference.omit,
+                    reference.styles,
                 )
 
     def _resolve(
@@ -222,10 +230,37 @@ class PointerRewriter:
         omit: tuple[str, ...],
         fmt: str,
         searched: tuple[str, ...] = (),
+        styles: tuple[Style, ...] = (),
     ) -> tuple[str, Style, str] | None:
         """Return the file that a path names before the move, the style naming it, and the suffix
         added to the path to name it. A LaTeX path is also tried from each searched folder, under
-        the style ``document`` carrying that folder."""
+        the style ``document`` carrying that folder.
+
+        ``styles`` holds the styles that the mark of a record field fixes. As the check resolves
+        such a value, each base folder of the mark is tried besides the declared ones, the style
+        ``shortest`` is tried when the mark names it, and the first style of the mark naming a file
+        prevails over the order of the styles; a value naming its file under no style of its mark
+        keeps the first style naming it.
+        """
+        found = self._resolutions(holder, stem, omit, fmt, searched, styles)
+        marked = (item for style in styles for item in found if item[1] == style)
+        return next(marked, found[0] if found else None)
+
+    def _resolutions(
+        self,
+        holder: str,
+        stem: str,
+        omit: tuple[str, ...],
+        fmt: str,
+        searched: tuple[str, ...],
+        styles: tuple[Style, ...],
+    ) -> list[tuple[str, Style, str]]:
+        """Return every file that a path names before the move, with its style and its added
+        suffix, in the order of the styles tried; the style ``shortest`` only when no other style
+        names a file, or when the mark of the field names it."""
+        bases = dict.fromkeys(
+            (*self.bases, *(style.folder for style in styles if style.kind is StyleKind.BASE))
+        )
         candidates: list[tuple[str | None, Style]] = [
             (join(posixpath.dirname(holder), stem), RELATIVE)
         ]
@@ -235,26 +270,29 @@ class PointerRewriter:
             rooted = stem[2:] if stem.startswith("./") else stem
             candidates.append((rooted, ROOT))
             candidates.extend(
-                (posixpath.join(base, rooted), Style(StyleKind.BASE, base)) for base in self.bases
+                (posixpath.join(base, rooted), Style(StyleKind.BASE, base)) for base in bases
             )
         if not stem.startswith("/"):
             candidates.extend(
                 (join(folder, stem), Style(StyleKind.DOCUMENT, folder)) for folder in searched
             )
+        found: list[tuple[str, Style, str]] = []
         for rel, style in candidates:
             if not rel:
                 continue
-            if self.exists(rel):
-                return rel, style, ""
-            for suffix in omit:
-                if self.exists(rel + suffix):
-                    return rel + suffix, style, suffix
-        if fmt == WIKILINK and self.before is not None and not stem.startswith(("../", "./", "/")):
+            named = next(
+                (suffix for suffix in ("", *omit) if self.exists(rel + suffix)),
+                None,
+            )
+            if named is not None:
+                found.append((rel + named, style, named))
+        shortest = (fmt == WIKILINK and not found) or SHORTEST in styles
+        if shortest and self.before is not None and not stem.startswith(("../", "./", "/")):
             ends = self.before.ending(stem)
             if len(ends) == 1:
                 added = "" if ends[0].endswith(stem) else posixpath.splitext(ends[0])[1]
-                return ends[0], SHORTEST, added
-        return None
+                found.append((ends[0], SHORTEST, added))
+        return found
 
     def _respell(
         self,
@@ -263,15 +301,16 @@ class PointerRewriter:
         fmt: str,
         omit: tuple[str, ...],
         searched: tuple[str, ...] = (),
+        styles: tuple[Style, ...] = (),
     ) -> str | None:
         """Return the new spelling of a path held by a holder, None when it needs none.
 
-        The new spelling keeps the style by which the path named its file, a leading ``./``, a
-        final slash, and a suffix omitted by the syntax.
+        The new spelling keeps the style by which the path named its file, the style of the mark of
+        a record field first, a leading ``./``, a final slash, and a suffix omitted by the syntax.
         """
         trailing = "/" if path.endswith("/") and len(path) > 1 else ""
         stem = path.rstrip("/") or path
-        resolved = self._resolve(holder, stem, omit, fmt, searched)
+        resolved = self._resolve(holder, stem, omit, fmt, searched, styles)
         if resolved is None:
             return None
         target, style, added = resolved
