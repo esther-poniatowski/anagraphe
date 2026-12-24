@@ -4101,7 +4101,7 @@ The absolute `$id` of the resource, which carries its major version.
 
 The contract of the retired manifest `repository.yml`.
 
-### anagraphe_read._targets.resource.REPOSITORY_FILE *= 'repository.schema.yml'*
+### anagraphe_read._targets.resource.REPOSITORY_FILE *= 'repository.v1.schema.yml'*
 
 The package file of the schema of the retired manifest.
 

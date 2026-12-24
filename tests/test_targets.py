@@ -383,6 +383,15 @@ def test_packaged_schemas_are_valid_and_identified() -> None:
     assert schema(REPOSITORY_FILE)["properties"]["_schema"]["const"] == REPOSITORY_CONTRACT
 
 
+def test_each_packaged_schema_is_identified_by_its_file_name() -> None:
+    """Each packaged schema carries an absolute $id ending with its file name, which numbers the
+    major version of its contract."""
+    folder = PROJECT / "packages/read-python/src/anagraphe_read/data/schemas"
+    for path in sorted(folder.glob("*.schema.yml")):
+        identifier = yaml.safe_load(path.read_text("utf-8"))["$id"]
+        assert identifier == f"https://github.com/esther-poniatowski/anagraphe/schemas/{path.name}"
+
+
 def test_implemented_specification_names_the_packaged_versions() -> None:
     """The declared versions are the $id of the resource and the contract of the registry; the
     contract of the retired manifest is no longer read, so it is not declared."""

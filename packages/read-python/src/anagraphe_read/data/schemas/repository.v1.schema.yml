@@ -1,4 +1,5 @@
 $schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/esther-poniatowski/anagraphe/schemas/repository.v1.schema.yml
 title: Repository manifest
 description: >-
   The identity of a repository, written in repository.yml at its root. The contract fixes the block

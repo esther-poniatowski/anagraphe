@@ -31,7 +31,7 @@ const OUTPUT = join(PACKAGE, "src", "generated", "resources.ts");
 /** The packaged schemas, each with the name of its constant. */
 const SCHEMA_FILES = [
   ["ADDRESSING_SCHEMA", "addressing.v1.schema.yml"],
-  ["REPOSITORY_SCHEMA", "repository.schema.yml"],
+  ["REPOSITORY_SCHEMA", "repository.v1.schema.yml"],
   ["RECORD_REGISTRY_SCHEMA", "record-registry.v1.schema.yml"],
 ];
 

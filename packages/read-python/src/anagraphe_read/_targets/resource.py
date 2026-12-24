@@ -33,4 +33,4 @@ TARGET_REFERENCE = f"{ADDRESSING_ID}#/$defs/target"
 #: The contract of the retired manifest ``repository.yml``.
 REPOSITORY_CONTRACT = "anagraphe:repository@1"
 #: The package file of the schema of the retired manifest.
-REPOSITORY_FILE = "repository.schema.yml"
+REPOSITORY_FILE = "repository.v1.schema.yml"

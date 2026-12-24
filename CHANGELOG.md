@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- The packaged schema of the retired contract `anagraphe:repository@1` is renamed `repository.v1.schema.yml`, after the major version of its contract, as the other packaged schemas are named. It takes the `$id` `https://github.com/esther-poniatowski/anagraphe/schemas/repository.v1.schema.yml`, and the schema registry `specs/schema-registry.yml` lists it among the resources.
 - The detail of a `broken` pointer names each starting point from which `anagraphe refs check` sought its path, a base folder and the end of a path included. A path opening on a slash is sought from the repository root alone.
 - Under `closed_metadata`, an index may hold the keys `index_type`, `groups`, `files`, `external` and `context_relations` without any declaration. An index-type schema therefore declares only the keys of its own type.
 - **Breaking.** `anagraphe indexes check` reports a malformed common key as `malformed-groups` in an index without generated region too. The command also reports a text written as a list or a mapping, such as the heading of a group.

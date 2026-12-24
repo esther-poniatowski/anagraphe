@@ -4,7 +4,7 @@ schemas:
   "anagraphe:configuration@4": "packages/read-python/src/anagraphe_read/data/schemas/configuration.v4.schema.yml"
   "anagraphe:migration-plan@1": "packages/read-python/src/anagraphe_read/data/schemas/migration-plan.v1.schema.yml"
   "anagraphe:record-registry@1": "packages/read-python/src/anagraphe_read/data/schemas/record-registry.v1.schema.yml"
-  "anagraphe:repository@1": "packages/read-python/src/anagraphe_read/data/schemas/repository.schema.yml"
+  "anagraphe:repository@1": "packages/read-python/src/anagraphe_read/data/schemas/repository.v1.schema.yml"
 exports:
   - "anagraphe:configuration@4"
   - "anagraphe:migration-plan@1"
@@ -15,6 +15,7 @@ resources:
   "https://github.com/esther-poniatowski/anagraphe/schemas/configuration.v4.schema.yml": "packages/read-python/src/anagraphe_read/data/schemas/configuration.v4.schema.yml"
   "https://github.com/esther-poniatowski/anagraphe/schemas/migration-plan.v1.schema.yml": "packages/read-python/src/anagraphe_read/data/schemas/migration-plan.v1.schema.yml"
   "https://github.com/esther-poniatowski/anagraphe/schemas/record-registry.v1.schema.yml": "packages/read-python/src/anagraphe_read/data/schemas/record-registry.v1.schema.yml"
+  "https://github.com/esther-poniatowski/anagraphe/schemas/repository.v1.schema.yml": "packages/read-python/src/anagraphe_read/data/schemas/repository.v1.schema.yml"
 keywords:
   "x-default-mode": "the ordering mode that a type of index gives to the groups of an index"
   "x-expected-files": "the names of the control files that the control block of an index of a type lists, each entry naming one file"
