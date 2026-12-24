@@ -48,6 +48,7 @@ Each key of the section is optional. A section written as `references: {}` reads
 | `syntaxes` | redefinitions of the built-in syntaxes, and further syntaxes by name | the built-in syntaxes |
 | `conventions` | the rules fixing the syntaxes, the path styles and the strictness admitted, by location, type, metadata, region or syntax | see below |
 | `unlinkable` | the files that the other files must not cite, such as notes unfiled or superseded | none |
+| `build_products` | the folders that a build writes, as patterns in the syntax of `.gitignore` | none |
 | `ignore` | the kinds of issue left unreported | none |
 
 ## Syntaxes
@@ -180,6 +181,17 @@ references:
 
 A pointer breaks an entry when its syntax is listed, its cited file meets `target`, and its holding file does not meet `unless`. The first entry broken is reported. A file selected by the `target` of an entry cites freely, since the rule protects the other files from depending on that material, not the material from itself. A file that the section excludes by path, such as a template, is never unlinkable, since its metadata belongs to the notes that it instantiates. A file excluded by its metadata, such as an archived note left unchecked, stays unlinkable.
 
+## Build products
+
+A build can write a file that a source names before the build runs. For example, a converter writes the LaTeX of a chapter into `tex/generated/` before each compilation, and the main document reads it with `\input{generated/chapter}`. Git ignores the folder, so a fresh clone lacks the file, and its path names no file there. The key `build_products` lists the folders that a build writes, as patterns in the syntax of `.gitignore`:
+
+```yaml
+references:
+  build_products: ["**/tex/generated/"]
+```
+
+A path that names no file is not reported as `broken` when one of the paths sought for it lies below a declared folder that is absent. The outermost folder of the path that a pattern names decides. Once that folder exists, the build has run, so a file that the build did not write is `broken`. The declaration applies to every syntax and every path style, such as the folder of a main document compiling the file.
+
 ## Raw anchors
 
 A block anchor `^name` closing a line declares the anchor of its block, which a fragment `#^name` cites. The same token written elsewhere in the prose is a **raw anchor**: a reader sees the token, and no link leads to the block. The check reports a raw anchor as `raw-anchor` in each Markdown file that it reads:
@@ -205,7 +217,7 @@ Each issue is printed as `path:line: kind: target: detail`. For each kind of iss
 
 | Kind | Cause | Repair |
 | --- | --- | --- |
-| `broken` | the path of a strict syntax names no file under any path style; the detail names each starting point from which the path was sought, such as the folder of the file, the repository root or a base folder | correct the path, or restore the file |
+| `broken` | the path of a strict syntax names no file under any path style, and lies below no absent folder of `build_products`; the detail names each starting point from which the path was sought, such as the folder of the file, the repository root or a base folder | correct the path, restore the file, or declare the folder that a build writes it into under `build_products` |
 | `unevaluated-search-path` | a warning: a LaTeX graphic names no file in the folders searched, and the files of its main document hide a folder of the search | none when the build finds the graphic; otherwise correct the path |
 | `ambiguous-link` | the end of a path names several files, and no other style names one | write a longer end, or a path from the root |
 | `link-format` | the pointer is written in a syntax left out by its convention | rewrite the pointer in an admitted syntax |

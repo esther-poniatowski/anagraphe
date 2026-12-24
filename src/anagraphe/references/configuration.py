@@ -1,13 +1,14 @@
 """
 The section ``references`` of ``anagraphe.yml``: how the pointers of a repository are written.
 
-The section declares four things:
+The section declares:
 
 - the URL schemes that a reader resolves outside the repository;
 - the syntaxes of the pointers, built-in or declared, with the files to which each applies;
 - the conventions of the syntaxes, the path styles and the strictness, by path, type, metadata or
   region;
 - the files that the other files must not cite;
+- the folders that a build writes, below which a missing file waits for the build;
 - the files left unread, after the shared exclusions.
 """
 
@@ -19,7 +20,13 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from anagraphe_read._core.conditions import parse_condition
-from anagraphe_read._core.configuration import ConfigurationError, known_keys, mapping, strings
+from anagraphe_read._core.configuration import (
+    ConfigurationError,
+    known_keys,
+    mapping,
+    strings,
+    strings_in_order,
+)
 from anagraphe_read._core.exclusions import Exemptions
 from anagraphe_read._core.metadata import MetadataReader
 from anagraphe_read._core.schemas import RecordSchemas
@@ -32,7 +39,7 @@ from anagraphe_read._references.conventions import Conventions
 from anagraphe_read._references.model import Fragments
 from anagraphe_read._references.syntaxes import Syntaxes
 
-from anagraphe.references.rules import PROSE_RULES, RULES, Unlinkable
+from anagraphe.references.rules import PROSE_RULES, RULES, BuildProducts, Unlinkable
 
 #: The kinds of issue that ``ignore`` may name: one per rule of a reference or of the prose.
 KINDS: tuple[str, ...] = tuple(rule.kind for rule in RULES) + tuple(
@@ -55,6 +62,8 @@ class ReferenceConfig:
     conventions: Conventions = Conventions()
     #: The files that the other files must not cite.
     unlinkable: tuple[Unlinkable, ...] = ()
+    #: The folders that a build writes, below which a missing file waits for the build.
+    build_products: BuildProducts = BuildProducts()
     #: The kinds of issue that the check does not report.
     ignored: frozenset[str] = frozenset()
     #: The metadata of each file, read from its declared source.
@@ -122,7 +131,7 @@ def parse_section(
 
     The read distribution parses the part that finds and resolves the pointers, the syntax
     ``record-path`` reading the schemas of ``records``; the check adds the fragments, the
-    unlinkable files and the ignored kinds.
+    unlinkable files, the build folders and the ignored kinds.
     """
     read: ReadReferences = parse_read_section(root, raw, shared, metadata, field, records)
     ignored = strings(raw.get("ignore"), f"{field}.ignore")
@@ -139,6 +148,9 @@ def parse_section(
         syntaxes=read.syntaxes,
         conventions=read.conventions,
         unlinkable=_unlinkable(raw.get("unlinkable"), f"{field}.unlinkable", read.syntaxes.names()),
+        build_products=BuildProducts(
+            strings_in_order(raw.get("build_products"), f"{field}.build_products")
+        ),
         ignored=ignored,
         metadata=metadata,
     )

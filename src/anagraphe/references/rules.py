@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
 
 from anagraphe_read._core.anchors import has_block_anchor
@@ -80,6 +80,49 @@ class Unlinkable:
         return "lies at an unlinkable path"
 
 
+@dataclass(frozen=True)
+class BuildProducts:
+    """The folders that a build writes, which a fresh clone lacks until the build runs.
+
+    A path that names no file below such a folder is not broken while the folder is absent, since
+    the build has not yet written the file. Once the folder exists, the build has run, and a missing
+    file is broken. The patterns follow the syntax of ``.gitignore``.
+    """
+
+    patterns: tuple[str, ...] = ()
+    folders: Condition = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "folders", Condition(self.patterns))
+
+    def unbuilt(self, rel: str, root: Path) -> bool:
+        """Whether a repository-relative path lies below a declared folder absent from the root.
+
+        The outermost folder of the path that a pattern names decides.
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> root = Path(tempfile.mkdtemp())
+        >>> products = BuildProducts(("**/tex/generated/",))
+        >>> products.unbuilt("doc/tex/generated/body", root)
+        True
+        >>> (root / "doc/tex/generated").mkdir(parents=True)
+        >>> products.unbuilt("doc/tex/generated/body", root)
+        False
+        >>> products.unbuilt("doc/tex/body", root)
+        False
+        """
+        if not self.patterns:
+            return False
+        parts = PurePosixPath(rel).parts
+        for end in range(1, len(parts)):
+            folder = "/".join(parts[:end])
+            if self.folders.holds(folder + "/"):
+                return not (root / folder).is_dir()
+        return False
+
+
 def _no_metadata(_rel: str) -> Mapping[str, Any]:
     """Return the empty metadata of a file, for a context declaring no metadata source."""
     return {}
@@ -126,6 +169,8 @@ class RuleContext:
     unlinkable: tuple[Unlinkable, ...] = ()
     #: Whether the section excludes a repository-relative file by its path.
     excluded: Callable[[str], bool] = field(default=_no_exclusion)
+    #: The folders that a build writes, below which a missing file waits for the build.
+    build_products: BuildProducts = BuildProducts()
 
 
 class Rule(Protocol):
@@ -231,7 +276,11 @@ def sought(styles: tuple[Style, ...]) -> str:
 @dataclass(frozen=True)
 class Broken:
     """The path of a target names no file under any path style; the detail names each starting
-    point from which the path was sought."""
+    point from which the path was sought.
+
+    A path sought below a declared build folder that is absent is not broken, since the build
+    writes its file.
+    """
 
     kind: str = "broken"
     description: str = "The path of a strict syntax names no file."
@@ -245,6 +294,8 @@ class Broken:
             or resolution.ambiguous
             or resolution.unevaluated
         ):
+            return None
+        if any(context.build_products.unbuilt(rel, context.root) for rel in resolution.sought):
             return None
         return Breach(sought(resolution.tried))
 

@@ -24,7 +24,16 @@ from anagraphe_read._references.syntaxes import Syntaxes, parse_syntaxes
 
 #: The keys of the section ``references``.
 SECTION_KEYS = frozenset(
-    {"exclude", "schemes", "fragments", "syntaxes", "conventions", "unlinkable", "ignore"}
+    {
+        "exclude",
+        "schemes",
+        "fragments",
+        "syntaxes",
+        "conventions",
+        "unlinkable",
+        "build_products",
+        "ignore",
+    }
 )
 #: The retired keys of the section, each with the declaration that replaces it.
 RETIRED_KEYS = {

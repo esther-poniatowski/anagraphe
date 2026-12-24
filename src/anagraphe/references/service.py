@@ -81,6 +81,7 @@ class ReferenceChecker:
             metadata=self.metadata,
             unlinkable=config.unlinkable,
             excluded=lambda rel: config.exemptions.excludes_path(PurePosixPath(rel)),
+            build_products=config.build_products,
         )
 
     def _index(self) -> FileIndex:

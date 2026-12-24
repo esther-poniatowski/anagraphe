@@ -392,6 +392,11 @@ $defs:
         type: [array, 'null']
         description: The files that other files must not cite.
         items: {$ref: '#/$defs/unlinkable'}
+      build_products:
+        $ref: '#/$defs/strings'
+        description: >-
+          The folders that a build writes, as patterns in the syntax of .gitignore; a path that
+          names no file below such a folder is not broken while the folder is absent.
       ignore:
         type: [array, 'null']
         description: The kinds of finding that the check does not report.

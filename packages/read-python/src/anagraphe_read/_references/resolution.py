@@ -54,6 +54,10 @@ class Resolution:
     unevaluated: bool = False
     #: The styles under which the path was sought, in the order of the styles tried.
     tried: tuple[Style, ...] = ()
+    #: The repository-relative paths sought under these styles, before the completion by an
+    #: omitted suffix, each named once; a path leaving the repository and an end of a path are not
+    #: listed.
+    sought: tuple[str, ...] = ()
 
     @property
     def cited(self) -> Path | None:
@@ -63,6 +67,17 @@ class Resolution:
     def under(self, styles: Iterable[Style]) -> Path | None:
         """Return the file named under the first of the given styles that resolves, or None."""
         return next((self.resolved[style] for style in styles if style in self.resolved), None)
+
+
+def _leaves(path: str) -> bool:
+    """Whether a normalized repository-relative path leaves the repository.
+
+    Examples
+    --------
+    >>> _leaves("../other/a.md"), _leaves(".."), _leaves("a/../b.md")
+    (True, True, False)
+    """
+    return path == ".." or path.startswith("../")
 
 
 class FileIndex:
@@ -148,6 +163,8 @@ class Resolver:
         >>> reference = Reference("a/note.md", 1, 1, "gone.md")
         >>> [str(style) for style in resolver.resolve(reference, Target.parse("gone.md")).tried]
         ['relative', 'root']
+        >>> resolver.resolve(reference, Target.parse("gone.md")).sought
+        ('a/gone.md', 'gone.md')
         """
         holder = self.root / reference.holder
         if not target.path:
@@ -155,10 +172,13 @@ class Resolver:
         omit = reference.omit
         resolved: dict[Style, Path] = {}
         tried: list[Style] = []
+        sought: list[str] = []
         outside: Path | None = None
         # A path opening on a slash, joined to the folder of the holder, names a path of the
         # machine, which finds a file outside the repository; it is sought as absolute alone.
         tried.append(ABSOLUTE if target.path.startswith("/") else RELATIVE)
+        if not target.path.startswith("/"):
+            sought.append(posixpath.join(posixpath.dirname(reference.holder), target.path))
         relative = self._file((holder.parent / target.path).resolve(), omit)
         if relative is not None:
             if self.root in relative.parents:
@@ -166,18 +186,21 @@ class Resolver:
             else:
                 outside = relative
         if target.path.startswith("/"):
+            sought.append(target.path.lstrip("/"))
             found = self._inside(target.path.lstrip("/"), omit)
             if found is not None:
                 resolved[ABSOLUTE] = found
         elif not target.path.startswith("../"):
             rooted = target.path[2:] if target.path.startswith("./") else target.path
             tried.append(ROOT)
+            sought.append(rooted)
             found = self._inside(rooted, omit)
             if found is not None:
                 resolved[ROOT] = found
             admitted_bases = (style.folder for style in admitted if style.kind is StyleKind.BASE)
             for base in dict.fromkeys((*self.bases, *admitted_bases)):
                 tried.append(Style(StyleKind.BASE, base))
+                sought.append(posixpath.join(base, rooted))
                 found = self._inside(posixpath.join(base, rooted), omit)
                 if found is not None:
                     resolved[Style(StyleKind.BASE, base)] = found
@@ -193,19 +216,28 @@ class Resolver:
         unevaluated = False
         if reference.format == LATEX and not target.path.startswith("/"):
             tried.append(DOCUMENT)
-            found, unevaluated = self._compiled(reference, target.path, omit)
+            found, unevaluated = self._compiled(reference, target.path, omit, sought)
             if found is not None:
                 resolved.setdefault(DOCUMENT, found)
-        return Resolution(resolved, outside, ambiguous, unevaluated, tuple(tried))
+        inside = (posixpath.normpath(path) for path in sought)
+        return Resolution(
+            resolved,
+            outside,
+            ambiguous,
+            unevaluated,
+            tuple(tried),
+            tuple(dict.fromkeys(path for path in inside if not _leaves(path))),
+        )
 
     def _compiled(
-        self, reference: Reference, path: str, omit: tuple[str, ...]
+        self, reference: Reference, path: str, omit: tuple[str, ...], sought: list[str]
     ) -> tuple[Path | None, bool]:
         """Return the file that a LaTeX path names from the folder of a main document compiling
         its file, and whether the search of a graphic holds a folder that the reader cannot locate.
 
         A graphic is searched from the folder of each document, then from the folders of its
-        ``\\graphicspath``; an input is searched from the folder of each document only.
+        ``\\graphicspath``; an input is searched from the folder of each document only. Each path
+        searched is appended to ``sought``.
         """
         documents = self.latex_documents()
         compiles = documents.compiles(reference.holder)
@@ -217,6 +249,7 @@ class Resolver:
             if graphic:
                 folders.extend(posixpath.join(compile.folder, entry) for entry in compile.search)
             for folder in folders:
+                sought.append(posixpath.join(folder, path))
                 found = self._inside(posixpath.normpath(posixpath.join(folder, path)), omit)
                 if found is not None:
                     return found, False
