@@ -76,6 +76,13 @@ LINK_SYNTAXES = {"markdown": MARKDOWN, "wiki": WIKILINK_NAME}
 #: A path written alone: segments of path characters, each closing on no period.
 SEGMENT = r"[\w~@+%-](?:[\w.~@+%-]*[\w~@+%-])?"
 PATH_TOKEN = re.compile(rf"(?:\.{{1,2}}/)*{SEGMENT}(?:/{SEGMENT})*/?(?:#[\w^%-]+)?")
+#: A bare path in any text, opening on no character of a path or of a URL, with an optional
+#: fragment. Each segment closes on no period, so that a path closing a sentence leaves its period
+#: out. The move rewrites these paths, and the mentions of a file report them.
+BARE_PATH = re.compile(
+    rf"(?<![\w./~:%@+\\-])(?P<path>(?:\.{{1,2}}/)*{SEGMENT}(?:/{SEGMENT})*/?)"
+    r"(?P<fragment>#[\w^%-]+)?"
+)
 #: The commands of LaTeX naming a file, capturing a target written without a macro.
 LATEX_COMMANDS = (
     r"\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)"

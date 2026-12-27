@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import bisect
 import posixpath
-import re
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, Mapping
@@ -23,19 +22,18 @@ from anagraphe_read._core.links import SCHEME
 from anagraphe.core.structured import Edit
 from anagraphe_read._references.latex import LatexDocuments
 from anagraphe_read._references.model import (
-    ABSOLUTE,
     BARE,
     LATEX,
     MARKDOWN,
-    RELATIVE,
-    ROOT,
     SHORTEST,
     WIKILINK,
     Style,
     StyleKind,
 )
+from anagraphe_read._references.readings import readings, searched_folders
 from anagraphe_read._references.resolution import FileIndex
 from anagraphe_read._references.syntaxes import (
+    BARE_PATH,
     BUILT_IN,
     ExtractionError,
     Syntaxes,
@@ -43,13 +41,6 @@ from anagraphe_read._references.syntaxes import (
     shaped,
 )
 
-#: A bare path, opening on no character of a path or of a URL, with an optional fragment. Each
-#: segment closes on no period, so that a path closing a sentence leaves its period out.
-SEGMENT = r"[\w~@+%-](?:[\w.~@+%-]*[\w~@+%-])?"
-BARE_PATH = re.compile(
-    rf"(?<![\w./~:%@+\\-])(?P<path>(?:\.{{1,2}}/)*{SEGMENT}(?:/{SEGMENT})*/?)"
-    r"(?P<fragment>#[\w^%-]+)?"
-)
 #: The characters of a path written unencoded in a link.
 SAFE = "/~@+-._"
 
@@ -95,27 +86,6 @@ class PointerEdit:
     edit: Edit
 
 
-def join(folder: str, path: str) -> str | None:
-    """Return a repository-relative path joined to a folder, None when it leaves the root.
-
-    Examples
-    --------
-    >>> join("a/b", "../c.md"), join("a", "../../c.md"), join("", "./c.md")
-    ('a/c.md', None, 'c.md')
-    """
-    parts = [part for part in folder.split("/") if part]
-    for part in path.split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if not parts:
-                return None
-            parts.pop()
-        else:
-            parts.append(part)
-    return "/".join(parts)
-
-
 class PointerRewriter:
     """Find the pointers to moved files in the text of one holder, and spell them anew.
 
@@ -148,19 +118,7 @@ class PointerRewriter:
         """Return the folders from which LaTeX resolves the target at a line and a column of a
         holder: the folder of each main document compiling it, and for a graphic the folders of
         its ``\\graphicspath``."""
-        if self.documents is None:
-            return ()
-        graphic = self.documents.graphic(holder, line, column)
-        folders: list[str] = []
-        for compile in self.documents.compiles(holder):
-            folders.append(compile.folder)
-            if graphic:
-                folders.extend(
-                    folder
-                    for entry in compile.search
-                    if (folder := join(compile.folder, entry)) is not None
-                )
-        return tuple(dict.fromkeys(folders))
+        return searched_folders(self.documents, holder, line, column)
 
     def edits(self, holder: str, text: str, reserved: tuple[Edit, ...] = ()) -> list[PointerEdit]:
         """Return the rewrites of the pointers of one holder, outside the reserved spans."""
@@ -258,28 +216,14 @@ class PointerRewriter:
         """Return every file that a path names before the move, with its style and its added
         suffix, in the order of the styles tried; the style ``shortest`` only when no other style
         names a file, or when the mark of the field names it."""
-        bases = dict.fromkeys(
-            (*self.bases, *(style.folder for style in styles if style.kind is StyleKind.BASE))
+        bases = tuple(
+            dict.fromkeys(
+                (*self.bases, *(style.folder for style in styles if style.kind is StyleKind.BASE))
+            )
         )
-        candidates: list[tuple[str | None, Style]] = [
-            (join(posixpath.dirname(holder), stem), RELATIVE)
-        ]
-        if stem.startswith("/"):
-            candidates.append((stem.lstrip("/"), ABSOLUTE))
-        elif not stem.startswith("../"):
-            rooted = stem[2:] if stem.startswith("./") else stem
-            candidates.append((rooted, ROOT))
-            candidates.extend(
-                (posixpath.join(base, rooted), Style(StyleKind.BASE, base)) for base in bases
-            )
-        if not stem.startswith("/"):
-            candidates.extend(
-                (join(folder, stem), Style(StyleKind.DOCUMENT, folder)) for folder in searched
-            )
+        candidates = readings(holder, stem, bases, searched)
         found: list[tuple[str, Style, str]] = []
         for rel, style in candidates:
-            if not rel:
-                continue
             named = next(
                 (suffix for suffix in ("", *omit) if self.exists(rel + suffix)),
                 None,
