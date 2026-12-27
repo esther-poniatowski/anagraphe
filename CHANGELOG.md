@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- `Repository.mentions(path)` of `anagraphe-read` returns the `Mention` of each path written in a file, as `anagraphe move` reads it. A mention is a candidate of any syntax, with or without a file at its path, or a bare path outside the spans of the syntaxes. A mention naming no file carries every path that a move tries for it, such as the path from the folder of the file and the path from the root. The read distribution `anagraphe-read` takes the version 0.20.0. The [ADR 0023](docs/adr/0023-mentions-of-a-path.md) records the decision.
+
+### Changed
+
+- `anagraphe move` reads the pattern of a bare path and the readings of a target from `anagraphe-read`. The mentions read the same definitions, and the move rewrites the same paths.
+
 ## [0.23.1] - 2026-12-24
 
 ### Fixed

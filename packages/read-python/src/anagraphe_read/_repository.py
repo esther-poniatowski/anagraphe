@@ -34,7 +34,7 @@ from anagraphe_read._resolution.git import GitProvider, default_cache
 from anagraphe_read._resolution.provider import StateProvider
 from anagraphe_read._resolution.resolver import RecordRead, RecordResolver, Resolution
 from anagraphe_read._references.configuration import ReadReferences
-from anagraphe_read._references.pointers import Pointer, PointerReader
+from anagraphe_read._references.pointers import Mention, Pointer, PointerReader
 from anagraphe_read._targets.declarations import Declarations
 from anagraphe_read._targets.identity import Identity, repository_identity
 from anagraphe_read._targets.model import Target
@@ -322,6 +322,27 @@ class Repository:
             If the path is absolute, or leaves the repository.
         """
         return self._composition.pointer_reader.pointers(_inside(path))
+
+    def mentions(self, path: str) -> tuple[Mention, ...]:
+        """Return the paths written in one file, each with the paths that it may name.
+
+        A mention is every candidate of the syntaxes of the section ``references``, the built-in
+        ones without it, and of the Markdown links and wikilinks, whether or not it names a file
+        and whatever the strictness of its syntax, and every bare path where no syntax took its
+        span, as ``anagraphe move`` reads them. A mention naming an existing file or folder names
+        it alone; otherwise its readings are every path that a move tries for it.
+
+        Parameters
+        ----------
+        path : str
+            The path of the file, relative to the root, written with ``/``.
+
+        Raises
+        ------
+        ValueError
+            If the path is absolute, or leaves the repository.
+        """
+        return self._composition.pointer_reader.mentions(_inside(path))
 
     def metadata(self, path: str) -> Mapping[str, Any]:
         """Return the metadata of one file, read from the source that the configuration declares.

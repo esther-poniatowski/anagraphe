@@ -48,6 +48,7 @@ INTERFACE = frozenset(
         "open_repository",
         "Repository",
         "RecordFile",
+        "Mention",
         "Pointer",
         "Configuration",
         "ConfigurationError",

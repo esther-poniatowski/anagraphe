@@ -52,3 +52,4 @@ Generates repository indexes from record metadata, and checks their drift and th
 - [ADR 0020: Common keys and control files of the indexes](adr/0020-common-index-keys.md)
 - [ADR 0021: Path fields of records](adr/0021-path-fields-of-records.md)
 - [ADR 0022: Folders written by a build](adr/0022-build-products.md)
+- [ADR 0023: Mentions of a path](adr/0023-mentions-of-a-path.md)
