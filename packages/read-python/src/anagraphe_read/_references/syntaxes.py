@@ -167,6 +167,10 @@ class MarkdownLinks:
     enabled: bool = True
 
     def find(self, text: str) -> Iterator[Candidate]:
+        # Merismos opens a destination only where "(" follows the closing bracket of the text, so a
+        # text without "](" holds no link, and its segmentation is skipped.
+        if "](" not in text:
+            return
         for region in markdown_regions(text):
             if LINK_SYNTAXES.get(region.link or "") == self.name and region.text:
                 yield Candidate(region.start, region.text)
@@ -184,6 +188,9 @@ class WikiLinks:
     enabled: bool = True
 
     def find(self, text: str) -> Iterator[Candidate]:
+        # Merismos opens a wikilink, or its embed, only at "[[", so a text without it holds none.
+        if "[[" not in text:
+            return
         for region in markdown_regions(text):
             if LINK_SYNTAXES.get(region.link or "") == self.name and region.text:
                 yield Candidate(region.start, region.text)

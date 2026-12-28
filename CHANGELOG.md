@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - `anagraphe move` reads the pattern of a bare path and the readings of a target from `anagraphe-read`. The mentions read the same definitions, and the move rewrites the same paths.
+- The syntax `markdown` parses a text only when the text holds `](`, and the syntax `wikilink` parses a text only when the text holds `[[`. Merismos finds a link of each syntax only at its marker.
 
 ## [0.23.1] - 2026-12-24
 

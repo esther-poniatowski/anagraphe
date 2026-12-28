@@ -115,3 +115,24 @@ def test_a_mention_leaving_the_repository_has_no_reading(tmp_path: Path) -> None
     assert summary(open_repository(tmp_path).mentions("a.md")) == [
         ("code", "../../outside/x.md", None, ()),
     ]
+
+
+def test_a_name_too_long_for_the_system_names_no_file(tmp_path: Path) -> None:
+    """A bare token longer than a file name may be is read, and names no file."""
+    token = "a" * 300 + ".svg"
+    (tmp_path / "icon.svg").write_text(f'<path d="M {token}"/>\n', encoding="utf-8")
+    assert summary(open_repository(tmp_path).mentions("icon.svg")) == [
+        ("bare", token, None, (token,)),
+    ]
+
+
+def test_a_link_outside_a_note_keeps_its_syntax(tmp_path: Path) -> None:
+    """A Markdown link and a wikilink in a file of another type are read by their syntaxes."""
+    (tmp_path / "a.txt").write_text(
+        "See [a](old/x.md), [[old/w]] and old/y.md.\n", encoding="utf-8"
+    )
+    assert [mention.syntax for mention in open_repository(tmp_path).mentions("a.txt")] == [
+        "markdown",
+        "wikilink",
+        "bare",
+    ]

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import bisect
 import posixpath
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -111,11 +112,35 @@ class PointerReader:
         self.section = section
         self.metadata = section.metadata or MetadataReader(self.root)
         self.resolver = Resolver(self.root, section.conventions.bases())
+        # The readings of a path are kept for its file, so that a drawing repeating one number
+        # thousands of times examines its paths once.
+        self._read: dict[
+            tuple[str, str, tuple[str, ...], tuple[Style, ...]], tuple[str | None, tuple[str, ...]]
+        ] = {}
+        self._walked: list[str] | None = None
+        self._present: frozenset[str] | None = None
 
     def _index(self) -> None:
         """Build the index of the ends of the paths, for the first pointer that needs it."""
         if self.resolver.index is None:
-            self.resolver.index = FileIndex(walk(self.root, self.root, Exemptions()))
+            self.resolver.index = FileIndex(self._walk())
+
+    def _walk(self) -> list[str]:
+        """Return the files of the repository, walked once."""
+        if self._walked is None:
+            self._walked = list(walk(self.root, self.root, Exemptions()))
+        return self._walked
+
+    def _exists(self, rel: str) -> bool:
+        """Whether a file or a folder of the walk lies at a repository path.
+
+        Existence is answered from the walk, as for a move, since a token may be no valid file
+        name at all.
+        """
+        if self._present is None:
+            files = self._walk()
+            self._present = frozenset(files) | {parent for rel in files for parent in _parents(rel)}
+        return rel in self._present
 
     def pointers(self, rel: str) -> tuple[Pointer, ...]:
         """Return the pointers of one repository-relative file, in the order of its syntaxes.
@@ -235,6 +260,19 @@ class PointerReader:
     ) -> tuple[str | None, tuple[str, ...]]:
         """Return the file or folder that a path names when one exists, and the readings of the
         path: that file or folder alone, else every reading that a move tries."""
+        key = (holder, path, searched, styles)
+        if key not in self._read:
+            self._read[key] = self._examine(holder, path, searched, styles)
+        return self._read[key]
+
+    def _examine(
+        self,
+        holder: str,
+        path: str,
+        searched: tuple[str, ...],
+        styles: tuple[Style, ...],
+    ) -> tuple[str | None, tuple[str, ...]]:
+        """Return the readings of a path, examining the repository for the first that exists."""
         stem = path.rstrip("/") or path
         bases = tuple(
             dict.fromkeys(
@@ -246,7 +284,7 @@ class PointerReader:
         )
         paths = tuple(dict.fromkeys(rel for rel, _ in readings(holder, stem, bases, searched)))
         for rel in paths:
-            if (self.root / rel).exists():
+            if self._exists(rel):
                 return rel, (rel,)
         return None, paths
 
@@ -281,6 +319,19 @@ class PointerReader:
             named,
             path,
         )
+
+
+def _parents(rel: str) -> Iterator[str]:
+    """Yield the folders holding a repository path, from the nearest.
+
+    Examples
+    --------
+    >>> list(_parents("a/b/c.md"))
+    ['a/b', 'a']
+    """
+    while "/" in rel:
+        rel = rel.rsplit("/", 1)[0]
+        yield rel
 
 
 def _overlaps(taken: list[tuple[int, int]], start: int, end: int) -> bool:
