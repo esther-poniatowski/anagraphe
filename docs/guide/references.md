@@ -18,7 +18,7 @@ The Markdown syntaxes read the regions of [Merismos](https://github.com/esther-p
 
 The check reads neither a command whose path holds a macro, such as `\input{\RootPath/style}`, nor a search path that the build sets, such as `TEXINPUTS`. Three constructions therefore hide a folder from the search of a graphic: an input whose path holds a macro, an input that leaves the repository, and a `\graphicspath` folder built from a macro. When the files of a main document hold one of them, a graphic that no searched folder holds counts as `unevaluated-search-path`, a warning, instead of `broken`.
 
-Besides the declared syntaxes, a move rewrites every **bare path** of every text file, such as a path in a Python string or a configuration value, when the path resolves to a moved file. A token counts as a path when it holds a slash or names a file with a suffix, so a bare word is never rewritten.
+Besides the declared syntaxes, a move rewrites every **bare path** of every text file, such as a path in a Python string or a configuration value, when the path resolves to a moved file. A token counts as a path when it holds a slash or names a file with a suffix that holds a letter. Therefore, a move never rewrites a bare word or a number such as `1.5`.
 
 ## Declare the section
 

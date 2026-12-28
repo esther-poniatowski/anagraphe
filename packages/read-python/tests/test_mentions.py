@@ -136,3 +136,12 @@ def test_a_link_outside_a_note_keeps_its_syntax(tmp_path: Path) -> None:
         "wikilink",
         "bare",
     ]
+
+
+def test_the_numbers_of_a_drawing_are_no_mention(tmp_path: Path) -> None:
+    """A number holds no suffix of a format, and a path in the same drawing is one mention."""
+    text = '<path d="M 1.5 2.0.1 3.25-4.5"/><image href="img/a.png"/>\n'
+    (tmp_path / "icon.svg").write_text(text, encoding="utf-8")
+    assert summary(open_repository(tmp_path).mentions("icon.svg")) == [
+        ("bare", "img/a.png", None, ("img/a.png",)),
+    ]

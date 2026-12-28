@@ -124,12 +124,20 @@ class Candidate:
 def shaped(token: str) -> bool:
     """Whether a token can be a path: it holds a slash, or names a file with a suffix.
 
+    A suffix names a format, so it holds a letter: a number such as ``1.5``, which a drawing may
+    repeat millions of times, names no file.
+
     Examples
     --------
-    >>> [shaped(token) for token in ("folder", "a.md", "folder/", "m/a.md")]
-    [False, True, True, True]
+    >>> [shaped(token) for token in ("folder", "a.md", "folder/", "m/a.md", "data.h5")]
+    [False, True, True, True, True]
+    >>> [shaped(token) for token in ("1.5", "2.0.1", "1.5-2.5", "m/1.5")]
+    [False, False, False, True]
     """
-    return "/" in token or "." in token.strip(".")
+    if "/" in token:
+        return True
+    stem, dot, suffix = token.strip(".").rpartition(".")
+    return bool(dot and stem) and any(char.isalpha() for char in suffix)
 
 
 def blank(match: re.Match[str]) -> str:

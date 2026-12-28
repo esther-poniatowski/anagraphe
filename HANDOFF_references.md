@@ -23,7 +23,7 @@ This handoff directs the agent that continues the pointers of Anagraphe: their c
 ## Active constraints
 
 - **Read-only runs on the vault.** A test on the vault runs read-only, such as a dry-run plan; its `git status` must count the same entries before and after.
-- **No false rewrite.** A bare token is a path only when it holds a slash or names a file with a suffix, and resolves to a moved file. A vault dry run found that a bare word, the name of the folder in a sentence, was otherwise rewritten.
+- **No false rewrite.** A bare token is a path only when it holds a slash or names a file with a suffix that holds a letter, and resolves to a moved file. A vault dry run found that a bare word, the name of the folder in a sentence, was otherwise rewritten. The SVG drawings of the vault hold 6.3 million numbers such as `1.5`, and a shape admitting a suffix without a letter counts each number as a path.
 - **Existence from the walk.** A move answers whether a path exists from the files listed by its walk, never by a call to the file system per token: a long rule of dashes in a note raised `File name too long`.
 - **Math is no link.** The extractor blanks inline math and pairs the delimiters `$$` in sequence through the text. Toggling display math on whole lines only left a block open in a vault note, which hid every later link of the file.
 - **Concurrent work in the vault.** Another process edits the vault during these sessions, so its `git status` count may change for reasons unrelated to a read-only run.

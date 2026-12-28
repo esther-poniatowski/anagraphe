@@ -85,6 +85,7 @@ A mention naming no file can be read from the folder of its file, from the root,
 1. Every candidate of a syntax and every bare path of a text file counts, once, where no earlier syntax took its span.
 2. Each call covers one file, named by the consumer.
 3. A mention naming an existing file or folder names it alone. Otherwise it may name every path that a move tries: from the folder of its file, from the root, from each base folder, and from each folder from which LaTeX compiles the file.
+4. A bare token without a slash counts only when the text after its last dot holds a letter, for the move as for the mentions. The SVG drawings of the Geonexus vault hold 6.3 million numbers such as `1.5`, and each counted as a mention under the former shape. These numbers took 22 s of the 90 s that the mentions of the vault took.
 
 ---
 
