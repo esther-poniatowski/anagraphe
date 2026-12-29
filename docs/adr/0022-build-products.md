@@ -14,7 +14,7 @@ The drafter derived the remaining rules from these points and from accepted reco
 
 ## Problem Statement
 
-A build can write a file that a source names before the build runs. For example, Loretex converts the Markdown text of a document into LaTeX in the folder `tex/generated/` before each compilation, and the main document reads that LaTeX through `\input{generated/chapter}`. Git ignores the folder, since a build regenerates its content. Therefore, a fresh clone lacks the file, and the check reports the pointer as `broken`. The gate of Geonexus checks a fresh checkout of the staged tree before each commit, so it refuses the commit for this reason alone.
+A build can write a file that a source names before the build runs. For example, Metaplasmos converts the Markdown text of a document into LaTeX in the folder `tex/generated/` before each compilation, and the main document reads that LaTeX through `\input{generated/chapter}`. Git ignores the folder, since a build regenerates its content. Therefore, a fresh clone lacks the file, and the check reports the pointer as `broken`. The gate of Geonexus checks a fresh checkout of the staged tree before each commit, so it refuses the commit for this reason alone.
 
 **Questions to be addressed**:
 
