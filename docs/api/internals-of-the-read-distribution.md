@@ -2,9 +2,7 @@
 
 # Internals of the Read Distribution
 
-The modules below are private to the distribution `anagraphe-read`. Their names and contents can
-change without a change of its version; a consumer imports `anagraphe_read` alone. Their entries are
-left out of the index, so that a reference to a public name resolves to the interface.
+The modules below are private to the distribution `anagraphe-read`. Their names and contents can change without a change of its version; a consumer imports `anagraphe_read` alone. Their entries are left out of the index, so that a reference to a public name resolves to the interface.
 
 <a id="composition-of-the-read-side"></a>
 
@@ -235,6 +233,21 @@ unresolved targets, as `anagraphe refs check` decides.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
+#### mentions(path)
+
+Return the paths written in one file, each with the paths that it may name.
+
+A mention is every candidate of the syntaxes of the section `references`, the built-in
+ones without it, and of the Markdown links and wikilinks, whether or not it names a file
+and whatever the strictness of its syntax, and every bare path where no syntax took its
+span, as `anagraphe move` reads them. A mention naming an existing file or folder names
+it alone; otherwise its readings are every path that a move tries for it.
+
+* **Parameters:**
+  **path** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The path of the file, relative to the root, written with `/`.
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
+
 #### metadata(path)
 
 Return the metadata of one file, read from the source that the configuration declares.
@@ -335,7 +348,9 @@ that every section excludes under `exclude`. The read side parses these sections
 - `repository`, parsed by `anagraphe_read._targets.identity`, which declares the override of
   the identifier of the repository and its former identifiers;
 - `references`, of which `anagraphe_read._references.configuration` parses the syntaxes, the
-  conventions, the schemes and the exclusions, which find and resolve the pointers of a file;
+  conventions, the schemes and the exclusions, which find and resolve the pointers of a file. Its
+  syntax `record-path` reads the schemas of the records through the schema registry of
+  `Configuration.record_schemas`;
 - `indexes`, of which `anagraphe_read._indexes.configuration` parses the field keys and the
   index types, which resolve the key of a field and the type of an index.
 
@@ -425,6 +440,16 @@ The section `indexes`, as far as it binds the keys of the fields and places the 
 #### document *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]*
 
 The mapping read from the file, which also holds the sections of the command line.
+
+#### *property* record_schemas *: RecordSchemas | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the schema registry of the records and their binding key, as the section
+`targets` declares them, else as the section `bindings` does; None when neither does.
+
+### anagraphe_read._configuration.record_schemas(targets_section, bindings_section)
+
+Return the schema registry of the records declared by the section `targets`, else by the
+section `bindings`; None when neither declares one.
 
 ### anagraphe_read._configuration.load_configuration(root, path)
 
@@ -1266,6 +1291,10 @@ repository then state which formats and which path styles the reference admits.
 
 The names of the built-in syntaxes; a repository may declare further syntaxes by name.
 
+### anagraphe_read._references.model.RECORD_PATH *= 'record-path'*
+
+The syntax of the values of the fields that the schema of a record marks by `x-path`.
+
 ### anagraphe_read._references.model.BARE *= 'bare'*
 
 The syntax of a bare path, read by a move in every text file.
@@ -1366,7 +1395,7 @@ The span where the declared source of the file writes its metadata, such as a fr
 
 The rest of the file.
 
-### *class* anagraphe_read._references.model.Reference(holder, line, column, raw, region=Region.CONTENT, format='markdown', encoded=True, exact=True, omit=())
+### *class* anagraphe_read._references.model.Reference(holder, line, column, raw, region=Region.CONTENT, format='markdown', encoded=True, exact=True, omit=(), styles=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1408,16 +1437,25 @@ rewrite may replace them. A value of a block scalar or holding an escape is not 
 
 The suffixes that the syntax may omit, such as `.md` for a wikilink or `.tex` for LaTeX.
 
+#### styles *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[Style, ...]* *= ()*
+
+The path styles that the schema of the holding record fixes for the field of the target, by
+`x-path`; empty for the path styles of the conventions.
+
 The syntaxes in which the pointers of a repository are written, declared as one registry.
 
-A syntax finds the candidate pointers of one notation in the text of a file. Four syntaxes are
+A syntax finds the candidate pointers of one notation in the text of a file. Five syntaxes are
 built in:
 
 - `markdown`, the links and embeds `[text](path)`;
 - `wikilink`, the links and embeds `[[path#^anchor|alias]]`, which may omit the suffix `.md`;
 - `code`, a path written alone in a code span, such as `notes/a.md` between backticks;
 - `latex`, the targets of `\input`, `\include`, `\subfile`, `\includegraphics`,
-  `\includepdf`, `\lstinputlisting` and `\addbibresource`, which may omit their suffix.
+  `\includepdf`, `\lstinputlisting` and `\addbibresource`, which may omit their suffix;
+- `record-path`, the string values of the fields that the schema of a record marks by `x-path`,
+  in the frontmatter of a note or in a YAML, JSON or TOML document, each resolved under the path
+  style that the mark names. The syntax reads the records whose binding key names a contract of the
+  schema registry, and no file when the configuration declares no registry.
 
 A repository declares further syntaxes by name under `references.syntaxes`: a `pattern` syntax
 finds its targets by a regular expression with a group `target`, and a `keys` syntax reads the
@@ -1444,6 +1482,12 @@ segments of path characters, each closing on no period.
 * **Type:**
   A path written alone
 
+### anagraphe_read._references.syntaxes.BARE_PATH *= re.compile('(?<![\\\\w./~:%@+\\\\\\\\-])(?P<path>(?:\\\\.{1,2}/)\*[\\\\w~@+%-](?:[\\\\w.~@+%-]\*[\\\\w~@+%-])?(?:/[\\\\w~@+%-](?:[\\\\w.~@+%-]\*[\\\\w~@+%-])?)\*/?)(?P<fragment>#[\\\\w^%-]+)?')*
+
+A bare path in any text, opening on no character of a path or of a URL, with an optional
+fragment. Each segment closes on no period, so that a path closing a sentence leaves its period
+out. The move rewrites these paths, and the mentions of a file report them.
+
 ### anagraphe_read._references.syntaxes.LATEX_COMMANDS *= '\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'*
 
 The commands of LaTeX naming a file, capturing a target written without a macro.
@@ -1460,13 +1504,25 @@ The keys of a syntax; a built-in syntax admits only the keys that redefine it.
 
 The resolved tag of a YAML string scalar.
 
+### anagraphe_read._references.syntaxes.RECORD_TYPES *= frozenset({'json', 'md', 'toml', 'yaml', 'yml'})*
+
+a note, read through its frontmatter, and
+a YAML, JSON or TOML document.
+
+* **Type:**
+  The types of the records whose fields `x-path` marks
+
+### anagraphe_read._references.syntaxes.NOTE_SUFFIX *= '.md'*
+
+The suffix of a note, whose fields are written in its frontmatter.
+
 ### *exception* anagraphe_read._references.syntaxes.ExtractionError
 
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
 Report a file whose syntax prevents the extraction of its references.
 
-### *class* anagraphe_read._references.syntaxes.Candidate(start, raw, exact=True, link=None)
+### *class* anagraphe_read._references.syntaxes.Candidate(start, raw, exact=True, link=None, styles=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1482,15 +1538,24 @@ One candidate pointer: its offset, its raw target, and the syntax of a link held
 
 The link syntax of a value of a field, `markdown` or `wikilink`, None for the syntax itself.
 
+#### styles *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[Style, ...]* *= ()*
+
+The path styles that the schema of the record fixes for the field, empty for the conventions.
+
 ### anagraphe_read._references.syntaxes.shaped(token)
 
 Whether a token can be a path: it holds a slash, or names a file with a suffix.
 
+A suffix names a format, so it holds a letter: a number such as `1.5`, which a drawing may
+repeat millions of times, names no file.
+
 ### Examples
 
 ```pycon
->>> [shaped(token) for token in ("folder", "a.md", "folder/", "m/a.md")]
-[False, True, True, True]
+>>> [shaped(token) for token in ("folder", "a.md", "folder/", "m/a.md", "data.h5")]
+[False, True, True, True, True]
+>>> [shaped(token) for token in ("1.5", "2.0.1", "1.5-2.5", "m/1.5")]
+[False, False, False, True]
 ```
 
 ### anagraphe_read._references.syntaxes.blank(match)
@@ -1639,23 +1704,77 @@ The values of declared keys of a YAML, JSON or TOML document, at any depth.
 
 Yield the candidates of the declared keys of a document, read by the suffix of its file.
 
-### anagraphe_read._references.syntaxes.BUILT_IN *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'code': CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), 'latex': PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'cls', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), 'markdown': MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), 'wikilink': WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True)}*
+### anagraphe_read._references.syntaxes.locate(text, value, start, end, form=Form.PATH)
+
+Yield the candidate of one value of a field, written between two offsets of a text, located at
+the characters spelling its target; an empty value, and a value of the form `link` holding no
+link, yield none.
+
+### Examples
+
+```pycon
+>>> text = "source: 'notes/a.md'\n"
+>>> list(locate(text, "notes/a.md", 8, 20))
+[Candidate(start=9, raw='notes/a.md', exact=True, link=None, styles=())]
+```
+
+### *class* anagraphe_read._references.syntaxes.RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The string values of the fields that the schema of a record marks by `x-path`.
+
+A record names its contract under the binding key at the top level of its fields, in the
+frontmatter of a note or at the top level of a document. A value is a bare path, with an
+optional fragment, and resolves under the styles of its mark instead of the path styles of the
+conventions. A record that cannot be parsed, or names no contract of the registry, yields no
+candidate, since the check of the targets reports it.
+
+#### name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= 'record-path'*
+
+#### condition *: Condition* *= Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=())*
+
+#### omit *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ()*
+
+#### reports_unresolved *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
+
+#### encoded *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+#### enabled *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
+
+#### schemas *: SchemaPaths | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The path fields of the contracts of the schema registry; None without a registry.
+
+#### find(text)
+
+#### find_in(rel, text)
+
+Yield the candidates of the marked fields of a record, in the order of its text.
+
+### anagraphe_read._references.syntaxes.BUILT_IN *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]* *= {'code': CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), 'latex': PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), 'markdown': MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), 'record-path': RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None), 'wikilink': WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True)}*
 
 The built-in syntaxes, by name.
 
-### *class* anagraphe_read._references.syntaxes.Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'cls', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True)), metadata=None)
+### *class* anagraphe_read._references.syntaxes.Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The enabled syntaxes of a repository, built-in and declared, in their order.
 
-#### items *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Any](https://docs.python.org/3/library/typing.html#typing.Any), ...]* *= (MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'cls', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True))*
+#### items *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Any](https://docs.python.org/3/library/typing.html#typing.Any), ...]* *= (MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None))*
 
 #### metadata *: [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 #### covering(rel)
 
-Return the enabled syntaxes whose condition holds for a file.
+Return the enabled syntaxes whose condition holds for a file, a syntax of the records
+only with a schema registry.
+
+#### schema_problems()
+
+Return the invalid marks `x-path` of the schemas that an enabled syntax of the records
+reads, every contract of its registry read.
 
 #### names()
 
@@ -1665,9 +1784,12 @@ Return the names of every syntax, enabled or not.
 
 Return the names of the syntaxes reporting a target that names no file, by default.
 
-### anagraphe_read._references.syntaxes.parse_syntaxes(value, field_name, metadata=None)
+### anagraphe_read._references.syntaxes.parse_syntaxes(value, field_name, metadata=None, schemas=None)
 
 Parse the syntaxes: redefinitions of the built-in ones, and new ones by name.
+
+`schemas` reads the path fields of the contracts of the schema registry, for the syntax
+`record-path`, which reads no file without them.
 
 ### *class* anagraphe_read._references.syntaxes.Found(reference, syntax, reports_unresolved)
 
@@ -1701,7 +1823,9 @@ The rules cascade: the built-in rules come first, then each declared rule in its
 matching rule overrides the keys that it sets. The built-in rules admit every syntax, the style
 `relative` in the content of a file and the style `root` in its metadata, both styles for a
 backticked path, the styles `document` and `relative` for LaTeX, and leave the strictness to
-each syntax. A condition may also name the syntaxes of the pointers to which its rule applies.
+each syntax. A condition may also name the syntaxes of the pointers to which its rule applies. A
+rule governs the syntax `record-path` only when its condition names it, since the schema of a
+record, not the conventions of the files, fixes the meaning of its fields.
 
 ### Examples
 
@@ -1760,7 +1884,8 @@ A condition, and the keys that it sets, None for a key that it leaves.
 
 #### syntaxes *: [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= frozenset({})*
 
-The syntaxes of the pointers to which the rule applies, empty for every syntax.
+The syntaxes of the pointers to which the rule applies, empty for every syntax but
+`record-path`, which a rule governs only by naming it.
 
 #### formats *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...] | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
@@ -1771,6 +1896,15 @@ The syntaxes of the pointers to which the rule applies, empty for every syntax.
 #### holds(rel, region, syntax, metadata)
 
 Whether a reference of a file, in a region and a syntax, meets the condition of the rule.
+
+### Examples
+
+```pycon
+>>> ConventionRule().holds("a.md", Region.CONTENT, "markdown", None)
+True
+>>> ConventionRule().holds("a.yml", Region.CONTENT, "record-path", None)
+False
+```
 
 ### anagraphe_read._references.conventions.BUILT_IN *= (ConventionRule(condition=Condition(patterns=(), types=frozenset(), filters=()), regions=frozenset(), syntaxes=frozenset(), formats=None, styles=(Style(kind=<StyleKind.RELATIVE: 'relative'>, folder=''),), strict=None), ConventionRule(condition=Condition(patterns=(), types=frozenset(), filters=()), regions=frozenset({<Region.METADATA: 'metadata'>}), syntaxes=frozenset(), formats=None, styles=(Style(kind=<StyleKind.ROOT: 'root'>, folder=''),), strict=None), ConventionRule(condition=Condition(patterns=(), types=frozenset(), filters=()), regions=frozenset(), syntaxes=frozenset({'code'}), formats=None, styles=(Style(kind=<StyleKind.RELATIVE: 'relative'>, folder=''), Style(kind=<StyleKind.ROOT: 'root'>, folder='')), strict=None), ConventionRule(condition=Condition(patterns=(), types=frozenset(), filters=()), regions=frozenset(), syntaxes=frozenset({'latex'}), formats=None, styles=(Style(kind=<StyleKind.DOCUMENT: 'document'>, folder=''), Style(kind=<StyleKind.RELATIVE: 'relative'>, folder='')), strict=None))*
 
@@ -1792,9 +1926,25 @@ The cascade of the rules of a repository.
 
 Return the convention of a reference of a file, written in a region and a syntax.
 
+#### of_reference(reference, syntax)
+
+Return the convention of a reference found by a syntax, its path styles replaced by the
+styles that the schema of its record fixes, when it fixes some.
+
 #### bases()
 
 Return the folders of the styles `base` that a rule declares.
+
+### anagraphe_read._references.conventions.parse_style(value, field_name)
+
+Parse one path style: a style name, or a mapping `{base: folder}`.
+
+### Examples
+
+```pycon
+>>> str(parse_style("root", "path")), str(parse_style({"base": "/docs/"}, "path"))
+('root', 'base docs')
+```
 
 ### anagraphe_read._references.conventions.parse_conventions(value, field_name, names)
 
@@ -1815,7 +1965,7 @@ or `.tex` for LaTeX.
 
 The suffix that a wikilink may omit.
 
-### *class* anagraphe_read._references.resolution.Resolution(resolved=<factory>, outside=None, ambiguous=(), unevaluated=False)
+### *class* anagraphe_read._references.resolution.Resolution(resolved=<factory>, outside=None, ambiguous=(), unevaluated=False, tried=(), sought=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1837,6 +1987,16 @@ The files named by the end of the path when it names several of them.
 
 Whether a LaTeX graphic is searched through a folder that the reader cannot locate, so
 that a graphic naming no file is not known to be missing.
+
+#### tried *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[Style, ...]* *= ()*
+
+The styles under which the path was sought, in the order of the styles tried.
+
+#### sought *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ()*
+
+The repository-relative paths sought under these styles, before the completion by an
+omitted suffix, each named once; a path leaving the repository and an end of a path are not
+listed.
 
 #### *property* cited *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
@@ -1887,7 +2047,8 @@ The style `shortest` is tried for a wikilink, and for another format only when t
 convention admits it, since a Markdown viewer resolves no end of a path. A target holding
 only a fragment names its own file. A path opening on `../` resolves
 only from the folder of its file. A path opening on `./` resolves from the root without
-that prefix.
+that prefix. Each admitted style `base` is tried besides the declared base folders, since
+the schema of a record may name a folder of its own.
 
 ### Examples
 
@@ -1905,16 +2066,22 @@ that prefix.
 (['relative'], ['root'], ['absolute'])
 >>> styles("target", "wikilink", (".md",))
 ['shortest']
+>>> reference = Reference("a/note.md", 1, 1, "gone.md")
+>>> [str(style) for style in resolver.resolve(reference, Target.parse("gone.md")).tried]
+['relative', 'root']
+>>> resolver.resolve(reference, Target.parse("gone.md")).sought
+('a/gone.md', 'gone.md')
 ```
 
 The section `references` of `anagraphe.yml`, as the read side reads it.
 
 The read side parses the part of the section that finds and resolves the pointers of a file: the
 files left unread, the URL schemes resolved outside the repository, the syntaxes, and the
-conventions. The command line of Anagraphe parses the rest of the section, which only its check
+conventions. The syntax `record-path` reads the fields that the schemas of the record contracts
+mark by `x-path`, through the schema registry of the records that another section declares. The command line of Anagraphe parses the rest of the section, which only its check
 reads: the fragments, the unlinkable files and the ignored kinds.
 
-### anagraphe_read._references.configuration.SECTION_KEYS *= frozenset({'conventions', 'exclude', 'fragments', 'ignore', 'schemes', 'syntaxes', 'unlinkable'})*
+### anagraphe_read._references.configuration.SECTION_KEYS *= frozenset({'build_products', 'conventions', 'exclude', 'fragments', 'ignore', 'schemes', 'syntaxes', 'unlinkable'})*
 
 The keys of the section `references`.
 
@@ -1926,7 +2093,7 @@ The retired keys of the section, each with the declaration that replaces it.
 
 The URL schemes resolved outside the repository when the section declares none.
 
-### *class* anagraphe_read._references.configuration.ReadReferences(exemptions=Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset(), local=frozenset()), schemes=frozenset({'http', 'https', 'mailto'}), syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'cls', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True)), metadata=None), conventions=Conventions(rules=(), metadata=None), metadata=None)
+### *class* anagraphe_read._references.configuration.ReadReferences(exemptions=Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset(), local=frozenset()), schemes=frozenset({'http', 'https', 'mailto'}), syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None), conventions=Conventions(rules=(), metadata=None), metadata=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1938,7 +2105,7 @@ The part of the section `references` that finds and resolves the pointers of a f
 
 The URL schemes resolved outside the repository, in lowercase.
 
-#### syntaxes *: Syntaxes* *= Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'cls', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True)), metadata=None)*
+#### syntaxes *: Syntaxes* *= Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None)*
 
 #### conventions *: Conventions* *= Conventions(rules=(), metadata=None)*
 
@@ -1946,9 +2113,13 @@ The URL schemes resolved outside the repository, in lowercase.
 
 The metadata of each file, read from its declared source.
 
-### anagraphe_read._references.configuration.parse_read_section(root, raw, shared, metadata=None, field='references')
+### anagraphe_read._references.configuration.parse_read_section(root, raw, shared, metadata=None, field='references', records=None)
 
 Validate the keys of the section `references`, and resolve its read side.
+
+`records` names the schema registry of the records and their binding key, through which the
+syntax `record-path` finds the fields marked by `x-path`; without it, the syntax reads no
+file.
 
 * **Raises:**
   [**ConfigurationError**](read-interface.md#anagraphe_read.ConfigurationError) – If the section holds a retired or an unknown key, or an invalid syntax, convention,
@@ -1959,6 +2130,10 @@ The pointers of one file: each target that a syntax finds there, resolved to the
 A candidate that names a file is a pointer. A candidate that names no file is a pointer only when
 its syntax reports unresolved targets for that file, as `anagraphe refs check` decides, since a
 code span or a string of code may hold a path that is an example or a command.
+
+The mentions of a file are wider: every candidate of a syntax, whether or not it names a file,
+and every bare path, each with the paths of the repository that it may name, as a move reads
+them. A check that a text no longer names a path reads the mentions.
 
 ### *class* anagraphe_read._references.pointers.Pointer(source, line, column, raw, syntax, region, target, named=None)
 
@@ -2006,6 +2181,54 @@ from the folder of the citing file for a relative link, normalized, or the path 
 for a root link. None for a URL, a path that leaves the repository, or a shortest-path link,
 such as a wikilink, that names no existing file.
 
+### *class* anagraphe_read._references.pointers.Mention(source, line, column, raw, syntax, region, target, readings)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One path written in a file, in a syntax or bare, and the paths of the repository that it
+may name.
+
+A mention is any target that a syntax finds, whether or not a file lies there and whatever the
+strictness of the syntax, or a bare path of any text file, as `anagraphe move` rewrites it.
+
+#### source *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The repository-relative POSIX path of the file holding the mention.
+
+#### line *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The line of the mention, counted from 1.
+
+#### column *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The column of the first character of the mention, counted from 1, in code points.
+
+#### raw *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The mention as written, with its fragment.
+
+#### syntax *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The syntax that found it, as for [`Pointer`](read-interface.md#anagraphe_read.Pointer), or `bare` for a bare path.
+
+#### region *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+`metadata` or `content`, as for [`Pointer`](read-interface.md#anagraphe_read.Pointer).
+
+#### target *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+The repository-relative POSIX path of the file or the folder named, when one exists.
+
+#### readings *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+
+the target alone when it
+exists; otherwise every reading that a move tries, from the folder of the file, from the root,
+from each base folder and from each folder searched by LaTeX, without repetition. Empty for a
+mention whose every reading leaves the repository.
+
+* **Type:**
+  The repository-relative POSIX paths that the mention may name
+
 ### *class* anagraphe_read._references.pointers.PointerReader(root, section)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -2018,6 +2241,15 @@ Return the pointers of one repository-relative file, in the order of its syntaxe
 
 A file that cannot be read, or that a syntax of keys cannot parse, holds no pointer of
 that syntax.
+
+#### mentions(rel)
+
+Return the mentions of one repository-relative file, in the order of their positions.
+
+The syntaxes are those covering the file, and the Markdown links and wikilinks in every
+text file, as a move reads them; a bare path then counts where no syntax took its span, so
+each written path is one mention. A file that cannot be read holds no mention, and a syntax
+that cannot parse the file finds none there.
 
 Issues located in the files of a repository, and the report of one check, shared by every subpackage.
 

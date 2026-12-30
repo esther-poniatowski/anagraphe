@@ -2,8 +2,7 @@
 
 # Read Interface
 
-The module `anagraphe_read` is the public interface of the read distribution `anagraphe-read`; its
-`__all__` lists every public name.
+The module `anagraphe_read` is the public interface of the read distribution `anagraphe-read`; its `__all__` lists every public name.
 
 <a id="module-anagraphe_read"></a>
 
@@ -43,6 +42,15 @@ The sections of `anagraphe.yml` that the read side reads, None for each section 
 
 A repository without a configuration file reads as the empty configuration, `Configuration()`.
 
+<a id="anagraphe_read.Configuration.targets"></a>
+
+#### targets *: TargetConfig | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+the records whose targets are read, and their schema registry.
+
+* **Type:**
+  The section `targets`
+
 <a id="anagraphe_read.Configuration.bindings"></a>
 
 #### bindings *: BindingConfig | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
@@ -51,24 +59,6 @@ the key of each role, and the files that must be bound.
 
 * **Type:**
   The section `bindings`
-
-<a id="anagraphe_read.Configuration.exclusions"></a>
-
-#### exclusions *: Exemptions | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The files that every section excludes, declared under `exclude`.
-
-<a id="anagraphe_read.Configuration.indexes"></a>
-
-#### indexes *: IndexReading | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The section `indexes`, as far as it binds the keys of the fields and places the types.
-
-<a id="anagraphe_read.Configuration.metadata"></a>
-
-#### metadata *: MetadataReader | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The metadata of each file, read from the source that the repository declares for it.
 
 <a id="anagraphe_read.Configuration.records"></a>
 
@@ -79,11 +69,11 @@ the place of the record registry.
 * **Type:**
   The section `records`
 
-<a id="anagraphe_read.Configuration.references"></a>
+<a id="anagraphe_read.Configuration.resolution"></a>
 
-#### references *: ReadReferences | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+#### resolution *: ResolutionConfig* *= ResolutionConfig(repositories={}, clones={}, machine_file=None, config=None)*
 
-The section `references`, as far as it finds and resolves pointers.
+The repositories that the targets name besides the submodules, and their local clones.
 
 <a id="anagraphe_read.Configuration.repository"></a>
 
@@ -92,26 +82,42 @@ The section `references`, as far as it finds and resolves pointers.
 The override of the identifier of the repository and its former identifiers; None when the
 section `repository` is left out.
 
-<a id="anagraphe_read.Configuration.resolution"></a>
+<a id="anagraphe_read.Configuration.metadata"></a>
 
-#### resolution *: ResolutionConfig* *= ResolutionConfig(repositories={}, clones={}, machine_file=None, config=None)*
+#### metadata *: MetadataReader | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
-The repositories that the targets name besides the submodules, and their local clones.
+The metadata of each file, read from the source that the repository declares for it.
 
-<a id="anagraphe_read.Configuration.targets"></a>
+<a id="anagraphe_read.Configuration.exclusions"></a>
 
-#### targets *: TargetConfig | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+#### exclusions *: Exemptions | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
-the records whose targets are read, and their schema registry.
+The files that every section excludes, declared under `exclude`.
 
-* **Type:**
-  The section `targets`
+<a id="anagraphe_read.Configuration.references"></a>
+
+#### references *: ReadReferences | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The section `references`, as far as it finds and resolves pointers.
+
+<a id="anagraphe_read.Configuration.indexes"></a>
+
+#### indexes *: IndexReading | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The section `indexes`, as far as it binds the keys of the fields and places the types.
 
 <a id="anagraphe_read.Configuration.document"></a>
 
 #### document *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Any](https://docs.python.org/3/library/typing.html#typing.Any)]*
 
 The mapping read from the file, which also holds the sections of the command line.
+
+<a id="anagraphe_read.Configuration.record_schemas"></a>
+
+#### *property* record_schemas *: RecordSchemas | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the schema registry of the records and their binding key, as the section
+`targets` declares them, else as the section `bindings` does; None when neither does.
 
 <a id="anagraphe_read.ConfigurationError"></a>
 
@@ -132,54 +138,11 @@ A repository opened for reading: its identity, its targets, its records and its 
 [`open_repository()`](#anagraphe_read.open_repository) builds a repository. Every operation reads the files of the root, or
 the selected states of other repositories through the provider; none writes a file.
 
-<a id="anagraphe_read.Repository.binding"></a>
+<a id="anagraphe_read.Repository.root"></a>
 
-#### *property* binding *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+#### *property* root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)*
 
-Return the key of a record naming its contract, `_schema` by default.
-
-<a id="anagraphe_read.Repository.bindings"></a>
-
-#### bindings(path, role)
-
-Return the values bound to a text for a role, resolved along the directory chain.
-
-* **Parameters:**
-  * **path** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The path of the text, relative to the root, written with `/`.
-  * **role** ([*Role*](#anagraphe_read.Role)) – The role, with its merge rule.
-* **Raises:**
-  * [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the configuration declares no section `bindings`, or no key for the role.
-  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
-
-<a id="anagraphe_read.Repository.configuration"></a>
-
-#### *property* configuration *: [Configuration](#anagraphe_read.Configuration)*
-
-Return the sections of `anagraphe.yml` that the read side reads.
-
-<a id="anagraphe_read.Repository.exempt"></a>
-
-#### exempt(path)
-
-Return whether the shared exclusions leave a repository-relative file out.
-
-The shared exclusions are the hidden paths, the top-level `exclude` of the
-configuration, and the paths that Git ignores when the configuration says so.
-
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
-
-<a id="anagraphe_read.Repository.field_key"></a>
-
-#### field_key(name)
-
-Return the key of the members that holds a field of the index protocol.
-
-The key is the one that `indexes.field_keys` binds, else the name of the field, and
-`aliases` for the field `title`. A field that the configuration removes has no key.
-
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the name is no field of the index protocol.
+Return the root of the repository, resolved.
 
 <a id="anagraphe_read.Repository.identity"></a>
 
@@ -193,40 +156,29 @@ source of the identifier and its problems.
 * **Type:**
   Return the identity of the repository
 
-<a id="anagraphe_read.Repository.index_type"></a>
+<a id="anagraphe_read.Repository.configuration"></a>
 
-#### index_type(path)
+#### *property* configuration *: [Configuration](#anagraphe_read.Configuration)*
 
-Return the name of the type of the index at a repository-relative path.
+Return the sections of `anagraphe.yml` that the read side reads.
 
-The type is the one that the first matching glob of `indexes.index_type_locations`
-fixes, else the `index_type` that the index declares when it names a loaded type, else
-`indexes.default_index_type`, else the built-in type `plain`. A repository without the
-section `indexes` loads no type, so each index takes `plain`. The key `index_type`
-belongs to the index itself, so no field key rebinds it.
+<a id="anagraphe_read.Repository.roles"></a>
 
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
+#### *property* roles *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 
-<a id="anagraphe_read.Repository.metadata"></a>
+Return the roles that the section `bindings` declares, none without the section.
 
-#### metadata(path)
+<a id="anagraphe_read.Repository.resolve"></a>
 
-Return the metadata of one file, read from the source that the configuration declares.
+#### resolve(target)
 
-The source is the frontmatter of a note, the top-level mapping or the declared key paths
-of a document, the built-in sources without a declaration. A file that holds no metadata,
-or cannot be read, yields an empty mapping.
+Return the state, and the registered record, of a target.
+
+A target of the repository itself, or of one of its former identifiers, resolves to the
+outcome `local`, which the reader resolves in its own working tree.
 
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
-
-<a id="anagraphe_read.Repository.metadata_schema"></a>
-
-#### *property* metadata_schema *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
-
-Return the file of the JSON Schema of the metadata of the files, which
-`indexes.metadata_schema` names, None without the key.
+  [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the resolution context selects two states of one repository, or names the root.
 
 <a id="anagraphe_read.Repository.read"></a>
 
@@ -241,17 +193,18 @@ Return the verified bytes of the record of a resolved target.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the resolution places no record.
 
-<a id="anagraphe_read.Repository.records"></a>
+<a id="anagraphe_read.Repository.bindings"></a>
 
-#### records()
+#### bindings(path, role)
 
-Return every record of the repository, in the sorted order of the walk.
+Return the values bound to a text for a role, resolved along the directory chain.
 
-The walk excludes the files that the configuration exempts, the record registry, and the
-files of nested repositories.
-
+* **Parameters:**
+  * **path** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The path of the text, relative to the root, written with `/`.
+  * **role** ([*Role*](#anagraphe_read.Role)) – The role, with its merge rule.
 * **Raises:**
-  [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the configuration declares no section `targets`.
+  * [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the configuration declares no section `bindings`, or no key for the role.
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
 <a id="anagraphe_read.Repository.references"></a>
 
@@ -268,29 +221,87 @@ unresolved targets, as `anagraphe refs check` decides.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.resolve"></a>
+<a id="anagraphe_read.Repository.mentions"></a>
 
-#### resolve(target)
+#### mentions(path)
 
-Return the state, and the registered record, of a target.
+Return the paths written in one file, each with the paths that it may name.
 
-A target of the repository itself, or of one of its former identifiers, resolves to the
-outcome `local`, which the reader resolves in its own working tree.
+A mention is every candidate of the syntaxes of the section `references`, the built-in
+ones without it, and of the Markdown links and wikilinks, whether or not it names a file
+and whatever the strictness of its syntax, and every bare path where no syntax took its
+span, as `anagraphe move` reads them. A mention naming an existing file or folder names
+it alone; otherwise its readings are every path that a move tries for it.
+
+* **Parameters:**
+  **path** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The path of the file, relative to the root, written with `/`.
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
+
+<a id="anagraphe_read.Repository.metadata"></a>
+
+#### metadata(path)
+
+Return the metadata of one file, read from the source that the configuration declares.
+
+The source is the frontmatter of a note, the top-level mapping or the declared key paths
+of a document, the built-in sources without a declaration. A file that holds no metadata,
+or cannot be read, yields an empty mapping.
 
 * **Raises:**
-  [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the resolution context selects two states of one repository, or names the root.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.roles"></a>
+<a id="anagraphe_read.Repository.index_type"></a>
 
-#### *property* roles *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+#### index_type(path)
 
-Return the roles that the section `bindings` declares, none without the section.
+Return the name of the type of the index at a repository-relative path.
 
-<a id="anagraphe_read.Repository.root"></a>
+The type is the one that the first matching glob of `indexes.index_type_locations`
+fixes, else the `index_type` that the index declares when it names a loaded type, else
+`indexes.default_index_type`, else the built-in type `plain`. A repository without the
+section `indexes` loads no type, so each index takes `plain`. The key `index_type`
+belongs to the index itself, so no field key rebinds it.
 
-#### *property* root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)*
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-Return the root of the repository, resolved.
+<a id="anagraphe_read.Repository.field_key"></a>
+
+#### field_key(name)
+
+Return the key of the members that holds a field of the index protocol.
+
+The key is the one that `indexes.field_keys` binds, else the name of the field, and
+`aliases` for the field `title`. A field that the configuration removes has no key.
+
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the name is no field of the index protocol.
+
+<a id="anagraphe_read.Repository.metadata_schema"></a>
+
+#### *property* metadata_schema *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the file of the JSON Schema of the metadata of the files, which
+`indexes.metadata_schema` names, None without the key.
+
+<a id="anagraphe_read.Repository.exempt"></a>
+
+#### exempt(path)
+
+Return whether the shared exclusions leave a repository-relative file out.
+
+The shared exclusions are the hidden paths, the top-level `exclude` of the
+configuration, and the paths that Git ignores when the configuration says so.
+
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
+
+<a id="anagraphe_read.Repository.binding"></a>
+
+#### *property* binding *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+Return the key of a record naming its contract, `_schema` by default.
 
 <a id="anagraphe_read.Repository.schema_registry"></a>
 
@@ -299,6 +310,18 @@ Return the root of the repository, resolved.
 Return the schema registry through which a record reaches the schema of its contract,
 None when the section `targets` declares none.
 
+<a id="anagraphe_read.Repository.records"></a>
+
+#### records()
+
+Return every record of the repository, in the sorted order of the walk.
+
+The walk excludes the files that the configuration exempts, the record registry, and the
+files of nested repositories.
+
+* **Raises:**
+  [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the configuration declares no section `targets`.
+
 <a id="anagraphe_read.RecordFile"></a>
 
 ### *class* anagraphe_read.RecordFile(path, contract, data, identifier=None, problem=None, root=PosixPath('.'))
@@ -306,33 +329,6 @@ None when the section `targets` declares none.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A record of the repository read as a file: its path, the contract that it names, its data.
-
-<a id="anagraphe_read.RecordFile.identifier"></a>
-
-#### identifier *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The identifier of the record when its schema declares the field by `x-identifier` and the
-record holds a string there, None otherwise.
-
-<a id="anagraphe_read.RecordFile.position"></a>
-
-#### position(path)
-
-Return the line and the column, from 1, where the node at a positional path opens.
-
-A step that leaves the data, such as the name of a missing field, stops at the closest
-existing ancestor. The data as a whole, and a file that cannot be composed, have no
-position.
-
-<a id="anagraphe_read.RecordFile.problem"></a>
-
-#### problem *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-Why the record cannot be read, None when it can.
-
-<a id="anagraphe_read.RecordFile.root"></a>
-
-#### root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)* *= PosixPath('.')*
 
 <a id="anagraphe_read.RecordFile.path"></a>
 
@@ -352,6 +348,99 @@ The value of the binding key of the record, None when the record names no contra
 
 The frontmatter of a note, or the top-level mapping of a document; empty when it holds none.
 
+<a id="anagraphe_read.RecordFile.identifier"></a>
+
+#### identifier *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The identifier of the record when its schema declares the field by `x-identifier` and the
+record holds a string there, None otherwise.
+
+<a id="anagraphe_read.RecordFile.problem"></a>
+
+#### problem *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+Why the record cannot be read, None when it can.
+
+<a id="anagraphe_read.RecordFile.root"></a>
+
+#### root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)* *= PosixPath('.')*
+
+<a id="anagraphe_read.RecordFile.position"></a>
+
+#### position(path)
+
+Return the line and the column, from 1, where the node at a positional path opens.
+
+A step that leaves the data, such as the name of a missing field, stops at the closest
+existing ancestor. The data as a whole, and a file that cannot be composed, have no
+position.
+
+<a id="anagraphe_read.Mention"></a>
+
+### *class* anagraphe_read.Mention(source, line, column, raw, syntax, region, target, readings)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One path written in a file, in a syntax or bare, and the paths of the repository that it
+may name.
+
+A mention is any target that a syntax finds, whether or not a file lies there and whatever the
+strictness of the syntax, or a bare path of any text file, as `anagraphe move` rewrites it.
+
+<a id="anagraphe_read.Mention.source"></a>
+
+#### source *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The repository-relative POSIX path of the file holding the mention.
+
+<a id="anagraphe_read.Mention.line"></a>
+
+#### line *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The line of the mention, counted from 1.
+
+<a id="anagraphe_read.Mention.column"></a>
+
+#### column *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+The column of the first character of the mention, counted from 1, in code points.
+
+<a id="anagraphe_read.Mention.raw"></a>
+
+#### raw *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The mention as written, with its fragment.
+
+<a id="anagraphe_read.Mention.syntax"></a>
+
+#### syntax *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+The syntax that found it, as for [`Pointer`](#anagraphe_read.Pointer), or `bare` for a bare path.
+
+<a id="anagraphe_read.Mention.region"></a>
+
+#### region *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+`metadata` or `content`, as for [`Pointer`](#anagraphe_read.Pointer).
+
+<a id="anagraphe_read.Mention.target"></a>
+
+#### target *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+The repository-relative POSIX path of the file or the folder named, when one exists.
+
+<a id="anagraphe_read.Mention.readings"></a>
+
+#### readings *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+
+the target alone when it
+exists; otherwise every reading that a move tries, from the folder of the file, from the root,
+from each base folder and from each folder searched by LaTeX, without repetition. Empty for a
+mention whose every reading leaves the repository.
+
+* **Type:**
+  The repository-relative POSIX paths that the mention may name
+
 <a id="anagraphe_read.Pointer"></a>
 
 ### *class* anagraphe_read.Pointer(source, line, column, raw, syntax, region, target, named=None)
@@ -359,17 +448,6 @@ The frontmatter of a note, or the top-level mapping of a document; empty when it
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One target written in a file, and the file of the repository that it names.
-
-<a id="anagraphe_read.Pointer.named"></a>
-
-#### named *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The repository-relative POSIX path that the target names under the conventions of the
-repository, whether or not a file lies there. For an existing file, it equals `target`.
-Otherwise, it is the path read under the first admitted style that applies, such as the path
-from the folder of the citing file for a relative link, normalized, or the path from the root
-for a root link. None for a URL, a path that leaves the repository, or a shortest-path link,
-such as a wikilink, that names no existing file.
 
 <a id="anagraphe_read.Pointer.source"></a>
 
@@ -416,6 +494,17 @@ frontmatter, `content` otherwise.
 The repository-relative POSIX path of the file named, without fragment; None when the target
 names no file of the repository, carries a URL scheme, or lies outside it.
 
+<a id="anagraphe_read.Pointer.named"></a>
+
+#### named *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The repository-relative POSIX path that the target names under the conventions of the
+repository, whether or not a file lies there. For an existing file, it equals `target`.
+Otherwise, it is the path read under the first admitted style that applies, such as the path
+from the folder of the citing file for a relative link, normalized, or the path from the root
+for a root link. None for a URL, a path that leaves the repository, or a shortest-path link,
+such as a wikilink, that names no existing file.
+
 <a id="anagraphe_read.open_repository"></a>
 
 ### anagraphe_read.open_repository(root, \*, config=None, provider=None)
@@ -456,16 +545,6 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The identity of a repository, the source of its identifier, and its warnings.
 
-<a id="anagraphe_read.Identity.problems"></a>
-
-#### problems *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IdentityProblem, ...]* *= ()*
-
-<a id="anagraphe_read.Identity.retired"></a>
-
-#### retired *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ()*
-
-The former identifiers of the repository.
-
 <a id="anagraphe_read.Identity.id"></a>
 
 #### id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
@@ -475,6 +554,16 @@ The identifier, None when the repository has no identity.
 <a id="anagraphe_read.Identity.source"></a>
 
 #### source *: IdentitySource*
+
+<a id="anagraphe_read.Identity.retired"></a>
+
+#### retired *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]* *= ()*
+
+The former identifiers of the repository.
+
+<a id="anagraphe_read.Identity.problems"></a>
+
+#### problems *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IdentityProblem, ...]* *= ()*
 
 <a id="anagraphe_read.InvalidTarget"></a>
 
@@ -528,12 +617,6 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Where a resolved target lies: its repository, the selected commit, and the record path.
 
-<a id="anagraphe_read.Provenance.path"></a>
-
-#### path *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The registered path of the record, None for a target naming the repository itself.
-
 <a id="anagraphe_read.Provenance.repository"></a>
 
 #### repository *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
@@ -542,6 +625,12 @@ The registered path of the record, None for a target naming the repository itsel
 
 #### commit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
+<a id="anagraphe_read.Provenance.path"></a>
+
+#### path *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The registered path of the record, None for a target naming the repository itself.
+
 <a id="anagraphe_read.RecordRead"></a>
 
 ### *class* anagraphe_read.RecordRead(provenance, data, findings=(), record=None)
@@ -549,6 +638,16 @@ The registered path of the record, None for a target naming the repository itsel
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The outcome of `read`: the bytes of the record with their provenance, and its findings.
+
+<a id="anagraphe_read.RecordRead.provenance"></a>
+
+#### provenance *: [Provenance](#anagraphe_read.Provenance)*
+
+<a id="anagraphe_read.RecordRead.data"></a>
+
+#### data *: [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+The bytes of the record, None when the provider returns no file.
 
 <a id="anagraphe_read.RecordRead.findings"></a>
 
@@ -567,16 +666,6 @@ The record parsed from its bytes, None when they are not a readable record.
 Whether the record is read and holds the identifier, the unit and an admitted
 contract.
 
-<a id="anagraphe_read.RecordRead.provenance"></a>
-
-#### provenance *: [Provenance](#anagraphe_read.Provenance)*
-
-<a id="anagraphe_read.RecordRead.data"></a>
-
-#### data *: [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [None](https://docs.python.org/3/builtins/constants.html#None)*
-
-The bytes of the record, None when the provider returns no file.
-
 <a id="anagraphe_read.Resolution"></a>
 
 ### *class* anagraphe_read.Resolution(target, outcome, findings=(), entry=None, record=None)
@@ -588,26 +677,6 @@ The outcome of `resolve`: the target followed to its current names, and its find
 The findings of a resolved target are warnings of a rename; the finding of an unresolved
 target names why it stops.
 
-<a id="anagraphe_read.Resolution.entry"></a>
-
-#### entry *: Entry | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-<a id="anagraphe_read.Resolution.findings"></a>
-
-#### findings *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Finding](#anagraphe_read.Finding), ...]* *= ()*
-
-<a id="anagraphe_read.Resolution.provenance"></a>
-
-#### *property* provenance *: [Provenance](#anagraphe_read.Provenance) | [None](https://docs.python.org/3/builtins/constants.html#None)*
-
-Return the repository, the commit and the path of a resolved target, None otherwise.
-
-<a id="anagraphe_read.Resolution.record"></a>
-
-#### record *: Entry | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The registered file of the record, for the outcome `record`.
-
 <a id="anagraphe_read.Resolution.target"></a>
 
 #### target *: [Target](#anagraphe_read.Target)*
@@ -615,6 +684,26 @@ The registered file of the record, for the outcome `record`.
 <a id="anagraphe_read.Resolution.outcome"></a>
 
 #### outcome *: [Outcome](#anagraphe_read.Outcome)*
+
+<a id="anagraphe_read.Resolution.findings"></a>
+
+#### findings *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Finding](#anagraphe_read.Finding), ...]* *= ()*
+
+<a id="anagraphe_read.Resolution.entry"></a>
+
+#### entry *: Entry | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="anagraphe_read.Resolution.record"></a>
+
+#### record *: Entry | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The registered file of the record, for the outcome `record`.
+
+<a id="anagraphe_read.Resolution.provenance"></a>
+
+#### *property* provenance *: [Provenance](#anagraphe_read.Provenance) | [None](https://docs.python.org/3/builtins/constants.html#None)*
+
+Return the repository, the commit and the path of a resolved target, None otherwise.
 
 <a id="anagraphe_read.Target"></a>
 
@@ -639,15 +728,27 @@ Traceback (most recent call last):
 anagraphe_read._targets.model.InvalidTarget: a target names a record under id, or a repository under repository
 ```
 
-<a id="anagraphe_read.Target.as_mapping"></a>
+<a id="anagraphe_read.Target.repository"></a>
 
-#### as_mapping()
-
-Return the written form of the target, without its absent keys.
+#### repository *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 <a id="anagraphe_read.Target.id"></a>
 
 #### id *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="anagraphe_read.Target.unit"></a>
+
+#### unit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="anagraphe_read.Target.parse"></a>
+
+#### *classmethod* parse(value)
+
+Read a target from its written form.
+
+* **Raises:**
+  [**InvalidTarget**](#anagraphe_read.InvalidTarget) – If the value is not a mapping, holds another key, names neither a record nor a
+      repository, holds a unit without a record, or holds a component outside its pattern.
 
 <a id="anagraphe_read.Target.names_repository"></a>
 
@@ -662,23 +763,11 @@ Whether the target names a repository itself, rather than a record of it.
 Return the target with its repository filled by the repository holding the citing file;
 unchanged when that repository declares no identifier.
 
-<a id="anagraphe_read.Target.parse"></a>
+<a id="anagraphe_read.Target.as_mapping"></a>
 
-#### *classmethod* parse(value)
+#### as_mapping()
 
-Read a target from its written form.
-
-* **Raises:**
-  [**InvalidTarget**](#anagraphe_read.InvalidTarget) – If the value is not a mapping, holds another key, names neither a record nor a
-      repository, holds a unit without a record, or holds a component outside its pattern.
-
-<a id="anagraphe_read.Target.repository"></a>
-
-#### repository *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-<a id="anagraphe_read.Target.unit"></a>
-
-#### unit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+Return the written form of the target, without its absent keys.
 
 <a id="anagraphe_read.Binding"></a>
 
@@ -687,12 +776,6 @@ Read a target from its written form.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The values bound to a text for a role, with the declarations that supply them.
-
-<a id="anagraphe_read.Binding.bound"></a>
-
-#### *property* bound *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
-
-Whether the text is bound to at least one value.
 
 <a id="anagraphe_read.Binding.role"></a>
 
@@ -711,6 +794,12 @@ the root down to the text under `union`; empty for an unbound text.
 
 * **Type:**
   The declarations that supply the values
+
+<a id="anagraphe_read.Binding.bound"></a>
+
+#### *property* bound *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the text is bound to at least one value.
 
 <a id="anagraphe_read.Merge"></a>
 
@@ -751,13 +840,13 @@ Traceback (most recent call last):
 ValueError: a role is written <tool>.<name>, such as lab.shade: shade
 ```
 
-<a id="anagraphe_read.Role.merge"></a>
-
-#### merge *: [Merge](#anagraphe_read.Merge)* *= 'override'*
-
 <a id="anagraphe_read.Role.name"></a>
 
 #### name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+<a id="anagraphe_read.Role.merge"></a>
+
+#### merge *: [Merge](#anagraphe_read.Merge)* *= 'override'*
 
 <a id="anagraphe_read.Availability"></a>
 
@@ -793,13 +882,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The entry at a path of a state: its bytes, empty for a folder, and its mode.
 
-<a id="anagraphe_read.Blob.mode"></a>
-
-#### mode *: [Mode](#anagraphe_read.Mode)* *= 'file'*
-
 <a id="anagraphe_read.Blob.data"></a>
 
 #### data *: [bytes](https://docs.python.org/3/builtins/stdtypes.html#bytes)*
+
+<a id="anagraphe_read.Blob.mode"></a>
+
+#### mode *: [Mode](#anagraphe_read.Mode)* *= 'file'*
 
 <a id="anagraphe_read.Escaping"></a>
 
@@ -824,6 +913,10 @@ Serve the states declared in memory, each keyed by its commit.
   * **denied** ([*frozenset*](https://docs.python.org/3/builtins/stdtypes.html#frozenset) *[*[*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *]*) – The commits whose access is denied.
   * **invalid** ([*frozenset*](https://docs.python.org/3/builtins/stdtypes.html#frozenset) *[*[*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *]*) – The commits whose bytes fail the verification.
 
+<a id="anagraphe_read.MemoryProvider.states"></a>
+
+#### states *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Blob](#anagraphe_read.Blob)]]*
+
 <a id="anagraphe_read.MemoryProvider.denied"></a>
 
 #### denied *: [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= frozenset({})*
@@ -837,10 +930,6 @@ Serve the states declared in memory, each keyed by its commit.
 #### read(state, path)
 
 Return the entry at `path` of the declared state.
-
-<a id="anagraphe_read.MemoryProvider.states"></a>
-
-#### states *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Blob](#anagraphe_read.Blob)]]*
 
 <a id="anagraphe_read.Missing"></a>
 
@@ -874,6 +963,10 @@ The kind of entry at a path of a state, as a Git tree records it.
 
 #### SUBMODULE *= 'submodule'*
 
+<a id="anagraphe_read.Reading"></a>
+
+### *type* anagraphe_read.Reading *= [Blob](#anagraphe_read.Blob) | [Missing](#anagraphe_read.Missing) | [Escaping](#anagraphe_read.Escaping) | [Unavailable](#anagraphe_read.Unavailable)*
+
 <a id="anagraphe_read.State"></a>
 
 ### *class* anagraphe_read.State(commit, remote=None, clone=None)
@@ -882,11 +975,9 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A selected state of a repository: its full commit, and the places of its bytes.
 
-<a id="anagraphe_read.State.clone"></a>
+<a id="anagraphe_read.State.commit"></a>
 
-#### clone *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
-
-The path of a local clone holding the commit; None when the machine names none.
+#### commit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="anagraphe_read.State.remote"></a>
 
@@ -894,9 +985,11 @@ The path of a local clone holding the commit; None when the machine names none.
 
 The remote address of the repository, without credentials; None when none is declared.
 
-<a id="anagraphe_read.State.commit"></a>
+<a id="anagraphe_read.State.clone"></a>
 
-#### commit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+#### clone *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+The path of a local clone holding the commit; None when the machine names none.
 
 <a id="anagraphe_read.StateProvider"></a>
 
@@ -1524,7 +1617,7 @@ errors defaults to ‘strict’.
 
 <a id="anagraphe_read.__version__"></a>
 
-### anagraphe_read.\_\_version_\_ *= '0.18.0'*
+### anagraphe_read.\_\_version_\_ *= '0.20.0'*
 
 str(object=’’) -> str
 str(bytes_or_buffer[, encoding[, errors]]) -> str
