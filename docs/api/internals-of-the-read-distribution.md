@@ -803,7 +803,7 @@ The key path naming the top level of a document.
 
 The key holding the default identifier of a file in its metadata source.
 
-### *class* anagraphe_read._core.metadata.SourceKind(\*values)
+### *class* anagraphe_read._core.metadata.SourceKind
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1299,7 +1299,7 @@ The syntax of the values of the fields that the schema of a record marks by `x-p
 
 The syntax of a bare path, read by a move in every text file.
 
-### *class* anagraphe_read._references.model.StyleKind(\*values)
+### *class* anagraphe_read._references.model.StyleKind
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1347,7 +1347,7 @@ One path style: its kind, and the folder of a style `base`.
 
 #### folder *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= ''*
 
-### *class* anagraphe_read._references.model.Fragments(\*values)
+### *class* anagraphe_read._references.model.Fragments
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1361,7 +1361,7 @@ Only a block anchor `#^name`, since the slug of a heading changes with its wordi
 
 Any fragment; only a block anchor is checked against its target.
 
-### *class* anagraphe_read._references.model.Form(\*values)
+### *class* anagraphe_read._references.model.Form
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1381,7 +1381,7 @@ The form of a field value holding a reference.
 * **Type:**
   One link, Markdown or wikilink
 
-### *class* anagraphe_read._references.model.Region(\*values)
+### *class* anagraphe_read._references.model.Region
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -2979,7 +2979,7 @@ the name of its tool, a period, and the name of the role in that tool.
 * **Type:**
   The form of a role
 
-### *class* anagraphe_read._bindings.model.Merge(\*values)
+### *class* anagraphe_read._bindings.model.Merge
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -3342,7 +3342,7 @@ without `id` names the repository itself.
 
 The keys of a target, each with the identifier definition of its value.
 
-### *class* anagraphe_read._targets.model.Reason(\*values)
+### *class* anagraphe_read._targets.model.Reason
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -3476,7 +3476,7 @@ The section of `anagraphe.yml` declaring the identity, and its keys.
 
 The retired manifest of a repository, at its root.
 
-### *class* anagraphe_read._targets.identity.IdentitySource(\*values)
+### *class* anagraphe_read._targets.identity.IdentitySource
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -4038,7 +4038,7 @@ the grammar once. The parser tests each bare key and each bracket against the pa
 the first defect from the left. The specification `docs/specification/field-paths.md` states each
 reading, and the TypeScript package `@anagraphe/read` implements the same readings.
 
-### *class* anagraphe_read._targets.field_paths.Wildcard(\*values)
+### *class* anagraphe_read._targets.field_paths.Wildcard
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -4085,7 +4085,7 @@ The canonical decimal form of a position in a JSON Pointer.
 
 The lone surrogates, which JSON writes as escapes.
 
-### *class* anagraphe_read._targets.field_paths.FieldPathReason(\*values)
+### *class* anagraphe_read._targets.field_paths.FieldPathReason
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -4105,7 +4105,7 @@ Why a text is not a field path, or not a field-path pattern.
 
 #### INVALID_BRACKET *= 'invalid-bracket'*
 
-### *class* anagraphe_read._targets.field_paths.PointerReason(\*values)
+### *class* anagraphe_read._targets.field_paths.PointerReason
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -4633,7 +4633,7 @@ The contract of the record registry.
 
 The package file of the schema of the contract.
 
-### *class* anagraphe_read._targets.registry.contract.Format(\*values)
+### *class* anagraphe_read._targets.registry.contract.Format
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -4812,7 +4812,7 @@ its file under `metadata`.
 Each failure is a finding whose kind names it, as the table of outcomes of ADR 0009 lists them.
 A finding opens on the written target, so a report places it without its locus.
 
-### *class* anagraphe_read._resolution.resolver.Outcome(\*values)
+### *class* anagraphe_read._resolution.resolver.Outcome
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -5166,7 +5166,7 @@ its bytes and its mode, or the reason why it cannot:
 The in-memory provider serves the states that a test or a conformance case declares. The empty
 provider serves no state, and stands in until a provider reads Git trees, caches or bundles.
 
-### *class* anagraphe_read._resolution.provider.Mode(\*values)
+### *class* anagraphe_read._resolution.provider.Mode
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -5218,7 +5218,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The path leaves the state, so the provider reads nothing.
 
-### *class* anagraphe_read._resolution.provider.Availability(\*values)
+### *class* anagraphe_read._resolution.provider.Availability
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 

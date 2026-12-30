@@ -575,7 +575,7 @@ Report a value that is not a logical target, with the reason of the first failed
 
 <a id="anagraphe_read.Outcome"></a>
 
-### *class* anagraphe_read.Outcome(\*values)
+### *class* anagraphe_read.Outcome
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -803,7 +803,7 @@ Whether the text is bound to at least one value.
 
 <a id="anagraphe_read.Merge"></a>
 
-### *class* anagraphe_read.Merge(\*values)
+### *class* anagraphe_read.Merge
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -850,7 +850,7 @@ ValueError: a role is written <tool>.<name>, such as lab.shade: shade
 
 <a id="anagraphe_read.Availability"></a>
 
-### *class* anagraphe_read.Availability(\*values)
+### *class* anagraphe_read.Availability
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -941,7 +941,7 @@ The state holds no entry at the path.
 
 <a id="anagraphe_read.Mode"></a>
 
-### *class* anagraphe_read.Mode(\*values)
+### *class* anagraphe_read.Mode
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1041,7 +1041,7 @@ Report a text that is not a field path, with the reason and the offset of its de
 
 <a id="anagraphe_read.FieldPathReason"></a>
 
-### *class* anagraphe_read.FieldPathReason(\*values)
+### *class* anagraphe_read.FieldPathReason
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1085,7 +1085,7 @@ Report a JSON Pointer that converts to no field path, with the reason and its of
 
 <a id="anagraphe_read.PointerReason"></a>
 
-### *class* anagraphe_read.PointerReason(\*values)
+### *class* anagraphe_read.PointerReason
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
@@ -1113,7 +1113,7 @@ Why a JSON Pointer converts to no field path within a document.
 
 <a id="anagraphe_read.Wildcard"></a>
 
-### *class* anagraphe_read.Wildcard(\*values)
+### *class* anagraphe_read.Wildcard
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 

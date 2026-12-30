@@ -170,7 +170,7 @@ output, and the exit status is unchanged.
 
 <a id="anagraphe.cli.OutputFormat"></a>
 
-### *class* anagraphe.cli.OutputFormat(\*values)
+### *class* anagraphe.cli.OutputFormat
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -186,7 +186,7 @@ The form of the findings of a check.
 
 <a id="anagraphe.cli.ShowFormat"></a>
 
-### *class* anagraphe.cli.ShowFormat(\*values)
+### *class* anagraphe.cli.ShowFormat
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -537,7 +537,7 @@ The prefix of the references keeping the fetched commits in the cache.
 
 <a id="anagraphe.states.FetchStatus"></a>
 
-### *class* anagraphe.states.FetchStatus(\*values)
+### *class* anagraphe.states.FetchStatus
 
 Bases: [`StrEnum`](https://docs.python.org/3/library/enum.html#enum.StrEnum)
 
