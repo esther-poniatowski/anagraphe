@@ -17,7 +17,7 @@ The command below installs the root in editable mode, with the package `anagraph
 pip install -e .
 ```
 
-The tests check the findings logs with the profile interface of Elenchos, which the environment declaration installs at a pinned commit. The extra `test` declares the range of Elenchos that the tests accept.
+Anagraphe writes its findings logs with the package `elenchos-profile` of Elenchos. The tests check each log with the same package. The file `environment.yml` installs that package at a pinned commit.
 
 ## Pin the distributions in a consumer
 

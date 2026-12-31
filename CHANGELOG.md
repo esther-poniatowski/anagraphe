@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- The writer of the package `elenchos-profile` builds the findings log of `check`, `indexes check` and `refs check`, and Anagraphe requires that package in place of the extra `test`. The log takes the canonical form of the findings profile. Hence a run without results omits `columnKind`.
 - `anagraphe move` reads the pattern of a bare path and the readings of a target from `anagraphe-read`. The mentions read the same definitions, and the move rewrites the same paths.
 - A bare token without a slash counts as a path only when the text after its last dot holds a letter, for `anagraphe move` as for the mentions. Therefore, a number such as `1.5` names no file, although an SVG drawing may hold millions of them.
 - The syntax `markdown` parses a text only when the text holds `](`, and the syntax `wikilink` parses a text only when the text holds `[[`. Merismos finds a link of each syntax only at its marker.

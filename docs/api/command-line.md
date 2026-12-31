@@ -838,7 +838,8 @@ each result and writes its suppressions; a producer writes neither.
 The run holds one invocation, which states whether the analysis ran to its end. A run that stopped,
 or that could not read a file, declares a failed invocation with one notification of level
 `error` stating why. A run whose analysis never began, such as a run with an invalid
-configuration, omits `results`.
+configuration, omits `results`. The writer of `elenchos_profile` builds the log in the canonical
+form of the profile.
 
 <a id="anagraphe.core.sarif.Section"></a>
 
@@ -873,43 +874,6 @@ Return the identifier of the rule of a kind, `<section>/<kind>`.
 'references/broken'
 ```
 
-<a id="anagraphe.core.sarif.logical_name"></a>
-
-### anagraphe.core.sarif.logical_name(issue)
-
-Return `path:<file>`, followed by `#<locus>` when the locus is not empty.
-
-In the resource, `%` is written `%25` and `#` is written `%23`, so that the name splits
-at its first `#`; the locus is written as is.
-
-### Examples
-
-```pycon
->>> logical_name(Issue("notes/a#1.md", 3, "broken", "x", locus="link:b.md#^c"))
-'path:notes/a%231.md#link:b.md#^c'
->>> logical_name(Issue("100%.md", 1, "stale-block", "x"))
-'path:100%25.md'
-```
-
-<a id="anagraphe.core.sarif.artifact_uri"></a>
-
-### anagraphe.core.sarif.artifact_uri(rel)
-
-Return a repository-relative path percent-encoded as a relative URI reference.
-
-### Examples
-
-```pycon
->>> artifact_uri("notes/a b#1.md")
-'notes/a%20b%231.md'
-```
-
-<a id="anagraphe.core.sarif.invocation"></a>
-
-### anagraphe.core.sarif.invocation(stopped)
-
-Return the invocation of a run, failed with the reason `stopped` when it is given.
-
 <a id="anagraphe.core.sarif.sarif_log"></a>
 
 ### anagraphe.core.sarif.sarif_log(sections, version, stopped=None, began=True)
@@ -919,7 +883,8 @@ Return the log of one run of anagraphe of `version`, with one result per issue.
 `sections` lists every section that the command can check, so that the driver declares all
 their rules, including the sections that the run did not reach. `stopped` states why the run
 is incomplete, and is `None` for a complete run. `began` is false when the analysis never
-began, and the run then omits `results`.
+began, and the run then omits `results`. The log takes the canonical form of the profile,
+which `elenchos_profile.log_text` writes as text.
 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – When an issue holds a kind that the catalogue of its section does not list, since its rule

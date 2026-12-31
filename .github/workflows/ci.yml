@@ -25,8 +25,7 @@ jobs:
           # The command line requires anagraphe-read by name; the read distribution of the same
           # commit satisfies it.
           pip install -e packages/read-python
-          # The extra test requires Elenchos, whose profile interface checks the findings logs.
-          pip install -e ".[test]"
+          pip install -e .
           # environment.yml pins the checkers; pip and conda both read the form `name==version`.
           pip install $(grep -oE '(black|pylint|mypy)==[0-9.]+' environment.yml)
           pip install pytest pytest-cov types-PyYAML

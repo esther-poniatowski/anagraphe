@@ -1,6 +1,6 @@
 """Behavioral tests for the findings log, the SARIF output of the findings profile of Elenchos.
 
-Each log written by Anagraphe is checked with the profile interface ``elenchos.profile``:
+Each log written by Anagraphe is checked with the package ``elenchos_profile``:
 ``violations`` judges its conformance, and ``identities`` returns the identity that the gate builds
 for each result. The rules of the profile and its test vectors belong to Elenchos, so these tests
 check only the logs of Anagraphe: its rules, its loci, its discriminators and its failed runs.
@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 import yaml
-from elenchos.profile import identities, violations
+from elenchos_profile import identities, log_text, violations
 from typer.testing import CliRunner
 
 from anagraphe_read._core.issues import Issue, IssueKind, Report
@@ -25,7 +25,7 @@ from anagraphe_read._references.schemas import INVALID_PATH_DECLARATION
 
 from anagraphe import __version__
 from anagraphe.cli import CATALOGUES, app
-from anagraphe.core.sarif import Section, logical_name, sarif_log
+from anagraphe.core.sarif import Section, sarif_log
 from anagraphe.references.rules import PROSE_RULES, RULES
 
 SOURCES = Path(__file__).resolve().parents[1] / "src" / "anagraphe"
@@ -107,7 +107,11 @@ def test_empty_discriminator_writes_no_fingerprint() -> None:
     assert "partialFingerprints" not in result
     assert violations(log) == []
     assert identities(log) == ["anagraphe|references/broken|path:a.md|link:b.md"]
-    assert logical_name(Issue("a%.md", 1, "k", "d")) == "path:a%25.md"
+    escaped = sarif_log(
+        [Section("references", (IssueKind("broken", "x"),), (Issue("a%.md", 1, "broken", "d"),))],
+        "1",
+    )
+    assert _results(escaped)[0]["locations"][0]["logicalLocations"] == [{"name": "path:a%25.md"}]
 
 
 def test_failed_runs() -> None:
@@ -124,13 +128,13 @@ def test_failed_runs() -> None:
         }
     ]
     assert violations(stopped) == []
-    with pytest.raises(ValueError, match="never began"):
+    with pytest.raises(ValueError, match="states at least one reason"):
         sarif_log([], "1", began=False)
 
 
 def test_a_kind_outside_the_catalogue_is_refused() -> None:
     """An issue whose kind its section does not list cannot reach the log without its rule."""
-    with pytest.raises(ValueError, match="lists no kind invented"):
+    with pytest.raises(ValueError, match="names the rule 'indexes/invented', which the tool lacks"):
         sarif_log([Section("indexes", (), (Issue("a.md", 1, "invented", "x"),))], "1")
 
 
@@ -332,6 +336,30 @@ def test_cli_writes_a_failed_run_for_an_invalid_configuration(tmp_path: Path) ->
     assert "results" not in run
     assert run["invocations"][0]["executionSuccessful"] is False
     assert len(run["tool"]["driver"]["rules"]) == sum(len(kinds) for kinds in CATALOGUES.values())
+    # The expected text comes from the writer, from the reason of the stop alone: a text read back
+    # from the log would keep any order of its members.
+    (notification,) = run["invocations"][0]["toolExecutionNotifications"]
+    sections = [Section(name, kinds) for name, kinds in CATALOGUES.items()]
+    reason = notification["message"]["text"]
+    assert result.stdout == log_text(sarif_log(sections, __version__, reason, began=False))
+
+
+def test_the_log_file_of_a_failed_run_holds_the_canonical_text(tmp_path: Path) -> None:
+    """The option ``--output`` writes the bytes of the writer, encoded in UTF-8."""
+    (tmp_path / "anagraphe.yml").write_text("schema_version: 1\n", encoding="utf-8")
+    log_path = tmp_path / "build" / "anagraphe.sarif"
+    result = _invoke(
+        "check", "--root", str(tmp_path), "--format", "sarif", "--output", str(log_path)
+    )
+    assert result.exit_code == 2
+    (notification,) = json.loads(log_path.read_text(encoding="utf-8"))["runs"][0]["invocations"][0][
+        "toolExecutionNotifications"
+    ]
+    sections = [Section(name, kinds) for name, kinds in CATALOGUES.items()]
+    expected = log_text(
+        sarif_log(sections, __version__, notification["message"]["text"], began=False)
+    )
+    assert log_path.read_bytes() == expected.encode("utf-8")
 
 
 def test_cli_rejects_output_without_sarif(tmp_path: Path) -> None:

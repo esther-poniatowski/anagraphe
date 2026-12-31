@@ -35,18 +35,13 @@ requires-python = ">=3.12"
 # Hodegos and Merismos are required by the read distribution alone, which imports them.
 dependencies = [
     "anagraphe-read==0.20.0",
+    # The findings log is built and written by the writer of the findings profile of Elenchos.
+    "elenchos-profile>=0.3,<1",
     "jsonschema>=4.23",
     "kleisis>=0.2,<1",
     "PyYAML>=6.0",
     "referencing>=0.35",
     "typer>=0.12",
-]
-
-[project.optional-dependencies]
-# The tests check the findings logs of the command line with the profile interface of Elenchos,
-# without its extra `validate`, which the tests do not use.
-test = [
-    "elenchos>=0.1,<1",
 ]
 
 

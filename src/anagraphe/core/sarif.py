@@ -10,29 +10,27 @@ each result and writes its suppressions; a producer writes neither.
 The run holds one invocation, which states whether the analysis ran to its end. A run that stopped,
 or that could not read a file, declares a failed invocation with one notification of level
 ``error`` stating why. A run whose analysis never began, such as a run with an invalid
-configuration, omits ``results``.
+configuration, omits ``results``. The writer of ``elenchos_profile`` builds the log in the canonical
+form of the profile.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
-from urllib.parse import quote
+from typing import Any, Literal
 
+import elenchos_profile as profile
 from anagraphe_read._core.issues import Issue, IssueKind
 
-SARIF_VERSION = "2.1.0"
-SARIF_SCHEMA = (
-    "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
-)
 TOOL_NAME = "anagraphe"
-URI_BASE_ID = "SRCROOT"
-DISCRIMINATOR_KEY = "discriminator/v1"
 
-# The characters of an RFC 3986 path segment kept as written, besides unreserved characters: the
-# sub-delimiters and ``@``. A colon is encoded, so that a first segment never reads as a scheme.
-_URI_SAFE = "/!$&'()*+,;=@"
+_LEVELS: dict[str, Literal["error", "warning", "note"]] = {
+    "error": "error",
+    "warning": "warning",
+    "note": "note",
+}
+"""The level of the profile for each level that an issue or a kind of Anagraphe states."""
 
 
 @dataclass(frozen=True)
@@ -54,65 +52,17 @@ class Section:
         return f"{self.name}/{kind}"
 
 
-def logical_name(issue: Issue) -> str:
-    """Return ``path:<file>``, followed by ``#<locus>`` when the locus is not empty.
-
-    In the resource, ``%`` is written ``%25`` and ``#`` is written ``%23``, so that the name splits
-    at its first ``#``; the locus is written as is.
-
-    Examples
-    --------
-    >>> logical_name(Issue("notes/a#1.md", 3, "broken", "x", locus="link:b.md#^c"))
-    'path:notes/a%231.md#link:b.md#^c'
-    >>> logical_name(Issue("100%.md", 1, "stale-block", "x"))
-    'path:100%25.md'
-    """
-    resource = "path:" + issue.rel.replace("%", "%25").replace("#", "%23")
-    return f"{resource}#{issue.locus}" if issue.locus else resource
-
-
-def artifact_uri(rel: str) -> str:
-    """Return a repository-relative path percent-encoded as a relative URI reference.
-
-    Examples
-    --------
-    >>> artifact_uri("notes/a b#1.md")
-    'notes/a%20b%231.md'
-    """
-    return quote(rel, safe=_URI_SAFE)
-
-
-def _result(section: Section, issue: Issue) -> dict[str, Any]:
-    """Return the result of one issue of a section."""
-    physical: dict[str, Any] = {
-        "artifactLocation": {"uri": artifact_uri(issue.rel), "uriBaseId": URI_BASE_ID}
-    }
-    if issue.line is not None:
-        physical["region"] = {"startLine": issue.line}
-    result: dict[str, Any] = {
-        "ruleId": section.rule_id(issue.kind),
-        "level": issue.level,
-        "message": {"text": issue.detail},
-        "locations": [
-            {
-                "physicalLocation": physical,
-                "logicalLocations": [{"name": logical_name(issue)}],
-            }
-        ],
-    }
-    if issue.discriminator:
-        result["partialFingerprints"] = {DISCRIMINATOR_KEY: issue.discriminator}
-    return result
-
-
-def invocation(stopped: str | None) -> dict[str, Any]:
-    """Return the invocation of a run, failed with the reason ``stopped`` when it is given."""
-    if stopped is None:
-        return {"executionSuccessful": True}
-    return {
-        "executionSuccessful": False,
-        "toolExecutionNotifications": [{"level": "error", "message": {"text": stopped}}],
-    }
+def _finding(section: Section, issue: Issue) -> profile.Finding:
+    """Return the finding of the profile for one issue of a section."""
+    return profile.Finding(
+        rule_id=section.rule_id(issue.kind),
+        message=issue.detail,
+        resource=f"path:{issue.rel}",
+        locus=issue.locus,
+        region=None if issue.line is None else profile.Region(issue.line),
+        level=_LEVELS[issue.level],
+        discriminator=issue.discriminator,
+    )
 
 
 def sarif_log(
@@ -126,7 +76,8 @@ def sarif_log(
     ``sections`` lists every section that the command can check, so that the driver declares all
     their rules, including the sections that the run did not reach. ``stopped`` states why the run
     is incomplete, and is ``None`` for a complete run. ``began`` is false when the analysis never
-    began, and the run then omits ``results``.
+    began, and the run then omits ``results``. The log takes the canonical form of the profile,
+    which ``elenchos_profile.log_text`` writes as text.
 
     Raises
     ------
@@ -134,38 +85,21 @@ def sarif_log(
         When an issue holds a kind that the catalogue of its section does not list, since its rule
         would then be absent from the driver, or when a run that never began states no reason.
     """
-    if not began and stopped is None:
-        raise ValueError("a run whose analysis never began must state why it stopped")
-    rules = [
-        {
-            "id": section.rule_id(kind.kind),
-            "shortDescription": {"text": kind.description},
-            "defaultConfiguration": {"level": kind.level},
-        }
-        for section in sections
-        for kind in section.kinds
+    tool = profile.Tool(
+        name=TOOL_NAME,
+        version=version,
+        rules=[
+            profile.Rule(section.rule_id(kind.kind), kind.description, _LEVELS[kind.level])
+            for section in sections
+            for kind in section.kinds
+        ],
+    )
+    outcome: profile.Complete | profile.Incomplete = (
+        profile.Complete()
+        if stopped is None and began
+        else profile.Incomplete([] if stopped is None else [stopped], begun=began)
+    )
+    findings = [
+        _finding(section, issue) for section in sections for issue in section.issues if began
     ]
-    for section in sections:
-        listed = {kind.kind for kind in section.kinds}
-        unlisted = sorted({issue.kind for issue in section.issues} - listed)
-        if unlisted:
-            raise ValueError(
-                f"the section {section.name} lists no kind {', '.join(unlisted)} in its catalogue"
-            )
-    run: dict[str, Any] = {
-        "tool": {
-            "driver": {
-                "name": TOOL_NAME,
-                "version": version,
-                "isComprehensive": True,
-                "rules": rules,
-            }
-        },
-        "invocations": [invocation(stopped)],
-        "columnKind": "unicodeCodePoints",
-    }
-    if began:
-        run["results"] = [
-            _result(section, issue) for section in sections for issue in section.issues
-        ]
-    return {"version": SARIF_VERSION, "$schema": SARIF_SCHEMA, "runs": [run]}
+    return profile.build_log(tool, findings, outcome)

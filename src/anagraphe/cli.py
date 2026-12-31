@@ -70,6 +70,7 @@ from anagraphe_read._resolution.git import default_cache
 from anagraphe_read._targets.kinds import KINDS as TARGET_KINDS
 from anagraphe_read._targets.kinds import UNANALYZED as TARGET_UNANALYZED
 from anagraphe_read._targets.registry.configuration import RecordsConfig
+from elenchos_profile import log_text
 
 from anagraphe import __version__
 from anagraphe.bindings.service import BindingChecker
@@ -256,13 +257,13 @@ class Findings:
             for name, kinds in CATALOGUES.items()
         ]
         log = sarif_log(sections, __version__, stopped, began=bool(self.reports))
-        text = json.dumps(log, indent=2, ensure_ascii=False) + "\n"
+        text = log_text(log)
         if self.output is None:
             typer.echo(text, nl=False)
             return
         try:
             self.output.parent.mkdir(parents=True, exist_ok=True)
-            self.output.write_text(text, encoding="utf-8")
+            self.output.write_bytes(text.encode("utf-8"))
         except OSError as error:
             typer.echo(f"output: {error}", err=True)
             raise typer.Exit(2) from error
