@@ -5,7 +5,7 @@
 * [Read Interface](read-interface.md)
   * [`Configuration`](read-interface.md#anagraphe_read.Configuration)
   * [`ConfigurationError`](read-interface.md#anagraphe_read.ConfigurationError)
-  * [`Repository`](read-interface.md#anagraphe_read.Repository)
+  * [`RepositoryReader`](read-interface.md#anagraphe_read.RepositoryReader)
   * [`RecordFile`](read-interface.md#anagraphe_read.RecordFile)
   * [`Mention`](read-interface.md#anagraphe_read.Mention)
   * [`Pointer`](read-interface.md#anagraphe_read.Pointer)

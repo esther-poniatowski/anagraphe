@@ -506,21 +506,21 @@ Targets can be read by a tool written in Python through the interface of the rea
 ```python
 from anagraphe_read import Target, open_repository
 
-repository = open_repository(root)
-own = repository.identity.id
+reader = open_repository(root)
+own = reader.identity.id
 same = Target.parse(a).normalized(own) == Target.parse(b).normalized(own)
 ```
 
 The identity of the root derives from the section `repository` of the configuration, the remote of the root and its folder. `Target.parse` raises `InvalidTarget`, whose `reason` names the first failed check.
 
-The record of a target into another repository is read by the same object `repository`, through a provider of the states, the Git provider of the machine by default:
+The record of a target into another repository is read by the same `reader`, through a provider of the states, the Git provider of the machine by default:
 
 ```python
 from anagraphe_read import Outcome
 
-resolution = repository.resolve(target)
+resolution = reader.resolve(target)
 if resolution.outcome is Outcome.RECORD:
-    read = repository.read(resolution, contracts)
+    read = reader.read(resolution, contracts)
 ```
 
 `resolve` returns the outcome, the target followed to its current identifiers, its provenance and its findings; `read` returns the bytes of the record, their provenance and the findings of its verification. A provider implements the protocol `StateProvider`, whose method `read(state, path)` returns a `Blob` with its mode, or the reason why the path cannot be read. The class `MemoryProvider` serves states declared in memory, for tests. The cases that must be passed by every resolver are held in the file `specs/conformance/resolution.yml`.

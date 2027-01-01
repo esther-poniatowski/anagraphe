@@ -157,13 +157,13 @@ Return the composition of the read side of the repository at `root`.
 Without a provider, the composition reads the states of other repositories through
 `git_provider()`.
 
-### *class* anagraphe_read._repository.Repository(composition)
+### *class* anagraphe_read._repository.RepositoryReader(composition)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-A repository opened for reading: its identity, its targets, its records and its bindings.
+Read the identity, targets, records and bindings of one repository.
 
-`open_repository()` builds a repository. Every operation reads the files of the root, or
+`open_repository()` creates a reader for the repository. Each operation reads local files or
 the selected states of other repositories through the provider; none writes a file.
 
 #### *property* root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)*
@@ -318,7 +318,7 @@ files of nested repositories.
 
 ### anagraphe_read._repository.open_repository(root, \*, config=None, provider=None)
 
-Open the repository at `root` for reading.
+Return a reader for the repository at `root`.
 
 The configuration is the file `config`, read from the current folder, else the file
 `anagraphe.yml` that Hodegos locates at one place of the root: the root itself, its subfolder

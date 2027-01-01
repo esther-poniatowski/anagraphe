@@ -1,7 +1,7 @@
 """
 The interface of the distribution anagraphe-read: the names of ``anagraphe_read``, the boundary
-that keeps the distribution independent of the command line, and the repository that
-``open_repository`` opens.
+that keeps the distribution independent of the command line, and the reader that
+``open_repository`` returns.
 
 The repository of the tests is the consumer of the conformance cases of
 ``specs/conformance/resolution.yml``, whose record cites the repository ``other-lab``; an
@@ -34,7 +34,7 @@ from anagraphe_read import (
     Unavailable,
     addressing_schema,
     git_provider,
-    Repository,
+    RepositoryReader,
     open_repository,
 )
 
@@ -46,7 +46,7 @@ PACKAGE = Path(anagraphe_read.__file__).resolve().parent
 INTERFACE = frozenset(
     {
         "open_repository",
-        "Repository",
+        "RepositoryReader",
         "RecordFile",
         "Mention",
         "Pointer",
@@ -137,8 +137,8 @@ import anagraphe_read
 for module in pkgutil.walk_packages(anagraphe_read.__path__, "anagraphe_read."):
     importlib.import_module(module.name)
 from pathlib import Path
-repository = anagraphe_read.open_repository(Path(sys.argv[1]))
-assert repository.identity.id == "lab"
+reader = anagraphe_read.open_repository(Path(sys.argv[1]))
+assert reader.identity.id == "lab"
 assert anagraphe_read.addressing_schema()["$id"] == anagraphe_read.ADDRESSING_ID
 """
 
@@ -163,6 +163,7 @@ def _foreign(names: set[str]) -> set[str]:
 
 
 def test_all_names_exactly_the_documented_interface() -> None:
+    assert not hasattr(anagraphe_read, "Repository")
     assert set(anagraphe_read.__all__) == INTERFACE
     assert len(anagraphe_read.__all__) == len(INTERFACE)
     for name in anagraphe_read.__all__:
@@ -203,24 +204,25 @@ def test_the_distribution_runs_with_anagraphe_blocked(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-# --- The repository.
+# --- The repository reader.
 
 
 def test_open_repository_reads_the_identity_of_its_configuration(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}")
-    repository = open_repository(tmp_path)
-    assert repository.root == tmp_path.resolve()
-    assert repository.identity.id == "lab"
-    assert repository.configuration.targets is not None
-    assert repository.roles == ()
+    reader = open_repository(tmp_path)
+    assert type(reader) is RepositoryReader
+    assert reader.root == tmp_path.resolve()
+    assert reader.identity.id == "lab"
+    assert reader.configuration.targets is not None
+    assert reader.roles == ()
 
 
 def test_a_target_into_another_repository_resolves_and_reads(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}")
-    repository = open_repository(tmp_path, provider=other_lab_state())
-    resolution = repository.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
+    reader = open_repository(tmp_path, provider=other_lab_state())
+    resolution = reader.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
     assert resolution.outcome is Outcome.RECORD
-    read = repository.read(resolution, (("test:person",),))
+    read = reader.read(resolution, (("test:person",),))
     assert read.verified
     assert read.data == SUITE["states"]["other-lab"]["people/ada.yml"].encode("utf-8")
     assert (read.provenance.repository, read.provenance.commit) == ("other-lab", COMMIT)
@@ -228,9 +230,9 @@ def test_a_target_into_another_repository_resolves_and_reads(tmp_path: Path) -> 
 
 def test_the_findings_of_a_resolution_carry_the_exported_kinds(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: old-lab, id: course.one}")
-    repository = open_repository(tmp_path, provider=other_lab_state())
-    resolution = repository.resolve(Target.parse({"repository": "old-lab", "id": "course.one"}))
-    read = repository.read(resolution, (("test:person",),))
+    reader = open_repository(tmp_path, provider=other_lab_state())
+    resolution = reader.resolve(Target.parse({"repository": "old-lab", "id": "course.one"}))
+    read = reader.read(resolution, (("test:person",),))
     kinds = [finding.kind for finding in (*resolution.findings, *read.findings)]
     assert kinds == [RENAMED_REPOSITORY, TARGET_CONTRACT_MISMATCH]
 
@@ -244,8 +246,8 @@ def test_a_target_of_the_repository_itself_is_local(tmp_path: Path) -> None:
 
 def test_a_state_absent_from_the_machine_is_reported(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}")
-    repository = open_repository(tmp_path, provider=MemoryProvider({}))
-    resolution = repository.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
+    reader = open_repository(tmp_path, provider=MemoryProvider({}))
+    resolution = reader.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
     assert resolution.outcome is Outcome.UNRESOLVED
     assert [finding.kind for finding in resolution.findings] == [UNREADABLE_TARGET_STATE]
 
@@ -264,14 +266,14 @@ def test_the_bindings_of_a_text_resolve_along_the_directory_chain(tmp_path: Path
             "notes/a.md": "---\ntitle: a\n---\nText.\n",
         },
     )
-    repository = open_repository(tmp_path)
-    assert set(repository.roles) == {"lab.shade", "lab.tiers"}
-    shade = repository.bindings("notes/a.md", Role("lab.shade"))
+    reader = open_repository(tmp_path)
+    assert set(reader.roles) == {"lab.shade", "lab.tiers"}
+    shade = reader.bindings("notes/a.md", Role("lab.shade"))
     assert (shade.values, [item.rel for item in shade.declarations]) == (
         ("base",),
         ["_index.md"],
     )
-    tiers = repository.bindings("notes/a.md", Role("lab.tiers", Merge.UNION))
+    tiers = reader.bindings("notes/a.md", Role("lab.tiers", Merge.UNION))
     assert tiers.values == ("t1", "t2")
 
 
@@ -285,11 +287,11 @@ def test_a_role_without_a_key_is_a_configuration_error(tmp_path: Path) -> None:
 def test_a_root_without_configuration_opens_empty(tmp_path: Path) -> None:
     root = tmp_path / "plain-lab"
     root.mkdir()
-    repository = open_repository(root, provider=MemoryProvider({}))
-    assert repository.identity.id == "plain-lab"
-    assert repository.configuration.targets is None and repository.roles == ()
+    reader = open_repository(root, provider=MemoryProvider({}))
+    assert reader.identity.id == "plain-lab"
+    assert reader.configuration.targets is None and reader.roles == ()
     with pytest.raises(ConfigurationError, match="declares no section bindings"):
-        repository.bindings("a.md", Role("lab.shade"))
+        reader.bindings("a.md", Role("lab.shade"))
     assert open_repository(root).resolve(Target(None, "x")).outcome is Outcome.LOCAL
 
 
@@ -343,10 +345,10 @@ def test_the_addressing_schema_is_a_copy_of_the_resource() -> None:
 def test_the_records_name_their_contract_and_place_their_nodes(tmp_path: Path) -> None:
     consumer_repository(tmp_path, "{repository: other-lab, id: bo}")
     (tmp_path / "note.md").write_text("---\n_schema: test:note@1\ntitle: t\n---\nbody\n")
-    repository = open_repository(tmp_path, provider=MemoryProvider({}))
-    records = {record.path: record for record in repository.records()}
-    assert repository.binding == "_schema"
-    assert repository.schema_registry is not None and repository.schema_registry.is_file()
+    reader = open_repository(tmp_path, provider=MemoryProvider({}))
+    records = {record.path: record for record in reader.records()}
+    assert reader.binding == "_schema"
+    assert reader.schema_registry is not None and reader.schema_registry.is_file()
     cite = records["cite.yml"]
     assert cite.contract == "test:citing@1" and cite.problem is None
     assert cite.data["planner"] == {"repository": "other-lab", "id": "bo"}
@@ -366,7 +368,7 @@ def test_records_require_the_section_targets(tmp_path: Path) -> None:
 # --- The pointers, the metadata and the exclusions of the files.
 
 
-def _texts(root: Path, config: str) -> Repository:
+def _texts(root: Path, config: str) -> RepositoryReader:
     """Write a repository of notes and documents, configured by ``config``, and open it."""
     files = {
         "anagraphe.yml": "_schema: anagraphe:configuration@4\n" + config,
@@ -402,36 +404,35 @@ def test_the_pointers_of_a_note_are_resolved(tmp_path: Path) -> None:
 
 
 def test_the_metadata_of_a_file_is_read_from_its_source(tmp_path: Path) -> None:
-    repository = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
-    assert repository.metadata("notes/a.md")["role"] == "note"
-    assert repository.metadata("data/table.yml") == {"title": "Table", "role": "data"}
-    assert repository.metadata("data/plain.txt") == {}
+    reader = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
+    assert reader.metadata("notes/a.md")["role"] == "note"
+    assert reader.metadata("data/table.yml") == {"title": "Table", "role": "data"}
+    assert reader.metadata("data/plain.txt") == {}
 
 
 def test_the_shared_exclusions_leave_out_excluded_and_hidden_paths(tmp_path: Path) -> None:
-    repository = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
-    assert repository.exempt("drafts/x.md") and repository.exempt(".hidden/y.md")
-    assert not repository.exempt("notes/a.md")
+    reader = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
+    assert reader.exempt("drafts/x.md") and reader.exempt(".hidden/y.md")
+    assert not reader.exempt("notes/a.md")
 
 
 def test_a_path_leaving_the_repository_is_refused(tmp_path: Path) -> None:
-    repository = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
-    for call in (repository.references, repository.metadata, repository.exempt):
+    reader = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
+    for call in (reader.references, reader.metadata, reader.exempt):
         with pytest.raises(ValueError, match="inside the repository"):
             call("../outside.md")
 
 
 def test_a_pointer_states_the_path_that_it_names(tmp_path: Path) -> None:
     """A broken link still names a path of the repository, unlike a URL."""
-    repository = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
+    reader = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
     (tmp_path / "notes/c.md").write_text(
         "[gone](../../projects/x/gone.md) [lost](../lost/a.md) [b](../b.md) "
         "[site](https://example.org) [rooted](/root/missing.md)\n",
         encoding="utf-8",
     )
     named = {
-        pointer.raw: (pointer.target, pointer.named)
-        for pointer in repository.references("notes/c.md")
+        pointer.raw: (pointer.target, pointer.named) for pointer in reader.references("notes/c.md")
     }
     assert named["../lost/a.md"] == (None, "lost/a.md")
     assert named["../../projects/x/gone.md"] == (None, None)
@@ -442,13 +443,13 @@ def test_a_pointer_states_the_path_that_it_names(tmp_path: Path) -> None:
 
 def test_a_target_below_an_unreadable_folder_names_no_file(tmp_path: Path) -> None:
     """A target that the process may not examine is a broken link, not an error."""
-    repository = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
+    reader = _texts(tmp_path, "exclude:\n  paths: [drafts/]\n")
     locked = tmp_path / "locked"
     (locked / "inner").mkdir(parents=True)
     (tmp_path / "notes/e.md").write_text("[x](../locked/inner/x.md)\n", encoding="utf-8")
     locked.chmod(0)
     try:
-        (pointer,) = repository.references("notes/e.md")
+        (pointer,) = reader.references("notes/e.md")
     finally:
         locked.chmod(0o755)
     assert (pointer.target, pointer.named) == (None, "locked/inner/x.md")

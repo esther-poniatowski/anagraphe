@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed (unanalyzed targets)
 
+- **Breaking.** In `anagraphe-read` 0.21.0, `open_repository()` returns a `RepositoryReader`. Import `RepositoryReader` in place of `Repository`.
+
 - **Breaking.** When a section cannot parse a file, the findings log reports the file under a rule `target/<reason>`, and the run is complete, as the findings profile of Elenchos requires. Five rules change their identifier:
   - the rule `indexes/unreadable-metadata` becomes `target/unreadable-metadata`;
   - the rule `references/unreadable-file` becomes `target/unreadable-file`;
@@ -18,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Added
 
-- `Repository.mentions(path)` of `anagraphe-read` returns the `Mention` of each path written in a file, as `anagraphe move` reads it. A mention is a candidate of any syntax, with or without a file at its path, or a bare path outside the spans of the syntaxes. A mention naming no file carries every path that a move tries for it, such as the path from the folder of the file and the path from the root. The read distribution `anagraphe-read` takes the version 0.20.0. The [ADR 0023](docs/adr/0023-mentions-of-a-path.md) records the decision.
+- `RepositoryReader.mentions(path)` of `anagraphe-read` returns the `Mention` of each path written in a file, as `anagraphe move` reads it. A mention is a candidate of any syntax, with or without a file at its path, or a bare path outside the spans of the syntaxes. A mention naming no file carries every path that a move tries for it, such as the path from the folder of the file and the path from the root. The read distribution `anagraphe-read` takes the version 0.20.0. The [ADR 0023](docs/adr/0023-mentions-of-a-path.md) records the decision.
 
 ### Changed
 

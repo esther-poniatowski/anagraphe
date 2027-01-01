@@ -35,7 +35,7 @@ pip install -e ../anagraphe/packages/read-python
 
 The module `anagraphe_read` is the interface, and its `__all__` lists every public name. The subpackages and modules below it open on an underscore: they are private, and they can change without a change of the version.
 
-The entry point `open_repository(root, *, config=None, provider=None)` opens a repository for reading. The function locates `anagraphe.yml` through Hodegos, at the root, in its subfolder `.config/`, or in its subfolder `config/`, as the [specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states, unless `config` names another file. Two places holding the file is an error. A root holding no file at these places opens with an empty configuration, so that its submodules still resolve. The provider reads the selected states of other repositories, and defaults to the Git provider returned by `git_provider()`. That provider reads a state from a local clone of its repository when the machine holds one, else from the cache of the machine. The configuration of a state lies at the same places of that state, unless the key `config` of its entry under `resolution.repositories` names another file of the state. When no accepted place of a state holds the file, the default place named by the key `resolution.config` is read.
+The entry point `open_repository(root, *, config=None, provider=None)` returns a `RepositoryReader` for the repository at `root`. The function locates `anagraphe.yml` through Hodegos, at the root, in its subfolder `.config/`, or in its subfolder `config/`, as the [specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states, unless `config` names another file. Two places holding the file is an error. A root holding no file at these places opens with an empty configuration, so that its submodules still resolve. The provider reads the selected states of other repositories, and defaults to the Git provider returned by `git_provider()`. That provider reads a state from a local clone of its repository when the machine holds one, else from the cache of the machine. The configuration of a state lies at the same places of that state, unless the key `config` of its entry under `resolution.repositories` names another file of the state. When no accepted place of a state holds the file, the default place named by the key `resolution.config` is read.
 
 The script below opens a repository, resolves a target into another repository and reads the record that the target names:
 
@@ -44,16 +44,16 @@ from pathlib import Path
 
 from anagraphe_read import Outcome, Role, Target, open_repository
 
-repository = open_repository(Path("."))
-print(repository.identity.id)
-resolution = repository.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
+reader = open_repository(Path("."))
+print(reader.identity.id)
+resolution = reader.resolve(Target.parse({"repository": "other-lab", "id": "ada"}))
 if resolution.outcome is Outcome.RECORD:
-    read = repository.read(resolution, (("test:person",),))
+    read = reader.read(resolution, (("test:person",),))
     print(read.verified, read.provenance)
-binding = repository.bindings("notes/a.md", Role("onomasia.glossary"))
+binding = reader.bindings("notes/a.md", Role("onomasia.glossary"))
 ```
 
-The returned `Repository` exposes the members below:
+The reader exposes the members below:
 
 | Member | Returns |
 | --- | --- |

@@ -8,7 +8,7 @@
 
 The drafter derived the remaining rules from these points and from accepted records. The researcher has not ratified them separately:
 
-- the method is `Repository.mentions(path)`, and it returns one `Mention` per written path, with its `target` and its `readings`;
+- the method is `RepositoryReader.mentions(path)`, and it returns one `Mention` per written path, with its `target` and its `readings`;
 - a mention naming an existing file or folder carries that path alone;
 - the mentions read the Markdown links and the wikilinks of every text file, as a move reads them;
 - the move and the mentions share one pattern of a bare path and one function listing the readings of a target.
@@ -17,7 +17,7 @@ The drafter derived the remaining rules from these points and from accepted reco
 
 ## Problem Statement
 
-A layout of Architekta declares retired path prefixes, and its rule `path/retired` reports a text that still names one. The rule searched the raw text of each file for the prefix, after removing the URLs and the absolute paths. The search reads the characters of a path, not the path that they name. For example, a relative link `notes/research/a.md` in `docs/` holds the prefix `research/`, although it names `docs/notes/research/a.md`. The move of Anagraphe rewrites every pointer and every bare path that names a moved file. Anagraphe therefore already knows how a text names a path. However, `Repository.references` keeps only the pointers, and it keeps a candidate naming no file only when its syntax is strict. The syntax `code` of a code span is not strict. No file lies at a retired path, so the pointers hide the very paths that the rule seeks.
+A layout of Architekta declares retired path prefixes, and its rule `path/retired` reports a text that still names one. The rule searched the raw text of each file for the prefix, after removing the URLs and the absolute paths. The search reads the characters of a path, not the path that they name. For example, a relative link `notes/research/a.md` in `docs/` holds the prefix `research/`, although it names `docs/notes/research/a.md`. The move of Anagraphe rewrites every pointer and every bare path that names a moved file. Anagraphe therefore already knows how a text names a path. However, `RepositoryReader.references` keeps only the pointers, and it keeps a candidate naming no file only when its syntax is strict. The syntax `code` of a code span is not strict. No file lies at a retired path, so the pointers hide the very paths that the rule seeks.
 
 **Questions to be addressed**:
 
@@ -38,7 +38,7 @@ A layout of Architekta declares retired path prefixes, and its rule `path/retire
 
 ## Considered Options
 
-1. **Pointers only**: the consumer reads `Repository.references`.
+1. **Pointers only**: the consumer reads `RepositoryReader.references`.
 2. **Syntaxes without bare paths**: every candidate of the syntaxes, whether or not it names a file.
 3. **Syntaxes and bare paths, per file**: every candidate of the syntaxes and every bare path of one file.
 4. **Syntaxes and bare paths, per repository**: one query returns the mentions of a prefix across the files that Anagraphe walks.
@@ -91,7 +91,7 @@ A mention naming no file can be read from the folder of its file, from the root,
 
 ## Implications
 
-- **Read side**: `Repository.mentions(path)` returns the `Mention` of each written path, and the read distribution takes the version 0.20.0. The bare path and the readings of a target move into `anagraphe_read`, and `anagraphe move` reads them there.
+- **Read side**: `RepositoryReader.mentions(path)` returns the `Mention` of each written path. The method first appeared in version 0.20.0. The bare path and the readings of a target move into `anagraphe_read`, and `anagraphe move` reads them there.
 - **Consumers**: the rule `path/retired` of Architekta reports a mention whose readings lie under a retired prefix, in the files that its layout reads.
 - **Remaining gap**: a path written without a slash and without a suffix, such as the bare word `research`, counts as a word, not as a mention.
 

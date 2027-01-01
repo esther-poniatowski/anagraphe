@@ -214,10 +214,10 @@ def compose(
     )
 
 
-class Repository:
-    """A repository opened for reading: its identity, its targets, its records and its bindings.
+class RepositoryReader:
+    """Read the identity, targets, records and bindings of one repository.
 
-    :func:`open_repository` builds a repository. Every operation reads the files of the root, or
+    :func:`open_repository` creates a reader for the repository. Each operation reads local files or
     the selected states of other repositories through the provider; none writes a file.
     """
 
@@ -479,8 +479,8 @@ def _inside(rel: str) -> str:
 
 def open_repository(
     root: Path, *, config: Path | None = None, provider: StateProvider | None = None
-) -> Repository:
-    """Open the repository at ``root`` for reading.
+) -> RepositoryReader:
+    """Return a reader for the repository at ``root``.
 
     The configuration is the file ``config``, read from the current folder, else the file
     ``anagraphe.yml`` that Hodegos locates at one place of the root: the root itself, its subfolder
@@ -496,4 +496,4 @@ def open_repository(
     """
     resolved, path = discover_configuration(root, config)
     configuration = Configuration() if path is None else load_configuration(resolved, path)
-    return Repository(compose(resolved, configuration, provider))
+    return RepositoryReader(compose(resolved, configuration, provider))

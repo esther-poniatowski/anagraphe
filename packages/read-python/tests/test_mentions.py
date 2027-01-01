@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from anagraphe_read import Mention, open_repository
+from anagraphe_read import Mention, RepositoryReader, open_repository
 
 CONFIGURATION = """\
 _schema: anagraphe:configuration@4
@@ -47,8 +47,8 @@ FILES = {
 }
 
 
-@pytest.fixture(name="repository")
-def _repository(tmp_path: Path):
+@pytest.fixture(name="reader")
+def _reader(tmp_path: Path) -> RepositoryReader:
     """Write the planted repository, and open it."""
     for rel, text in FILES.items():
         path = tmp_path / rel
@@ -62,9 +62,9 @@ def summary(mentions: tuple[Mention, ...]) -> list[tuple[str, str, str | None, t
     return [(item.syntax, item.raw, item.target, item.readings) for item in mentions]
 
 
-def test_each_form_of_a_note_is_one_mention(repository) -> None:
+def test_each_form_of_a_note_is_one_mention(reader: RepositoryReader) -> None:
     """A link, a wikilink, a code span and a bare path each count once, and a URL not at all."""
-    assert summary(repository.mentions("docs/note.md")) == [
+    assert summary(reader.mentions("docs/note.md")) == [
         ("markdown", "../gone/a.md", None, ("gone/a.md",)),
         ("wikilink", "gone/b", None, ("docs/gone/b", "gone/b")),
         ("code", "gone/c.md", None, ("docs/gone/c.md", "gone/c.md")),
@@ -73,16 +73,16 @@ def test_each_form_of_a_note_is_one_mention(repository) -> None:
     ]
 
 
-def test_a_latex_input_is_read_from_its_compile_folder(repository) -> None:
+def test_a_latex_input_is_read_from_its_compile_folder(reader: RepositoryReader) -> None:
     """An input naming no file is one mention, read from the folder of its main document."""
-    assert summary(repository.mentions("tex/main.tex")) == [
+    assert summary(reader.mentions("tex/main.tex")) == [
         ("latex", "../gone/e", None, ("gone/e",)),
     ]
 
 
-def test_a_marked_field_of_a_record_is_one_mention(repository) -> None:
+def test_a_marked_field_of_a_record_is_one_mention(reader: RepositoryReader) -> None:
     """A field marked by `x-path` is a mention of its syntax, in the region of the metadata."""
-    mentions = repository.mentions("notes/record.md")
+    mentions = reader.mentions("notes/record.md")
     assert summary(mentions) == [
         ("record-path", "gone/f.md", None, ("notes/gone/f.md", "gone/f.md")),
     ]
@@ -98,14 +98,16 @@ def test_a_marked_field_of_a_record_is_one_mention(repository) -> None:
     ],
     ids=["declared-syntax", "bare-value", "existing-folder"],
 )
-def test_a_path_outside_the_syntaxes_is_one_mention(repository, path, expected) -> None:
+def test_a_path_outside_the_syntaxes_is_one_mention(
+    reader: RepositoryReader, path, expected
+) -> None:
     """A declared syntax takes its paths; a bare path counts elsewhere, an existing one alone."""
-    assert summary(repository.mentions(path)) == expected
+    assert summary(reader.mentions(path)) == expected
 
 
-def test_the_position_of_a_mention_is_its_first_character(repository) -> None:
+def test_the_position_of_a_mention_is_its_first_character(reader: RepositoryReader) -> None:
     """The line and the column locate the mention as the pointers locate a target."""
-    bare = [item for item in repository.mentions("docs/note.md") if item.syntax == "bare"][0]
+    bare = [item for item in reader.mentions("docs/note.md") if item.syntax == "bare"][0]
     assert (bare.source, bare.line, bare.column) == ("docs/note.md", 3, 77)
 
 

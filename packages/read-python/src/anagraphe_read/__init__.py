@@ -4,7 +4,7 @@ Read the addressing of Anagraphe: logical targets, repository identities, record
 The distribution ``anagraphe-read`` is the Python read side of Anagraphe. A consumer opens a
 repository with :func:`open_repository`, which locates and loads its ``anagraphe.yml``, derives its
 identity and builds its resolution context, then resolves the logical targets of its records,
-walks its records and reads the bindings of its texts through the returned :class:`Repository`.
+walks its records and reads the bindings of its texts through the returned :class:`RepositoryReader`.
 The functions of field paths, such as :func:`parse_field_path` and :func:`to_pointer`, convert the
 text naming one node of a document to and from a JSON Pointer, as every tool writes it.
 
@@ -18,10 +18,10 @@ A tool reads the record that a target names in another repository::
 
     from anagraphe_read import Outcome, Target, open_repository
 
-    repository = open_repository(root)
-    resolution = repository.resolve(Target.parse({"repository": "lab", "id": "ada"}))
+    reader = open_repository(root)
+    resolution = reader.resolve(Target.parse({"repository": "lab", "id": "ada"}))
     if resolution.outcome is Outcome.RECORD:
-        read = repository.read(resolution, (("test:person",),))
+        read = reader.read(resolution, (("test:person",),))
 """
 
 from importlib.metadata import PackageNotFoundError, version
@@ -32,7 +32,7 @@ from anagraphe_read._core.configuration import ConfigurationError
 from anagraphe_read._references.pointers import Mention, Pointer
 from anagraphe_read._repository import (
     RecordFile,
-    Repository,
+    RepositoryReader,
     addressing_schema,
     git_provider,
     open_repository,
@@ -106,10 +106,10 @@ except PackageNotFoundError:
     __version__ = "0.0.0+unknown"
 
 __all__ = [
-    # The entry point and the repository it opens.
+    # The entry point and the reader it returns.
     "Configuration",
     "ConfigurationError",
-    "Repository",
+    "RepositoryReader",
     "RecordFile",
     # The pointers and the mentions of a text.
     "Mention",

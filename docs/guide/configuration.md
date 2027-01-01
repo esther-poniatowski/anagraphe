@@ -154,7 +154,7 @@ indexes:
     "artifacts/*/_index.md": artifact
 ```
 
-When an index-type schema still holds the retired annotation `x-location`, the command stops. The entry of `index_type_locations` to write instead is named in the message of the command. In Python, the type of an index is returned by the method `Repository.index_type` of the distribution `anagraphe-read`.
+When an index-type schema still holds the retired annotation `x-location`, the command stops. The entry of `index_type_locations` to write instead is named in the message of the command. In Python, the type of an index is returned by the method `RepositoryReader.index_type` of the distribution `anagraphe-read`.
 
 ## Members of an index
 
@@ -217,7 +217,7 @@ The command stops on each of these bindings:
 
 When the section names a metadata schema, each key bound to a field, the default keys included, is compared by Anagraphe with the top-level properties of that schema. A field path takes part by its first segment. Each key absent from these properties yields the warning `undeclared-field-key`. The warning disappears when the key is declared by the schema, or when the field is removed in the configuration.
 
-The names of a group are keys of the members, as stated in the [index specification](index-specification.md). In Python, the key of a field is returned by the method `Repository.field_key` of the distribution `anagraphe-read`.
+The names of a group are keys of the members, as stated in the [index specification](index-specification.md). In Python, the key of a field is returned by the method `RepositoryReader.field_key` of the distribution `anagraphe-read`.
 
 ## Generated areas and unlisted roles
 

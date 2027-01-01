@@ -1,7 +1,7 @@
 """
 The keys of the section ``indexes`` that the read distribution reads: the field keys of the index
 protocol (ADR 0013), the index-type schemas and their placement (ADR 0014), and the readers
-``Repository.index_type`` and ``Repository.field_key``.
+``RepositoryReader.index_type`` and ``RepositoryReader.field_key``.
 """
 
 from __future__ import annotations
@@ -180,13 +180,13 @@ def test_the_type_of_an_index_follows_location_then_declaration_then_default(
             "plain/_index.md": _index(),
         },
     )
-    repository = open_repository(root)
-    assert repository.index_type("artifacts/a/_index.md") == "artifact"
+    reader = open_repository(root)
+    assert reader.index_type("artifacts/a/_index.md") == "artifact"
     # A glob matches one folder name per star, so a deeper index takes the default.
-    assert repository.index_type("artifacts/a/deep/_index.md") == "module"
-    assert repository.index_type("notes/_index.md") == "artifact"
-    assert repository.index_type("other/_index.md") == "module"
-    assert repository.index_type("plain/_index.md") == "module"
+    assert reader.index_type("artifacts/a/deep/_index.md") == "module"
+    assert reader.index_type("notes/_index.md") == "artifact"
+    assert reader.index_type("other/_index.md") == "module"
+    assert reader.index_type("plain/_index.md") == "module"
 
 
 def test_without_a_default_an_unplaced_index_takes_the_type_plain(tmp_path: Path) -> None:
@@ -198,10 +198,10 @@ def test_without_a_default_an_unplaced_index_takes_the_type_plain(tmp_path: Path
 def test_a_repository_without_indexes_reads_plain_types_and_default_keys(tmp_path: Path) -> None:
     """Without the section indexes, each index takes plain and each field its default key."""
     write(tmp_path, {"anagraphe.yml": "_schema: anagraphe:configuration@4\nreferences: {}\n"})
-    repository = open_repository(tmp_path)
-    assert repository.index_type("n/_index.md") == "plain"
-    assert repository.field_key("title") == "aliases"
-    assert repository.field_key("description") == "description"
+    reader = open_repository(tmp_path)
+    assert reader.index_type("n/_index.md") == "plain"
+    assert reader.field_key("title") == "aliases"
+    assert reader.field_key("description") == "description"
 
 
 def test_the_field_key_reader_returns_the_bound_key(tmp_path: Path) -> None:
@@ -209,13 +209,13 @@ def test_the_field_key_reader_returns_the_bound_key(tmp_path: Path) -> None:
     root = _repository(
         tmp_path, "  field_keys: {description: purpose, details: contribution, blocked_by: null}\n"
     )
-    repository = open_repository(root)
-    assert repository.field_key("description") == "purpose"
-    assert repository.field_key("details") == "contribution"
-    assert repository.field_key("blocked_by") is None
-    assert repository.field_key("status") == "status"
+    reader = open_repository(root)
+    assert reader.field_key("description") == "purpose"
+    assert reader.field_key("details") == "contribution"
+    assert reader.field_key("blocked_by") is None
+    assert reader.field_key("status") == "status"
     with pytest.raises(ValueError, match="no field of the index protocol: purpose"):
-        repository.field_key("purpose")
+        reader.field_key("purpose")
 
 
 def test_the_metadata_schema_is_the_declared_file(tmp_path: Path) -> None:
@@ -239,9 +239,9 @@ def test_a_metadata_schema_outside_the_repository_is_rejected(tmp_path: Path) ->
 
 def test_the_type_reader_rejects_a_path_outside_the_repository(tmp_path: Path) -> None:
     """index_type reads a path inside the repository only."""
-    repository = open_repository(_repository(tmp_path, ""))
+    reader = open_repository(_repository(tmp_path, ""))
     with pytest.raises(ValueError):
-        repository.index_type("../_index.md")
+        reader.index_type("../_index.md")
 
 
 # --- The former format ----------------------------------------------------------------------------
@@ -282,9 +282,9 @@ def test_index_types_may_name_several_folders(tmp_path: Path) -> None:
             "  default_index_type: series\n",
         },
     )
-    repository = open_repository(tmp_path)
-    assert repository.index_type("n/_index.md") == "digest"
-    assert repository.index_type("m/_index.md") == "series"
+    reader = open_repository(tmp_path)
+    assert reader.index_type("n/_index.md") == "digest"
+    assert reader.index_type("m/_index.md") == "series"
 
 
 def test_a_schema_repeated_with_equal_content_loads_once(tmp_path: Path) -> None:

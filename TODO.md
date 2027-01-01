@@ -42,7 +42,7 @@
   - [x] raise the format to `anagraphe:configuration@4`, and the version of `anagraphe-read`;
   - [x] delete the uncalled check `check_blocked_by` of `indexes/fields.py`
 - [x] Implement [ADR 0014](docs/adr/0014-index-type-scope.md) in the same format `@4`: ✅ 2026-12-09
-  - [x] publish `Repository.index_type` and `Repository.field_key` in `anagraphe-read`, moving the resolution of the type out of `indexes/types.py`, and resolve the type of an index through that reader in the command line;
+  - [x] publish `RepositoryReader.index_type` and `RepositoryReader.field_key` in `anagraphe-read`, moving the resolution of the type out of `indexes/types.py`, and resolve the type of an index through that reader in the command line;
   - [x] reduce each entry of `x-expected-files` to `name`, reject `required` and `role` in it, and remove the kinds `missing-control-file` and `control-file-role`;
   - [x] describe the two readers and the reduced `x-expected-files` in the index specification and the configuration guide
 - [ ] Remove the field `blocked_by`, its checks `unknown-task` and `finished-blocker`, and the key `indexes.task_states` with its reader, once the tasks of Geonexus have migrated to records of Horai

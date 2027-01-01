@@ -11,7 +11,7 @@ Read the addressing of Anagraphe: logical targets, repository identities, record
 The distribution `anagraphe-read` is the Python read side of Anagraphe. A consumer opens a
 repository with [`open_repository()`](#anagraphe_read.open_repository), which locates and loads its `anagraphe.yml`, derives its
 identity and builds its resolution context, then resolves the logical targets of its records,
-walks its records and reads the bindings of its texts through the returned [`Repository`](#anagraphe_read.Repository).
+walks its records and reads the bindings of its texts through the returned [`RepositoryReader`](#anagraphe_read.RepositoryReader).
 The functions of field paths, such as [`parse_field_path()`](#anagraphe_read.parse_field_path) and [`to_pointer()`](#anagraphe_read.to_pointer), convert the
 text naming one node of a document to and from a JSON Pointer, as every tool writes it.
 
@@ -26,10 +26,10 @@ A tool reads the record that a target names in another repository:
 ```default
 from anagraphe_read import Outcome, Target, open_repository
 
-repository = open_repository(root)
-resolution = repository.resolve(Target.parse({"repository": "lab", "id": "ada"}))
+reader = open_repository(root)
+resolution = reader.resolve(Target.parse({"repository": "lab", "id": "ada"}))
 if resolution.outcome is Outcome.RECORD:
-    read = repository.read(resolution, (("test:person",),))
+    read = reader.read(resolution, (("test:person",),))
 ```
 
 <a id="anagraphe_read.Configuration"></a>
@@ -127,24 +127,24 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 Report an invalid Anagraphe configuration with an actionable message.
 
-<a id="anagraphe_read.Repository"></a>
+<a id="anagraphe_read.RepositoryReader"></a>
 
-### *class* anagraphe_read.Repository(composition)
+### *class* anagraphe_read.RepositoryReader(composition)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-A repository opened for reading: its identity, its targets, its records and its bindings.
+Read the identity, targets, records and bindings of one repository.
 
-[`open_repository()`](#anagraphe_read.open_repository) builds a repository. Every operation reads the files of the root, or
+[`open_repository()`](#anagraphe_read.open_repository) creates a reader for the repository. Each operation reads local files or
 the selected states of other repositories through the provider; none writes a file.
 
-<a id="anagraphe_read.Repository.root"></a>
+<a id="anagraphe_read.RepositoryReader.root"></a>
 
 #### *property* root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)*
 
 Return the root of the repository, resolved.
 
-<a id="anagraphe_read.Repository.identity"></a>
+<a id="anagraphe_read.RepositoryReader.identity"></a>
 
 #### *property* identity *: [Identity](#anagraphe_read.Identity)*
 
@@ -156,19 +156,19 @@ source of the identifier and its problems.
 * **Type:**
   Return the identity of the repository
 
-<a id="anagraphe_read.Repository.configuration"></a>
+<a id="anagraphe_read.RepositoryReader.configuration"></a>
 
 #### *property* configuration *: [Configuration](#anagraphe_read.Configuration)*
 
 Return the sections of `anagraphe.yml` that the read side reads.
 
-<a id="anagraphe_read.Repository.roles"></a>
+<a id="anagraphe_read.RepositoryReader.roles"></a>
 
 #### *property* roles *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 
 Return the roles that the section `bindings` declares, none without the section.
 
-<a id="anagraphe_read.Repository.resolve"></a>
+<a id="anagraphe_read.RepositoryReader.resolve"></a>
 
 #### resolve(target)
 
@@ -180,7 +180,7 @@ outcome `local`, which the reader resolves in its own working tree.
 * **Raises:**
   [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the resolution context selects two states of one repository, or names the root.
 
-<a id="anagraphe_read.Repository.read"></a>
+<a id="anagraphe_read.RepositoryReader.read"></a>
 
 #### read(resolution, contracts=())
 
@@ -193,7 +193,7 @@ Return the verified bytes of the record of a resolved target.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the resolution places no record.
 
-<a id="anagraphe_read.Repository.bindings"></a>
+<a id="anagraphe_read.RepositoryReader.bindings"></a>
 
 #### bindings(path, role)
 
@@ -206,7 +206,7 @@ Return the values bound to a text for a role, resolved along the directory chain
   * [**ConfigurationError**](#anagraphe_read.ConfigurationError) – If the configuration declares no section `bindings`, or no key for the role.
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.references"></a>
+<a id="anagraphe_read.RepositoryReader.references"></a>
 
 #### references(path)
 
@@ -221,7 +221,7 @@ unresolved targets, as `anagraphe refs check` decides.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.mentions"></a>
+<a id="anagraphe_read.RepositoryReader.mentions"></a>
 
 #### mentions(path)
 
@@ -238,7 +238,7 @@ it alone; otherwise its readings are every path that a move tries for it.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.metadata"></a>
+<a id="anagraphe_read.RepositoryReader.metadata"></a>
 
 #### metadata(path)
 
@@ -251,7 +251,7 @@ or cannot be read, yields an empty mapping.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.index_type"></a>
+<a id="anagraphe_read.RepositoryReader.index_type"></a>
 
 #### index_type(path)
 
@@ -266,7 +266,7 @@ belongs to the index itself, so no field key rebinds it.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.field_key"></a>
+<a id="anagraphe_read.RepositoryReader.field_key"></a>
 
 #### field_key(name)
 
@@ -278,14 +278,14 @@ The key is the one that `indexes.field_keys` binds, else the name of the field, 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the name is no field of the index protocol.
 
-<a id="anagraphe_read.Repository.metadata_schema"></a>
+<a id="anagraphe_read.RepositoryReader.metadata_schema"></a>
 
 #### *property* metadata_schema *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
 Return the file of the JSON Schema of the metadata of the files, which
 `indexes.metadata_schema` names, None without the key.
 
-<a id="anagraphe_read.Repository.exempt"></a>
+<a id="anagraphe_read.RepositoryReader.exempt"></a>
 
 #### exempt(path)
 
@@ -297,20 +297,20 @@ configuration, and the paths that Git ignores when the configuration says so.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the path is absolute, or leaves the repository.
 
-<a id="anagraphe_read.Repository.binding"></a>
+<a id="anagraphe_read.RepositoryReader.binding"></a>
 
 #### *property* binding *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 Return the key of a record naming its contract, `_schema` by default.
 
-<a id="anagraphe_read.Repository.schema_registry"></a>
+<a id="anagraphe_read.RepositoryReader.schema_registry"></a>
 
 #### *property* schema_registry *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
 Return the schema registry through which a record reaches the schema of its contract,
 None when the section `targets` declares none.
 
-<a id="anagraphe_read.Repository.records"></a>
+<a id="anagraphe_read.RepositoryReader.records"></a>
 
 #### records()
 
@@ -509,7 +509,7 @@ such as a wikilink, that names no existing file.
 
 ### anagraphe_read.open_repository(root, \*, config=None, provider=None)
 
-Open the repository at `root` for reading.
+Return a reader for the repository at `root`.
 
 The configuration is the file `config`, read from the current folder, else the file
 `anagraphe.yml` that Hodegos locates at one place of the root: the root itself, its subfolder

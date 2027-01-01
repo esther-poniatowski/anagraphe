@@ -42,8 +42,8 @@ The audit of public interfaces measured three facts:
    ```python
    from anagraphe_read import Target, open_repository
 
-   repository = open_repository(root)
-   resolution = repository.resolve(Target.parse(value))
+   reader = open_repository(root)
+   resolution = reader.resolve(Target.parse(value))
    ```
 
 2. **One module with an interface version**: a module `anagraphe.read` inside the distribution `anagraphe`.
@@ -53,8 +53,8 @@ The audit of public interfaces measured three facts:
    ```python
    from anagraphe.read import INTERFACE_VERSION, Target, open_repository
 
-   repository = open_repository(root)
-   resolution = repository.resolve(Target.parse(value))
+   reader = open_repository(root)
+   resolution = reader.resolve(Target.parse(value))
    ```
 
 ---
@@ -108,7 +108,7 @@ The audit of public interfaces measured three facts:
 
 1. Which form does the Python read side take? The distribution `anagraphe-read`, whose import package `anagraphe_read` is a top-level package. The `__all__` of `anagraphe_read` is the whole interface, and every subpackage below it opens on an underscore. When a module read and wrote files, its readers stay in the read distribution, and its writers move to the command line.
 2. How is it versioned, and how does a consumer pin it? The version starts at `0.1.0` and is raised by hand when the interface or the behaviour changes. A consumer pins `anagraphe-read @ git+https://github.com/esther-poniatowski/anagraphe.git@<commit>#subdirectory=packages/read-python`, and each release attaches the wheel. The distribution `anagraphe` requires `anagraphe-read==<version>`; the development environment installs the read distribution of the clone in editable mode, and a consumer of the command line pins both distributions at one commit.
-3. Which function builds the objects of the read side? The function `anagraphe_read._repository.compose`. The entry point `open_repository` and the configuration of the command line both build their objects through it, and the check of the targets and the record registry receive the composition that it returns.
+3. Which function builds the objects of the read side? The function `anagraphe_read._repository.compose`. The entry point `open_repository` returns a `RepositoryReader`. The entry point and the configuration of the command line both build their objects through it, and the check of the targets and the record registry receive the composition that it returns.
 
 ---
 

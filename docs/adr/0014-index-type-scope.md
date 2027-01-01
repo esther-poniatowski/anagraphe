@@ -58,9 +58,9 @@ A layout tool also needs two facts computed by Anagraphe. The first is the type 
 3. **Leave with published facts**: as option 2, and `anagraphe-read` publishes the resolved type of an index and the key bound to a field. A layout tool may classify a folder by the type of its index, and reads the role key from Anagraphe.
 
    ```python
-   repository = open_repository(root)
-   repository.index_type("conferences/2026-11_meeting/_index.md")  # "event"
-   repository.field_key("role")  # "role", or the key that field_keys binds
+   reader = open_repository(root)
+   reader.index_type("conferences/2026-11_meeting/_index.md")  # "event"
+   reader.field_key("role")  # "role", or the key that field_keys binds
    ```
 
 4. **Take all**: Anagraphe adds the folders that may hold a file and the requirements met by subfolders, and a layout tool drops its own requirements.
@@ -141,7 +141,7 @@ A layout tool also needs two facts computed by Anagraphe. The first is the type 
 ### Final Answers
 
 1. Which facts of a folder does an index type state? An index type states the ordering mode, the frontmatter schema, and the control files that the control block lists, in their order. Each entry of `x-expected-files` holds the key `name` alone. When an entry still holds `required` or `role`, the loading of the index types fails with an error that names the retired key. A layout tool checks the required files and their roles.
-2. How does another tool read the type of an index and the key of a field? Through two readers of `Repository` in `anagraphe-read`:
+2. How does another tool read the type of an index and the key of a field? Through two methods of `RepositoryReader` in `anagraphe-read`:
    - `index_type(path)` returns the name of the type of the index at `path`, taken from the first source that applies:
      1. the first glob of `indexes.index_type_locations` that matches `path`;
      2. the declared `index_type`, when it names a loaded type;
@@ -160,7 +160,7 @@ A layout tool also needs two facts computed by Anagraphe. The first is the type 
 - **Code**:
   - `ExpectedFile` keeps `name`; `_control_issues` of `generator.py` and the kinds `missing-control-file` and `control-file-role` of `kinds.py` are removed;
   - the loader of the index types rejects `required` and `role` in `x-expected-files`;
-  - `anagraphe-read` gains `Repository.index_type` and `Repository.field_key`, and the command line resolves the type of an index through the same reader.
+  - `anagraphe-read` gains `RepositoryReader.index_type` and `RepositoryReader.field_key`, and the command line resolves the type of an index through the same reader.
 - **Configuration**: the change lands in the format `anagraphe:configuration@4` of ADR 0013. No release has published that format yet. The version of `anagraphe-read` rises once for both decisions.
 - **Findings**: the removed kinds void the baselines that name them, together with the kind that ADR 0013 renames.
 - **Consumers**: a consumer removes `required` and `role` from its index-type schemas, and declares the same requirements and roles in its layout tool. A layout tool may classify a folder by `index_type` of its index, and reads the role key through `field_key("role")`.

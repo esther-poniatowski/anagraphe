@@ -32,7 +32,7 @@ The composition of the read side, `anagraphe_read._repository.compose`, builds e
 - the key binding a record to its contract;
 - the resolution context, the record resolver and the binding resolver.
 
-The entry point `open_repository` and the configuration of the command line, `anagraphe.configuration.load_config`, both build their objects through it. The check of the targets and the record registry receive that composition. Two services of the command line build an object of their own. The check of the bindings builds its binding resolver, since that resolver collects the defects that the check reports. The migration of the records builds a walk that leaves out its plan file.
+The entry point `open_repository` returns a `RepositoryReader`. The reader and the configuration of the command line, `anagraphe.configuration.load_config`, both build their objects through it. The check of the targets and the record registry receive that composition. Two services of the command line build an object of their own. The check of the bindings builds its binding resolver, since that resolver collects the defects that the check reports. The migration of the records builds a walk that leaves out its plan file.
 
 ## Layers of the command line
 
@@ -56,7 +56,7 @@ Write mode validates the complete selection before changing a file. Each file re
 
 ## References
 
-The check of `anagraphe.references` runs as a pipeline of three stages, whose first two stages lie in the read distribution, under `anagraphe_read._references`, so that `Repository.references` finds and resolves the pointers of a file as the check does. A stage is extended by declaring one more syntax, or by registering one more rule:
+The check of `anagraphe.references` runs as a pipeline of three stages, whose first two stages lie in the read distribution, under `anagraphe_read._references`, so that `RepositoryReader.references` finds and resolves the pointers of a file as the check does. A stage is extended by declaring one more syntax, or by registering one more rule:
 
 1. each syntax of `anagraphe_read._references.syntaxes` covering a file finds its candidates, each with its line, its column, and its region, from the metadata source declared in `anagraphe_read._core.metadata`. The syntaxes of Markdown take the link destinations and the code spans of a file from Merismos;
 2. the resolver resolves the path of each reference under every path style, and the conventions of `anagraphe_read._references.conventions` state the formats and the styles that it admits;
