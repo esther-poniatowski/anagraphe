@@ -20,15 +20,15 @@ Generates repository indexes from record metadata, and checks their drift and th
 
 ## Overview
 
-Repository records often declare the metadata needed for navigation, while hand-written indexes repeat that metadata and drift after files move or change. Anagraphe reads repository-owned metadata schemas and index-type schemas, then renders only the managed blocks of each index. The non-mutating check command compares those blocks with the same rendering used by the write command. The same check reads the fields declared as references by the repository, and reports each reference naming no file or anchor.
+The metadata needed for navigation is often declared in the records of a repository, while the same metadata is repeated in hand-written indexes, which drift after files move or change. To prevent this drift, Anagraphe reads repository-owned metadata schemas and index-type schemas, then renders only the managed blocks of each index. Those blocks are compared by the check command, which changes no file, with the same rendering used by the write command. The fields declared as references by the repository are read by the same check, and each reference naming no file or anchor is reported.
 
 ### Advantages
 
-- **One authority** — record metadata supplies each generated entry
-- **Deterministic output** — a second write produces identical bytes
+- **One authority** — each generated entry is supplied by record metadata
+- **Deterministic output** — the output of a second write is identical to that of the first, byte for byte
 - **Repository-owned policy** — metadata schemas, index types, exclusions, tasks, and sequences remain with the consuming repository
-- **Transactional writes** — a blocking issue prevents every selected write
-- **CI drift checks** — the check command changes no source file and fails on stale blocks
+- **Transactional writes** — no selected index is written when any blocking issue occurs
+- **CI drift checks** — stale blocks make the check command fail, and no source file is changed
 
 ## Features
 
@@ -41,10 +41,10 @@ Repository records often declare the metadata needed for navigation, while hand-
 - [x] Check the declared references of Markdown links and YAML record fields.
 - [x] Move a file or a folder, rewriting every pointer to it and updating the affected indexes.
 - [x] Resolve the bindings of texts to the roles of tools along the directory chain, records included through `x-binds`.
-- [x] Check the logical targets between records within one repository, with the identifiers and the derived repository identity that they name.
+- [x] Check the logical targets between records within one repository, with the identifiers and the derived repository identity named by these targets.
 - [x] Check the references of a field to the units of the same record, declared by `x-units`, and to its fields, declared by `x-own-field`.
-- [x] Check the paths to files held by the fields that a record schema marks by `x-path`, with the path style of each field.
-- [x] Generate and check the record registry, the file of each record identifier, and retire the identifiers that no record holds, with their successors after a rename.
+- [x] Check the paths to files held by the fields marked by `x-path` in a record schema, with the path style of each field.
+- [x] Generate and check the record registry, the file of each record identifier, and retire the identifiers held by no record, with their successors after a rename.
 - [x] Rewrite the contract named by each record when a domain tool migrates its records, under a migration plan.
 - [x] Rename a repository identifier, retiring the former one and rewriting the targets and the context entries that name it, in the root and each submodule checked out under it.
 - [x] Read the logical targets, the records of other repositories and the bindings in Python, without the command line, through the distribution [`anagraphe-read`](packages/read-python/README.md).
@@ -59,13 +59,13 @@ Repository records often declare the metadata needed for navigation, while hand-
 
 ## Quick Start
 
-The repository must contain an `anagraphe.yml` configuration, read from the root, from its subfolder `.config/`, or from its subfolder `config/`, as the [specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states, and the metadata schema and index-type schemas named by that configuration. The write command materializes every managed block:
+The repository must contain an `anagraphe.yml` configuration, and the metadata schema and index-type schemas named by that configuration. The configuration is read from the root, from its subfolder `.config/`, or from its subfolder `config/`, as stated in the [specification of Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). To materialize every managed block, run the write command:
 
 ```sh
 anagraphe indexes write
 ```
 
-The check command verifies the same rendering, the declared references, the bindings of texts, the logical targets and the record registry, without changing a file:
+To verify the same rendering, the declared references, the bindings of texts, the logical targets and the record registry without changing a file, run the check command:
 
 ```sh
 anagraphe check
@@ -80,7 +80,7 @@ Anagraphe ships two Python distributions from this repository, each with its own
 | [`anagraphe-read`](packages/read-python/README.md) | `anagraphe_read` | reads the identity, the logical targets, the records of other repositories and the bindings of a repository |
 | `anagraphe` | `anagraphe` | provides the command line: the writers of the indexes, the registry and the moves, and every check |
 
-When a tool only reads records, the tool imports `anagraphe_read` alone. The `__all__` of `anagraphe_read` is the whole public interface of Anagraphe in Python. The package `anagraphe` holds the command line, and its modules are internal. The [installation guide](docs/guide/installation.md) states how to pin each distribution.
+A tool that only reads records should import `anagraphe_read` alone. The whole public interface of Anagraphe in Python is the `__all__` of `anagraphe_read`. The command line is held by the package `anagraphe`, whose modules are internal. Each distribution can be pinned as stated in the [installation guide](docs/guide/installation.md).
 
 ## Documentation
 
@@ -100,7 +100,7 @@ When a tool only reads records, the tool imports `anagraphe_read` alone. The `__
 
 ## Contributing
 
-[The contribution guidelines](CONTRIBUTING.md) state the development environment and checks.
+The development environment and the checks are stated in the [contribution guidelines](CONTRIBUTING.md).
 
 ## License
 

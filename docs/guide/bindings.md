@@ -1,12 +1,12 @@
 # Bindings
 
-Each tool checking a text needs the resources bound to that text, such as its glossary, its notation or its audiences. Anagraphe resolves these bindings along the directory chain, so that a repository declares a binding once for a whole folder and overrides it where a text differs. The section `bindings` of `anagraphe.yml` declares where the texts hold their bindings, and the [decision on text bindings](../adr/0005-text-bindings.md) records the reason for each choice.
+Each tool checking a text needs the resources bound to that text, such as its glossary, its notation or its audiences. These bindings are resolved by Anagraphe along the directory chain, so that a binding can be declared once for a whole folder and overridden where a text differs. The places where the texts hold their bindings are declared in the section `bindings` of `anagraphe.yml`, and the reason for each choice is recorded in the [decision on text bindings](../adr/0005-text-bindings.md).
 
 ## Roles and keys
 
-A **role** names the resource read by one tool, written `<tool>.<name>`, such as `onomasia.glossary`. The tool declares its role and its merge rule. The repository names the key that holds each role in the frontmatter of its texts, so two repositories may write one role under different keys.
+A **role** names the resource read by one tool, written `<tool>.<name>`, such as `onomasia.glossary`. The role and its merge rule are declared by the tool. The key holding each role in the frontmatter of the texts is named by the repository, so one role may be written under different keys in two repositories.
 
-The section below declares two roles, requires a glossary for every note of a project, and reads the bindings of records through the schema registry:
+In the section below, two roles are declared, a glossary is required for every note of a project, and the bindings of records are read through the schema registry:
 
 ```yaml
 bindings:
@@ -34,21 +34,21 @@ bindings:
 
 The resolution of a role for a file reads two kinds of declaration, nearest first:
 
-1. the declaration of the file itself, as the next paragraph states;
+1. the declaration of the file itself, as stated in the next paragraph;
 2. the declaration of the index of each enclosing directory, from the directory of the file up to the index of the root, the last link of the chain.
 
 A text declares a role in its frontmatter, under the key of the role, and a file without frontmatter takes the binding of its directory. A record whose contract is held by the registry declares a role in the fields marked by `x-binds` in its schema. Any other file, such as a configuration file or a record of an unregistered contract, holds no declaration of its own. As a result, a key of the same name with another meaning is never read as a binding.
 
-A declaration names at least one value: a non-empty string, or a non-empty list of them. A key holding null declares no value, so the file takes the binding of the next link. Any other value, an empty list included, is reported as `invalid-binding` and ignored. The merge rule of the role combines the valid declarations of the chain:
+A declaration names at least one value: a non-empty string, or a non-empty list of them. A key holding null declares no value, so the file takes the binding of the next link. Any other value, an empty list included, is reported as `invalid-binding` and ignored. The valid declarations of the chain are combined by the merge rule of the role:
 
 - `override`, the default, takes the declaration nearest to the file;
 - `union` joins the values of every declaration, from the root down to the file, each value once.
 
-Both rules bind a file exactly when its chain holds a valid declaration, so the check of a required file depends on no merge rule. The [bindings contract](../specification/bindings-contract.md) fixes these readings for the tools that read them.
+Under both rules, a file is bound exactly when its chain holds a valid declaration, so the check of a required file depends on no merge rule. These readings are fixed by the [bindings contract](../specification/bindings-contract.md) for the tools that use them.
 
 ## Bindings of records
 
-The schema of a record type marks each binding field by the keyword `x-binds`. The value of the mark names the role of the field. In the following schema, the field `binds.glossary` binds a record to its glossary:
+Each binding field of a record type must be marked in the schema of that type by the keyword `x-binds`. The role of the field is named by the value of the mark. In the following schema, a record is bound to its glossary by the field `binds.glossary`:
 
 ```yaml
 properties:
@@ -57,17 +57,17 @@ properties:
       glossary: {type: string, x-binds: onomasia.glossary}
 ```
 
-Anagraphe finds the schema of a record through the contract named by its key `_schema` and the `schemas` map of the registry. The registry declares its format as Kleisis writes it, `_schema: kleisis:schema-registry@2`. A registry generated by an earlier release of Kleisis, marked by `schema_version: 1` or `schema_version: 2`, is still read, since a repository regenerates its registry only when it raises its pin of Kleisis. A registry without either key, with both keys, or with another value stops the command with status 2, and the message names the value to write. The marks are read through three constructs:
+The schema of a record is found through the contract named by its key `_schema` and the `schemas` map of the registry. The format of the registry is declared in the registry itself, in the form written by Kleisis, `_schema: kleisis:schema-registry@2`. A registry generated by an earlier release of Kleisis, marked by `schema_version: 1` or `schema_version: 2`, is still read, since a repository regenerates its registry only when it raises its pin of Kleisis. On a registry without either key, with both keys, or with another value, the command stops with status 2, and the value to write is named in the message. The marks are read through three constructs:
 
 - the keyword `properties`, whose names form the key path of a field;
 - the subschemas of `allOf`, `anyOf` and `oneOf`;
 - every `$ref`, naming a fragment of the same file, an absolute `$id` mapped under `resources` when it opens on a URI scheme, a path from the root of the repository when it opens on `/`, or a path relative to the referring file.
 
-A mark sits on a property, so a mark on the root of a schema, or under another applicator such as `items`, is reported. When several fields bind one role, the first field holding a valid value, in the order of the schema, declares it.
+A mark must sit on a property, so a mark on the root of a schema, or under another applicator such as `items`, is reported. When one role is bound by several fields, the role is declared by the first field holding a valid value, in the order of the schema.
 
 ## Check the bindings
 
-The command `anagraphe bindings check`, and `anagraphe check` with every declared section, read the texts, the records when the section declares `records`, and the files that a condition `required` selects. Six kinds of issue are reported:
+To check the bindings alone, run `anagraphe bindings check`; to check them with every other declared section, run `anagraphe check`. Both commands read the texts, the records when the section declares `records`, and the files selected by a condition `required`. Six kinds of issue are reported:
 
 | Kind | Issue |
 | --- | --- |
@@ -78,23 +78,23 @@ The command `anagraphe bindings check`, and `anagraphe check` with every declare
 | `unresolved-schema-reference` | a `$ref` of a schema names no readable node of the repository |
 | `unreadable-schema` | the schema of a contract of the registry cannot be read |
 
-When a file cannot be parsed, or a schema cannot be read, the findings log declares the run incomplete.
+When a file cannot be parsed, or a schema cannot be read, the run is declared incomplete in the findings log.
 
 ## Resolve the bindings of one file
 
-The command `anagraphe bindings show` prints the values bound to one file for each declared role, with the declarations that supply them. The option `--role` restricts the roles, `--merge` selects the merge rule, and `--format json` prints the result for a tool written in another language:
+The values bound to one file for each declared role are printed by the command `anagraphe bindings show`, with the declarations that supply them. To restrict the roles, pass `--role`; to select the merge rule, `--merge`; to print the result for a tool written in another language, `--format json`:
 
 ```console
 anagraphe bindings show projects/p/notes/b.md --role onomasia.audiences --merge union
 ```
 
-The output names each declaration by its file and the JSON Pointer of its key, and each ignored declaration on standard error:
+Each declaration is named in the output by its file and the JSON Pointer of its key, and each ignored declaration is named on standard error:
 
 ```text
 onomasia.audiences: general, ml (_index.md#/audiences, projects/p/_index.md#/audiences)
 ```
 
-A tool written in Python resolves its role through the interface of the read distribution, `anagraphe_read`, instead:
+A tool written in Python can resolve its role through the interface of the read distribution, `anagraphe_read`, instead:
 
 ```python
 from anagraphe_read import Merge, Role, open_repository

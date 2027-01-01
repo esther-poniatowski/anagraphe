@@ -1,6 +1,6 @@
 # Index Specification
 
-The frontmatter of an index specifies its collection: how the members divide into groups, and how each group orders, nests and displays its members. The generator renders the groups between the markers of the region of groups, and reads no group or order from the members themselves.
+The collection of an index is specified in its frontmatter: how the members divide into groups, and how each group orders, nests and displays its members. The groups are rendered by the generator between the markers of the region of groups, and no group or order is read from the members themselves.
 
 This page assumes two prerequisites: a repository configured by the [configuration guide](configuration.md), and an index holding the region of groups in its body:
 
@@ -9,11 +9,11 @@ This page assumes two prerequisites: a repository configured by the [configurati
 <!-- /index -->
 ```
 
-Every link of the frontmatter names its file from the repository root.
+Every link of the frontmatter must name its file from the repository root, except a web address under `external`.
 
 ## Declare the groups
 
-The key `groups` lists the groups in their rendering order. The index below declares three groups, one for each step that assigns the members:
+The groups are listed under the key `groups`, in their rendering order. In the index below, three groups are declared, one for each step of the assignment of the members:
 
 ```yaml
 groups:
@@ -49,21 +49,21 @@ Each group admits the keys below, and only its identifier `id` is required:
 | `nest` | the key of the members naming the parent of each member, as a dotted path |
 | `show` | the keys displayed after each entry: the key of a field (e.g. `description`, `status`), any other key of the members, or a field path into a key (e.g. `authors[*].name`) |
 
-A group names keys of the members under `show`, `sort`, `where`, `order` and `nest`. The sort names `title` and `file` are the exceptions. The configuration binds fields to keys under `indexes.field_keys`, as the [configuration guide](configuration.md) states. The keys bound to the displayed fields take the display of their field:
+A group names keys of the members under `show`, `sort`, `where`, `order` and `nest`. The sort names `title` and `file` are the exceptions. Fields are bound to keys in the configuration, under `indexes.field_keys`, as stated in the [configuration guide](configuration.md). The keys bound to the displayed fields take the display of their field:
 
 - the key bound to `description` follows the title after a colon;
 - the keys bound to `status` and `blocked_by` stand in parentheses;
 - each clause of the key bound to `details` forms a nested item under the entry.
 
-Any other key stands in parentheses when it holds a scalar or a list of scalars. A [field path](../specification/field-paths.md) displays the values held below a key: for a member whose key `authors` lists mappings, `authors[*].name` displays each name, separated by commas. A key of the member prevails over the path of the same text. A value written as one link to a file, such as `superseded_by`, names the file from the repository root, as every frontmatter link does, so the region writes its path relative to the index. Among the sort keys, the key bound to `date` sorts by date, as the next section states.
+Any other key stands in parentheses when it holds a scalar or a list of scalars. The values held below a key are displayed by a [field path](../specification/field-paths.md): for a member whose key `authors` lists mappings, the names are displayed by `authors[*].name`, separated by commas. A key of the member prevails over the path of the same text. A value written as one link to a file, such as `superseded_by`, names the file from the repository root, as every frontmatter link does, so its path is written in the region relative to the index. Among the sort keys, the key bound to `date` sorts by date, as stated in the next section.
 
 ## Assign the members
 
-The members of an index are the files of its folder whose type the configuration admits under `indexes.members`, and the indexes of its subfolders. By default, an index lists its Markdown notes and its YAML records, as the [configuration guide](configuration.md) states. Each member of the folder belongs to one group. The generator assigns the members in three steps, and an earlier step prevails over a later one:
+The members of an index are the files of its folder whose type is admitted in the configuration under `indexes.members`, and the indexes of its subfolders. By default, an index lists its Markdown notes and its YAML records, as stated in the [configuration guide](configuration.md). Each member of the folder belongs to one group. The members are assigned by the generator in three steps, and an earlier step prevails over a later one:
 
 1. A group holds the files listed in its `members`. A group whose only membership key is `sequence` holds the files listed in that sequence, whatever its mode. A file named by two groups belongs to the first.
-2. A member held by no list belongs to the first group whose filter `where` selects it.
-3. Any other member belongs to the catch-all group `*`, if the index declares it. Otherwise, the member is reported.
+2. A member held by no list belongs to the first group with a filter `where` matching that member.
+3. Any other member belongs to the catch-all group `*`, if that group is declared by the index. Otherwise, the member is reported.
 
 A filter suits a grouping by a property of the members: a new member joins its group without any edit of the index. An explicit list suits a grouping that follows no property.
 
@@ -76,9 +76,9 @@ The mode of a group selects its source of order. A **registry** sorts its member
 - the key bound to the field `date`, `date` by default, sorts by date. A member without that key takes the ISO date opening its file name, and the members without a date follow;
 - any other key sorts by the value of that key, and the members without a value follow. The numbers, as YAML reads them, come first and compare by value. The other values follow and compare as text, so `day: 2` precedes `day: 10`, and both precede `day: late`. A quoted number, such as `day: "10"`, is text.
 
-Each later key of `sort` breaks the ties of the former. The title, then the path, break the remaining ties.
+The ties of each key of `sort` are broken by the next key. The remaining ties are broken by the title, then by the path.
 
-A categorical key sorts in the order of its declared values: the enumeration of the key in the metadata schema that `indexes.metadata_schema` names, as the [configuration guide](configuration.md) shows. The key `order` of a group overrides that order for the first sort key:
+A categorical key sorts in the order of its declared values: the enumeration of the key in the metadata schema named by `indexes.metadata_schema`, as shown in the [configuration guide](configuration.md). That order can be overridden, for the first sort key, by the key `order` of a group:
 
 ```yaml
 groups:
@@ -87,28 +87,28 @@ groups:
     order: [talk, keynote]
 ```
 
-A value omitted by the `order` does not block the index. The members holding it follow the ranked values, sorted as any other key sorts. The check command reports each of them as a warning. A value outside the declared values of its key remains a violation.
+A value omitted by the `order` does not block the index. The members holding it follow the ranked values, sorted as by any other key. Each of them is reported as a warning by the check command. A value outside the declared values of its key remains a violation.
 
 A **sequence** follows the build manifest of its folder when the configuration declares a manifest for that folder, and the `sequence` of the group otherwise. The members absent from that list follow it, in the order of the sort keys, and each of them is reported as a warning.
 
 ## Nest the members
 
-The key `nest` places each member beneath its parent within the group. Its value names a key of the members, whose value designates the parent: a file stem, an identifier, a logical target holding an identifier alone, such as `{id: pastry-cooks}`, or a link. A logical target that names a repository or a unit designates no member. The identifier of a member is the one that the check of the targets resolves: the field that its schema declares by `x-identifier`, when the section `targets` is declared, else the key bound to the field `id`, as the [targets guide](targets.md) states. When that key holds a list, its first value naming a member of the group designates the parent. The entries of the children are indented beneath the entry of their parent. Two kinds of member stand at the first level:
+To place each member beneath its parent within the group, declare the key `nest`. The value of `nest` names a key of the members, whose value designates the parent: a file stem, an identifier, a logical target holding an identifier alone, such as `{id: pastry-cooks}`, or a link. A logical target that names a repository or a unit designates no member. The identifier of a member is the one resolved by the check of the targets: the field declared by `x-identifier` in its schema, when the section `targets` is declared, else the key bound to the field `id`, as stated in the [targets guide](targets.md). When the key named by `nest` holds a list, the parent is designated by the first value of that list naming a member of the group. The entries of the children are indented beneath the entry of their parent. Two kinds of member stand at the first level:
 
 - a member whose key names no parent;
 - a member whose parent lies outside the group.
 
-A cycle of parents, such as `a` naming `b` and `b` naming `a`, leaves some members without a chain of parents to the first level. These members belong to the cycle or stand beneath it. The check command reports each of them as `nest-cycle`. The generator takes them in the order of the group: each member not yet placed stands at the first level, and its descendants nest beneath it. Therefore, the first member of a cycle, in the order of the group, stands at the first level, and the other members of the cycle nest beneath it.
+A cycle of parents, such as `a` naming `b` and `b` naming `a`, leaves some members without a chain of parents to the first level. These members belong to the cycle or stand beneath it. Each of them is reported as `nest-cycle` by the check command. To place them, the generator takes them in the order of the group: each member not yet placed stands at the first level, and its descendants nest beneath it. Therefore, the first member of a cycle, in the order of the group, stands at the first level, and the other members of the cycle nest beneath it.
 
 ## Declare dependencies and distinctions
 
-Three further keys complete the specification of a collection:
+The specification of a collection is completed by three further keys:
 
-- The index key `external` lists the dependencies of the index outside its folder. Each entry states the file under `target` and its use under `for`. When a target is a web address, such as a permanent link into another repository, Anagraphe does not check that it exists.
-- The index key `context_relations` states a distinction between two members, as a mapping `{source, relation, target, for}`. The metadata schema enumerates the admitted relations under `properties.context_relations.items.properties.relation`; without that enumeration, every relation is admitted.
-- The field `superseded_by` links an archived note to the note replacing it. A note declaring it must hold a status declared under `indexes.archived_statuses`, as the [configuration guide](configuration.md) shows. This check covers every member of an index holding the region of groups, including a member held by no group.
+- The dependencies of the index outside its folder are listed under the index key `external`. Each entry states the file under `target` and its use under `for`. When a target is a web address, such as a permanent link into another repository, its existence is not checked by Anagraphe.
+- A distinction between two members is stated under the index key `context_relations`, as a mapping `{source, relation, target, for}`. The admitted relations are enumerated in the metadata schema, under `properties.context_relations.items.properties.relation`; without that enumeration, every relation is admitted.
+- To link an archived note to the note replacing it, declare the field `superseded_by` in the archived note. A note declaring this field must hold a status declared under `indexes.archived_statuses`, as shown in the [configuration guide](configuration.md). This check covers every member of an index holding the region of groups, including a member held by no group.
 
-The entries below declare one dependency and one distinction:
+One dependency and one distinction are declared by the entries below:
 
 ```yaml
 external:
@@ -123,7 +123,7 @@ context_relations:
 
 ## List files that are not notes
 
-The index key `files` lists files of the folder that cannot declare their own entry fields, such as a PDF or a figure. Each entry declares the `file`, relative to the folder, and its `title`. An entry may also declare a `group`, and a description under the key bound to the field `description`. A file declared under `files` takes this entry, and is not listed a second time as a member. An entry without `group` belongs to the group `*`. The entries of a group follow its members, in the order of their titles:
+A file of the folder that cannot declare its own entry fields, such as a PDF or a figure, can be listed under the index key `files`. Each entry must declare the `file`, relative to the folder, and its `title`. An entry may also declare a `group`, and a description under the key bound to the field `description`. A file declared under `files` takes this entry, and is not listed a second time as a member. An entry without `group` belongs to the group `*`. The entries of a group follow its members, in the order of their titles:
 
 ```yaml
 files:
@@ -135,7 +135,7 @@ files:
 
 ## Read the reported issues
 
-The check command reports each issue of a specification as a violation, unless the table marks it as a warning. The command reports a retired key under every index, and the other issues only under an index holding the region of groups:
+Each issue of a specification is reported by the check command as a violation, unless marked as a warning in the table. A retired key is reported under every index, and the other issues only under an index holding the region of groups:
 
 | Issue | Cause |
 | --- | --- |
@@ -148,7 +148,7 @@ The check command reports each issue of a specification as a violation, unless t
 | `undeclared-value` | a member holds, under a categorical sort key of its group, a value outside the declared values of that key |
 | `unranked-value` | a member holds, under the first sort key of its group, a value omitted by the `order` of the group but admitted by the vocabulary (warning) |
 | `unarchived-superseded` | a note declares `superseded_by`, and its status is absent or not declared under `archived_statuses` |
-| `ignored-order` | a registry group declares a `sequence` |
+| `ignored-order` | a `sequence` is declared by a registry group |
 | `ignored-order` | the first sort key of a group declaring `order` is `title`, `file` or the key bound to the field `date` |
 | `ignored-order` | a build manifest overrides the `sequence` of a group; the message asks to move its links under `members` when they define the members, else to remove it |
 | `ignored-order` | a build manifest names a member of a registry group |
@@ -165,30 +165,30 @@ The check command reports each issue of a specification as a violation, unless t
 | `mixed-modes` | two groups of different modes stand under one heading |
 | `unplaced-member` | a member that declares a description belongs to no group; when the configuration removes the field `description`, every member that belongs to no group is reported |
 | `unmigrated-member` | a member lacking a description belongs to no group (warning) |
-| `unsequenced-member` | a sequence does not list a member of its group (warning) |
+| `unsequenced-member` | a member of a group is not listed by the sequence of that group (warning) |
 | `retired-key` | a member or the index declares a retired key (`group`, `cites`, the index keys `sequence` and `goal`), and the message names its replacement |
 | `migration-key` | a retired key lies inside a migration class declared by the configuration (warning) |
 | `unreadable-metadata` | the metadata of the index or of a member cannot be parsed, such as a frontmatter that is not valid YAML or never closes; the fields of the file are left unchecked, and an index so reported keeps its regions as written |
 
-The command also reports the issues below. These issues concern the regions of an index, its type, its listed files and the keys of their fields. A listed file without metadata, such as a PDF, raises none of the issues of a listed file:
+The issues below are also reported by the command. These issues concern the regions of an index, its type, its listed files and the keys of their fields. A listed file without metadata, such as a PDF, raises none of the issues of a listed file:
 
 | Issue | Cause |
 | --- | --- |
-| `stale-block` | a generated region differs from its rendering, which `anagraphe indexes write` restores |
+| `stale-block` | a generated region differs from its rendering, which can be restored by `anagraphe indexes write` |
 | `malformed-block` | a marker of a generated region is malformed |
 | `ungenerated-index` | an index of a generated area, or an index created since the last commit, holds no region of groups |
 | `index-type` | the index declares a type that is not loaded, or a type other than the type fixed by its location |
 | `index-schema` | the metadata of the index breaks the schema of its type, reported at the key in error; the built-in type `plain` checks no metadata |
-| `undeclared-index-key` | under `closed_metadata`, the index holds a key that is not common to every index, and that neither the schema of its type nor the metadata schema declares; reported at that key |
-| `unordered-keys` | under `ordered_metadata`, the keys of a frontmatter stand out of the order of the metadata schema; every file with a frontmatter is checked, whether or not an index lists it |
+| `undeclared-index-key` | under `closed_metadata`, the index holds a key that is not common to every index, and that is declared neither by the schema of its type nor by the metadata schema; reported at that key |
+| `unordered-keys` | under `ordered_metadata`, the keys of a frontmatter stand out of the order of the metadata schema; every file with a frontmatter is checked, whether or not it is listed by an index |
 | `index-prose` | the index holds a unit other than its slots, its title, its control block and its embedded views (warning) |
 | `unknown-file` | an entry of `files` names no file of the folder |
 | `missing-alias` | a listed file declares no title |
 | `title-mismatch` | the H1 heading of a listed note differs from its title |
-| `index-location` | the field `index` of a listed file names an index other than the index that lists the file |
+| `index-location` | the field `index` of a listed file names an index other than the index listing the file |
 | `missing-description` | a group displays the key bound to the field `description`, and a listed member declares none (warning) |
 | `unknown-task` | the field `blocked_by` names no declared task |
 | `finished-blocker` | the field `blocked_by` names a closed task (warning) |
 | `undeclared-field-key` | a key bound to a field, the default keys included, is absent from the top-level properties of the metadata schema; reported at the schema (warning) |
 
-A retired construction of an index-type schema, such as `x-default-mode: construction`, stops the command with a configuration error. The [ADR 0002](../adr/0002-collection-owned-order.md) lists each retired construction with its replacement.
+On a retired construction of an index-type schema, such as `x-default-mode: construction`, the command stops with a configuration error. Each retired construction is listed with its replacement in [ADR 0002](../adr/0002-collection-owned-order.md).
