@@ -82,18 +82,18 @@ Each issue is printed on one line, `path:line: [warning: |note: ]kind: detail`. 
 
 Under `--format sarif`, the findings of a check command are also written as a SARIF 2.1.0 log of the [findings profile](https://github.com/esther-poniatowski/elenchos) of the gate Elenchos, as decided in [ADR 0004](../adr/0004-findings-output.md). The text report and the exit status stay unchanged. When the log takes standard output, the text report moves to standard error, so that standard output holds the log alone.
 
-The log holds one run of the driver `anagraphe`, which lists every kind of every section as a rule `<section>/<kind>`, such as `references/broken` or `indexes/retired-key`. Each issue yields one result:
+The log holds one run of the driver `anagraphe`, which lists every kind of every section as a rule `<section>/<kind>`, such as `references/broken` or `indexes/retired-key`. Instead, when a kind reports an unparsable file, its rule is `target/<reason>`, such as `target/unreadable-file`. Each issue yields one result:
 
 | Field | Value |
 | --- | --- |
-| `ruleId` | `<section>/<kind>` |
+| `ruleId` | `<section>/<kind>`, or `target/<reason>` for an unparsable file |
 | `level` | `error` for a violation, `warning` for a warning, `note` for a note |
 | `message.text` | the detail of the issue |
 | physical location | the file relative to the root, with the line of an issue that has one; an issue of the whole file or of a key of the metadata holds no region |
 | logical location | `path:<file>`, followed by `#<locus>` when the issue has a locus |
 | `partialFingerprints["discriminator/v1"]` | the entry of a list, or the raw anchor token, to which the issue applies, when the locus does not suffice |
 
-The locus is `link:<target as written>` for a reference, the JSON Pointer of a key for an issue of the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file and for a raw anchor, which is discriminated by its token. The run declares itself failed in two cases. In the first, the run was stopped by an invalid configuration or target, and holds the results of the sections that ran, none when no section ran. In the second, a file could not be parsed, as reported by `unreadable-file`, `unreadable-metadata`, `unreadable-binding-source` and `unreadable-schema`, or the record registry could not be compared, as reported by `invalid-record-registry`.
+The locus is `link:<target as written>` for a reference, the JSON Pointer of a key for an issue of the metadata, such as `/aliases` or `/groups`, and empty for an issue of the whole file and for a raw anchor, which is discriminated by its token. The run declares itself failed in two cases. In the first, the run was stopped by an invalid configuration or target, and holds the results of the sections that ran, none when no section ran. In the second, a declared input is invalid, as the kinds `unreadable-schema` and `invalid-record-registry` report for a schema and for the record registry. An unparsable file keeps the run complete, and the [decision on the findings output](../adr/0004-findings-output.md) lists the rule of each reason.
 
 ## Plan of a rename
 
