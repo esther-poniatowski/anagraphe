@@ -121,6 +121,22 @@ Cons:
    | an invalid configuration or target stopped the command, exit status 2 | absent when no section ran; otherwise the results of the sections that ran |
    | a document read by a syntax of keys, or the metadata of an indexed file, cannot be parsed | every result, including `unreadable-file` or `unreadable-metadata` |
 
+   *Amended on 2027-01-01*: the profile reserves the rules `target/<reason>` for a target left unanalyzed, and a run that reports such a target is complete. Therefore, an unparsable document or metadata no longer fails the run. When a section cannot parse a file of the tree, the file yields one result of level `error`, under the rule of its reason:
+
+   | Section | Kind | Rule |
+   | --- | --- | --- |
+   | `indexes` | `unreadable-metadata` | `target/unreadable-metadata` |
+   | `references` | `unreadable-file` | `target/unreadable-file` |
+   | `bindings` | `unreadable-binding-source` | `target/unreadable-source` |
+   | `targets`, `migration` | `unreadable-record` | `target/unreadable-record` |
+
+   When the sections `targets` and `migration` both fail to parse a record, the log holds one result for that record. The run still fails on an invalid declared input, of two kinds:
+
+   - an unreadable schema of the section `bindings` or `targets`, of kind `unreadable-schema`;
+   - an invalid record registry, of kind `invalid-record-registry`.
+
+   When such an input is invalid, the section checks none of the targets that depend on the input.
+
 ---
 
 ## Implications

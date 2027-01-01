@@ -74,7 +74,7 @@ KINDS: tuple[IssueKind, ...] = (
         "A record cannot be read, so whether it names a migrated contract is unknown.",
     ),
 )
-#: The kinds reporting a record left unanalyzed, which makes a run incomplete.
+#: The kinds reporting a record left unanalyzed, whose result the findings log places under ``target/``.
 UNANALYZED = frozenset({UNREADABLE_RECORD})
 
 #: A table header of a TOML document, which ends its top level.

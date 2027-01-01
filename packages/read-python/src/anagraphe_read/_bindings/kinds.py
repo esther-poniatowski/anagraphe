@@ -37,5 +37,5 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(UNREADABLE_SCHEMA, "A schema named by the registry cannot be read."),
 )
 
-#: The kinds reporting a file left unanalyzed, which makes a run incomplete.
+#: The kinds reporting a file left unanalyzed: a file holding bindings, or a schema that they depend on.
 UNANALYZED = frozenset({UNREADABLE_SOURCE, UNREADABLE_SCHEMA})

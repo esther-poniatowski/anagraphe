@@ -279,8 +279,8 @@ def test_an_index_with_unreadable_metadata_keeps_its_regions(tmp_path: Path) -> 
     assert (tmp_path / "m/_index.md").read_text(encoding="utf-8") == broken
 
 
-def test_unreadable_metadata_makes_the_findings_run_incomplete(tmp_path: Path) -> None:
-    """The findings log keeps the result, and declares that a file was left unanalyzed."""
+def test_unreadable_metadata_keeps_the_findings_run_complete(tmp_path: Path) -> None:
+    """The findings log reports the unanalyzed file under ``target/``, and the run is complete."""
     _repository(tmp_path, {"m/broken.md": "---\naliases: [Broken\n---\n\n# Broken\n"})
     result = CliRunner().invoke(
         app, ["indexes", "check", "--root", str(tmp_path), "--format", "sarif"]
@@ -288,9 +288,8 @@ def test_unreadable_metadata_makes_the_findings_run_incomplete(tmp_path: Path) -
     assert result.exit_code == 1
     assert "m/broken.md:1: unreadable-metadata: the frontmatter is not valid YAML" in result.stderr
     run_log = json.loads(result.stdout)["runs"][0]
-    (invocation,) = run_log["invocations"]
-    assert invocation["executionSuccessful"] is False
-    assert "m/broken.md" in invocation["toolExecutionNotifications"][0]["message"]["text"]
+    assert run_log["invocations"] == [{"executionSuccessful": True}]
     (found,) = [item for item in run_log["results"] if "broken" in json.dumps(item["locations"])]
-    assert found["ruleId"] == "indexes/unreadable-metadata"
+    assert found["ruleId"] == "target/unreadable-metadata"
+    assert found["level"] == "error"
     assert "region" not in found["locations"][0]["physicalLocation"]

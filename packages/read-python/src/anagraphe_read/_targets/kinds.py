@@ -231,5 +231,5 @@ KINDS: tuple[IssueKind, ...] = (
     ),
 )
 
-#: The kinds reporting a file left unanalyzed, which makes a run incomplete.
+#: The kinds reporting a file left unanalyzed: a record, or a schema that its targets depend on.
 UNANALYZED = frozenset({UNREADABLE_RECORD, UNREADABLE_SCHEMA})

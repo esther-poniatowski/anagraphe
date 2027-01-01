@@ -7,23 +7,30 @@ location ``path:<file>#<locus>``. The physical location holds the line of an iss
 and no region for an issue of the whole file or of a key of the metadata. The gate builds the identity of
 each result and writes its suppressions; a producer writes neither.
 
+A file of the tree that a section cannot parse yields a result of the rule ``target/<reason>``,
+which the profile reserves for a target left unanalyzed, and the other files keep their results.
+Two sections that report one file for one reason yield one result.
+
 The run holds one invocation, which states whether the analysis ran to its end. A run that stopped,
-or that could not read a file, declares a failed invocation with one notification of level
-``error`` stating why. A run whose analysis never began, such as a run with an invalid
+such as on an invalid schema or record registry, declares a failed invocation with one notification
+of level ``error`` stating why. A run whose analysis never began, such as a run with an invalid
 configuration, omits ``results``. The writer of ``elenchos_profile`` builds the log in the canonical
 form of the profile.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import elenchos_profile as profile
 from anagraphe_read._core.issues import Issue, IssueKind
 
 TOOL_NAME = "anagraphe"
+
+TARGET_NAMESPACE = "target"
+"""The leading component that the profile reserves for the rules of a target left unanalyzed."""
 
 _LEVELS: dict[str, Literal["error", "warning", "note"]] = {
     "error": "error",
@@ -40,15 +47,27 @@ class Section:
     name: str
     kinds: tuple[IssueKind, ...]
     issues: tuple[Issue, ...] = ()
+    #: The reason of each kind that reports a file of the tree left unanalyzed, whose rule is then
+    #: ``target/<reason>``.
+    targets: Mapping[str, str] = field(default_factory=dict)
 
     def rule_id(self, kind: str) -> str:
-        """Return the identifier of the rule of a kind, ``<section>/<kind>``.
+        """Return the identifier of the rule of a kind.
+
+        The identifier is ``target/<reason>`` for a kind that reports a file left unanalyzed, and
+        ``<section>/<kind>`` for any other kind.
 
         Examples
         --------
         >>> Section("references", ()).rule_id("broken")
         'references/broken'
+        >>> Section("bindings", (), targets={"unreadable-binding-source": "unreadable-source"}).rule_id(
+        ...     "unreadable-binding-source"
+        ... )
+        'target/unreadable-source'
         """
+        if kind in self.targets:
+            return f"{TARGET_NAMESPACE}/{self.targets[kind]}"
         return f"{self.name}/{kind}"
 
 
@@ -74,7 +93,9 @@ def sarif_log(
     """Return the log of one run of anagraphe of ``version``, with one result per issue.
 
     ``sections`` lists every section that the command can check, so that the driver declares all
-    their rules, including the sections that the run did not reach. ``stopped`` states why the run
+    their rules, including the sections that the run did not reach. A rule ``target/<reason>``
+    shared by two sections is declared once, with the description of the first section, and a file
+    left unanalyzed for one reason by two sections yields the result of the first section. ``stopped`` states why the run
     is incomplete, and is ``None`` for a complete run. ``began`` is false when the analysis never
     began, and the run then omits ``results``. The log takes the canonical form of the profile,
     which ``elenchos_profile.log_text`` writes as text.
@@ -85,21 +106,26 @@ def sarif_log(
         When an issue holds a kind that the catalogue of its section does not list, since its rule
         would then be absent from the driver, or when a run that never began states no reason.
     """
-    tool = profile.Tool(
-        name=TOOL_NAME,
-        version=version,
-        rules=[
-            profile.Rule(section.rule_id(kind.kind), kind.description, _LEVELS[kind.level])
-            for section in sections
-            for kind in section.kinds
-        ],
-    )
+    rules: dict[str, profile.Rule] = {}
+    for section in sections:
+        for kind in section.kinds:
+            rule_id = section.rule_id(kind.kind)
+            rules.setdefault(rule_id, profile.Rule(rule_id, kind.description, _LEVELS[kind.level]))
+    tool = profile.Tool(name=TOOL_NAME, version=version, rules=list(rules.values()))
     outcome: profile.Complete | profile.Incomplete = (
         profile.Complete()
         if stopped is None and began
         else profile.Incomplete([] if stopped is None else [stopped], begun=began)
     )
-    findings = [
-        _finding(section, issue) for section in sections for issue in section.issues if began
-    ]
+    findings: list[profile.Finding] = []
+    unanalyzed: set[tuple[str, str, str, str]] = set()
+    for section in sections if began else ():
+        for issue in section.issues:
+            finding = _finding(section, issue)
+            if issue.kind in section.targets:
+                identity = (finding.rule_id, finding.resource, finding.locus, finding.discriminator)
+                if identity in unanalyzed:
+                    continue
+                unanalyzed.add(identity)
+            findings.append(finding)
     return profile.build_log(tool, findings, outcome)

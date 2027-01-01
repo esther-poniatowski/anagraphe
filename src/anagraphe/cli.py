@@ -54,7 +54,7 @@ import typer
 from anagraphe_read._bindings.configuration import BindingConfig
 from anagraphe_read._bindings.contract import CONTRACT as BINDINGS_CONTRACT
 from anagraphe_read._bindings.kinds import KINDS as BINDING_KINDS
-from anagraphe_read._bindings.kinds import UNANALYZED as BINDING_UNANALYZED
+from anagraphe_read._bindings.kinds import UNREADABLE_SOURCE as UNREADABLE_BINDING_SOURCE
 from anagraphe_read._bindings.model import Merge, Role
 from anagraphe_read._core.configuration import (
     CONFIG_FILE,
@@ -68,7 +68,8 @@ from anagraphe_read._core.issues import IssueKind, Report
 from anagraphe_read._repository import Composition
 from anagraphe_read._resolution.git import default_cache
 from anagraphe_read._targets.kinds import KINDS as TARGET_KINDS
-from anagraphe_read._targets.kinds import UNANALYZED as TARGET_UNANALYZED
+from anagraphe_read._core.schemas import UNREADABLE_SCHEMA
+from anagraphe_read._targets.kinds import INVALID_RECORD_REGISTRY, UNREADABLE_RECORD
 from anagraphe_read._targets.registry.configuration import RecordsConfig
 from elenchos_profile import log_text
 
@@ -86,10 +87,8 @@ from anagraphe.references.service import KINDS as REFERENCE_KINDS
 from anagraphe.references.service import UNREADABLE, ReferenceChecker
 from anagraphe.states import fetch_states
 from anagraphe.targets.migration import KINDS as MIGRATION_KINDS
-from anagraphe.targets.migration import UNANALYZED as MIGRATION_UNANALYZED
 from anagraphe.targets.migration import Migration, MigrationService, read_plan
 from anagraphe.targets.registry.kinds import KINDS as RECORD_KINDS
-from anagraphe.targets.registry.kinds import UNANALYZED as RECORD_UNANALYZED
 from anagraphe.targets.registry.service import RegistryService, RetireRefused
 from anagraphe.targets.rename import RenamePlan, RenameService
 from anagraphe.targets.service import TargetChecker
@@ -195,15 +194,23 @@ CATALOGUES: dict[str, tuple[IssueKind, ...]] = {
     "migration": MIGRATION_KINDS,
 }
 
-#: The kinds of each section reporting a file left unanalyzed, which makes a run incomplete.
-UNANALYZED: dict[str, frozenset[str]] = {
-    "exclusions": frozenset(),
-    "indexes": frozenset({UNREADABLE_METADATA}),
-    "references": frozenset({UNREADABLE}),
-    "bindings": BINDING_UNANALYZED,
-    "targets": TARGET_UNANALYZED,
-    "records": RECORD_UNANALYZED,
-    "migration": MIGRATION_UNANALYZED,
+#: The reason of each kind of a section that reports a file of the tree left unanalyzed. The
+#: findings log reports such a file under the rule ``target/<reason>``, and the run stays complete.
+TARGET_REASONS: dict[str, dict[str, str]] = {
+    "indexes": {UNREADABLE_METADATA: "unreadable-metadata"},
+    "references": {UNREADABLE: "unreadable-file"},
+    "bindings": {UNREADABLE_BINDING_SOURCE: "unreadable-source"},
+    "targets": {UNREADABLE_RECORD: "unreadable-record"},
+    "migration": {UNREADABLE_RECORD: "unreadable-record"},
+}
+
+#: The kinds of each section reporting an invalid input that the configuration declares, a schema
+#: or the record registry. Such an input leaves unchecked every target that depends on it, so it
+#: makes the run incomplete.
+INVALID_INPUTS: dict[str, frozenset[str]] = {
+    "bindings": frozenset({UNREADABLE_SCHEMA}),
+    "targets": frozenset({UNREADABLE_SCHEMA}),
+    "records": frozenset({INVALID_RECORD_REGISTRY}),
 }
 
 
@@ -234,26 +241,32 @@ class Findings:
     def write(self, stopped: str | None = None) -> None:
         """Write the log under sarif, failed with the reason ``stopped`` when it is given.
 
-        A file that a section could not parse leaves its pointers or its fields unchecked, so it also
-        makes the run incomplete.
+        An invalid schema or record registry leaves unchecked the targets that depend on it, so it
+        also makes the run incomplete. A file that a section could not parse keeps the run complete,
+        and its result takes the rule ``target/<reason>``.
         """
         if self.format is not OutputFormat.SARIF:
             return
-        unread = sorted(
+        invalid = sorted(
             {
                 issue.rel
                 for name, report in self.reports.items()
                 for issue in report.issues
-                if issue.kind in UNANALYZED[name]
+                if issue.kind in INVALID_INPUTS.get(name, frozenset())
             }
         )
-        if stopped is None and unread:
+        if stopped is None and invalid:
             stopped = (
-                f"{len(unread)} files could not be parsed, so their pointers or fields were not "
-                "checked: " + ", ".join(unread)
+                f"{len(invalid)} declared inputs are invalid, so the targets that depend on them "
+                "were not checked: " + ", ".join(invalid)
             )
         sections = [
-            Section(name, kinds, self.reports[name].issues if name in self.reports else ())
+            Section(
+                name,
+                kinds,
+                self.reports[name].issues if name in self.reports else (),
+                TARGET_REASONS.get(name, {}),
+            )
             for name, kinds in CATALOGUES.items()
         ]
         log = sarif_log(sections, __version__, stopped, began=bool(self.reports))

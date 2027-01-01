@@ -20,15 +20,29 @@ import yaml
 from elenchos_profile import identities, log_text, violations
 from typer.testing import CliRunner
 
+from anagraphe_read._bindings.kinds import UNANALYZED as BINDING_UNANALYZED
 from anagraphe_read._core.issues import Issue, IssueKind, Report
 from anagraphe_read._references.schemas import INVALID_PATH_DECLARATION
+from anagraphe_read._targets.kinds import UNANALYZED as TARGET_UNANALYZED
 
 from anagraphe import __version__
-from anagraphe.cli import CATALOGUES, app
+from anagraphe.cli import CATALOGUES, INVALID_INPUTS, TARGET_REASONS, app
 from anagraphe.core.sarif import Section, sarif_log
+from anagraphe.indexes.kinds import UNREADABLE_METADATA
+from anagraphe.references.service import UNREADABLE
+from anagraphe.targets.migration import UNANALYZED as MIGRATION_UNANALYZED
+from anagraphe.targets.registry.kinds import UNANALYZED as RECORD_UNANALYZED
 from anagraphe.references.rules import PROSE_RULES, RULES
 
 SOURCES = Path(__file__).resolve().parents[1] / "src" / "anagraphe"
+
+
+def _catalogue_sections() -> list[Section]:
+    """Return the sections of the catalogue, without issues, as the command line declares them."""
+    return [
+        Section(name, kinds, targets=TARGET_REASONS.get(name, {}))
+        for name, kinds in CATALOGUES.items()
+    ]
 
 
 def _results(log: dict[str, Any]) -> list[dict[str, Any]]:
@@ -307,9 +321,13 @@ def test_a_located_issue_keeps_its_region(tmp_path: Path) -> None:
     assert regions == [{"startLine": 3}] * 3
 
 
-def test_cli_declares_an_unreadable_file(tmp_path: Path) -> None:
-    """A document that a syntax of keys cannot parse makes the run incomplete, with its result."""
-    _repository(tmp_path, {"specs/terms.yml": "terms: [unclosed\n"})
+def test_cli_reports_an_unreadable_file_as_a_target(tmp_path: Path) -> None:
+    """A document that a syntax of keys cannot parse yields one result of ``target/``, the other
+    files keep their results, and the run stays complete."""
+    _repository(
+        tmp_path,
+        {"specs/terms.yml": "terms: [unclosed\n", "notes/a.md": "# A\n\n[gone](missing.md).\n"},
+    )
     config = {
         "_schema": "anagraphe:configuration@4",
         "references": {"syntaxes": {"sources": {"when": {"types": ["yml"]}, "keys": ["source"]}}},
@@ -318,11 +336,49 @@ def test_cli_declares_an_unreadable_file(tmp_path: Path) -> None:
     result = _invoke("refs", "check", "--root", str(tmp_path), "--format", "sarif")
     log = json.loads(result.stdout)
     assert violations(log) == []
-    (invocation,) = log["runs"][0]["invocations"]
-    assert invocation["executionSuccessful"] is False
-    assert "specs/terms.yml" in invocation["toolExecutionNotifications"][0]["message"]["text"]
-    assert identities(log) == ["anagraphe|references/unreadable-file|path:specs/terms.yml"]
-    assert "region" not in _results(log)[0]["locations"][0]["physicalLocation"]
+    assert log["runs"][0]["invocations"] == [{"executionSuccessful": True}]
+    assert sorted(identities(log)) == [
+        "anagraphe|references/broken|path:notes/a.md|link:missing.md",
+        "anagraphe|target/unreadable-file|path:specs/terms.yml",
+    ]
+    (unread,) = [item for item in _results(log) if item["ruleId"] == "target/unreadable-file"]
+    assert unread["level"] == "error"
+    assert "region" not in unread["locations"][0]["physicalLocation"]
+
+
+def test_a_file_unanalyzed_by_two_sections_yields_one_result() -> None:
+    """Two sections that report one file for one reason share one rule and yield one result."""
+    reasons = {"unreadable-record": "unreadable-record"}
+    kinds = (IssueKind("unreadable-record", "A record cannot be parsed."),)
+    issue = Issue("r.md", None, "unreadable-record", "the frontmatter is not valid YAML")
+    sections = [
+        Section("targets", kinds, (issue,), reasons),
+        Section("migration", kinds, (issue,), reasons),
+    ]
+    log = sarif_log(sections, __version__)
+    assert violations(log) == []
+    assert [rule["id"] for rule in log["runs"][0]["tool"]["driver"]["rules"]] == [
+        "target/unreadable-record"
+    ]
+    assert identities(log) == ["anagraphe|target/unreadable-record|path:r.md"]
+
+
+def test_every_unanalyzed_kind_is_a_target_or_an_invalid_input() -> None:
+    """Each kind that leaves a file unanalyzed either reports a target, under ``target/``, or an
+    invalid declared input, which makes the run incomplete, and never both."""
+    unanalyzed = {
+        "indexes": frozenset({UNREADABLE_METADATA}),
+        "references": frozenset({UNREADABLE}),
+        "bindings": BINDING_UNANALYZED,
+        "targets": TARGET_UNANALYZED,
+        "records": RECORD_UNANALYZED,
+        "migration": MIGRATION_UNANALYZED,
+    }
+    for name, kinds in unanalyzed.items():
+        targets = set(TARGET_REASONS.get(name, {}))
+        inputs = set(INVALID_INPUTS.get(name, frozenset()))
+        assert targets | inputs == kinds, name
+        assert not targets & inputs, name
 
 
 def test_cli_writes_a_failed_run_for_an_invalid_configuration(tmp_path: Path) -> None:
@@ -335,13 +391,18 @@ def test_cli_writes_a_failed_run_for_an_invalid_configuration(tmp_path: Path) ->
     run = log["runs"][0]
     assert "results" not in run
     assert run["invocations"][0]["executionSuccessful"] is False
-    assert len(run["tool"]["driver"]["rules"]) == sum(len(kinds) for kinds in CATALOGUES.values())
+    declared = {
+        section.rule_id(kind.kind) for section in _catalogue_sections() for kind in section.kinds
+    }
+    assert {rule["id"] for rule in run["tool"]["driver"]["rules"]} == declared
+    assert len(run["tool"]["driver"]["rules"]) == len(declared)
     # The expected text comes from the writer, from the reason of the stop alone: a text read back
     # from the log would keep any order of its members.
     (notification,) = run["invocations"][0]["toolExecutionNotifications"]
-    sections = [Section(name, kinds) for name, kinds in CATALOGUES.items()]
     reason = notification["message"]["text"]
-    assert result.stdout == log_text(sarif_log(sections, __version__, reason, began=False))
+    assert result.stdout == log_text(
+        sarif_log(_catalogue_sections(), __version__, reason, began=False)
+    )
 
 
 def test_the_log_file_of_a_failed_run_holds_the_canonical_text(tmp_path: Path) -> None:
@@ -355,9 +416,8 @@ def test_the_log_file_of_a_failed_run_holds_the_canonical_text(tmp_path: Path) -
     (notification,) = json.loads(log_path.read_text(encoding="utf-8"))["runs"][0]["invocations"][0][
         "toolExecutionNotifications"
     ]
-    sections = [Section(name, kinds) for name, kinds in CATALOGUES.items()]
     expected = log_text(
-        sarif_log(sections, __version__, notification["message"]["text"], began=False)
+        sarif_log(_catalogue_sections(), __version__, notification["message"]["text"], began=False)
     )
     assert log_path.read_bytes() == expected.encode("utf-8")
 

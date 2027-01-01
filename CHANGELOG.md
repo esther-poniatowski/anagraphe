@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Changed (unanalyzed targets)
+
+- **Breaking.** When a section cannot parse a file, the findings log reports the file under a rule `target/<reason>`, and the run is complete, as the findings profile of Elenchos requires. Five rules change their identifier:
+  - the rule `indexes/unreadable-metadata` becomes `target/unreadable-metadata`;
+  - the rule `references/unreadable-file` becomes `target/unreadable-file`;
+  - the rule `bindings/unreadable-binding-source` becomes `target/unreadable-source`;
+  - the rules `targets/unreadable-record` and `migration/unreadable-record` become `target/unreadable-record`.
+
+  When a gate suppresses a result of one of these rules, the gate must declare the rename. An unreadable schema and an invalid record registry still make the run incomplete. The [decision on the findings output](docs/adr/0004-findings-output.md) states the new rules.
+
 ### Added
 
 - `Repository.mentions(path)` of `anagraphe-read` returns the `Mention` of each path written in a file, as `anagraphe move` reads it. A mention is a candidate of any syntax, with or without a file at its path, or a bare path outside the spans of the syntaxes. A mention naming no file carries every path that a move tries for it, such as the path from the folder of the file and the path from the root. The read distribution `anagraphe-read` takes the version 0.20.0. The [ADR 0023](docs/adr/0023-mentions-of-a-path.md) records the decision.
