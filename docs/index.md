@@ -19,6 +19,7 @@ Generates repository indexes from record metadata, and checks their drift and th
 - [Logical targets specification](specification/logical-targets.md)
 - [Record registry specification](specification/record-registry.md)
 - [Field paths specification](specification/field-paths.md)
+- [YAML scalars specification](specification/yaml-scalars.md)
 
 ## API Reference
 

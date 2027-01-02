@@ -96,6 +96,7 @@ A tool that only reads records should import `anagraphe_read` alone. The whole p
 | [Logical targets](docs/guide/targets.md) | names a record, a unit or a repository by identifier, and checks the names |
 | [Logical targets specification](docs/specification/logical-targets.md) | fixes the readings of a target for every read side |
 | [Field paths specification](docs/specification/field-paths.md) | fixes the grammar of a field path and its conversions to and from a JSON Pointer |
+| [YAML scalars specification](docs/specification/yaml-scalars.md) | fixes the reading of a YAML file and the written form of each scalar |
 | [Architecture](docs/internals/architecture.md) | separates the generic core from repository adapters |
 
 ## Contributing
