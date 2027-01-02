@@ -18,6 +18,7 @@ import yaml
 from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from typer.testing import CliRunner
 
+from anagraphe_read import addressing_schema
 from anagraphe_read._core.configuration import ConfigurationError
 from anagraphe_read._targets import kinds as target_kinds
 from anagraphe_read._targets.kinds import KINDS
@@ -381,6 +382,22 @@ def test_packaged_schemas_are_valid_and_identified() -> None:
         "target",
     }
     assert schema(REPOSITORY_FILE)["properties"]["_schema"]["const"] == REPOSITORY_CONTRACT
+
+
+def test_addressing_titles_preserve_the_lowercase_labels() -> None:
+    """Keep the labels that forms inherit from the addressing resource."""
+    resource = addressing_schema()
+    assert resource["title"] == "addressing primitives"
+    assert {key: definition["title"] for key, definition in resource["$defs"].items()} == {
+        "repository-id": "repository identifier",
+        "record-id": "record identifier",
+        "unit-id": "unit identifier",
+        "contract-entry": "contract entry",
+        "property-path": "property path",
+        "field-path": "field path",
+        "field-path-pattern": "field-path pattern",
+        "target": "logical target",
+    }
 
 
 def test_each_packaged_schema_is_identified_by_its_file_name() -> None:

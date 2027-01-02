@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readYaml } from "../src/documents/yaml.js";
+import { ADDRESSING_SCHEMA } from "../src/generated/resources.js";
 import { IMPLEMENTED_SPECIFICATION, matches, UNIT_NAME } from "../src/resources.js";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
@@ -25,6 +26,19 @@ function at(value: unknown, ...keys: string[]): unknown {
 }
 
 describe("the generated module", () => {
+  it("preserves the lowercase titles of the addressing resource and its definitions", () => {
+    const resource = packaged("addressing.v1.schema.yml");
+    expect(ADDRESSING_SCHEMA).toEqual(resource);
+    const titles = [
+      ADDRESSING_SCHEMA.title,
+      ...Object.values(ADDRESSING_SCHEMA.$defs).map((definition) => definition.title),
+    ];
+    expect(titles).toHaveLength(9);
+    for (const title of titles) {
+      expect(title).toMatch(/^[a-z]+(?:[ -][a-z]+)*$/);
+    }
+  });
+
   it("equals the module that its generator writes from the sources", () => {
     expect(() =>
       execFileSync(process.execPath, ["scripts/generate-resources.mjs", "--check"], {
