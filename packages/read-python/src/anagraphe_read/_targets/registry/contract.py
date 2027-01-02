@@ -3,10 +3,10 @@ The contract ``anagraphe:record-registry@1``: the model of a record registry, it
 validation.
 
 A registry maps the identifier of each record of a repository to its path and its format, and keeps
-the permanent list of the retired identifiers, each with its date and its optional successor. A
-YAML date is read as the string that it writes, so the reading of a registry does not depend on the
-timestamps of a YAML reader. The written form of a registry belongs to the command line of
-Anagraphe, which writes the registry.
+the permanent list of the retired identifiers, each with its date and its optional successor. The
+registry is read by the core schema of YAML 1.2, which reads a date as the string that it writes,
+so the reading of a registry does not depend on the timestamps of a YAML reader. The written form
+of a registry belongs to the command line of Anagraphe, which writes the registry.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 from referencing import Registry, Resource
 
 from anagraphe_read._core.issues import pointer
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._targets.resource import ADDRESSING_FILE, ADDRESSING_ID, schema
 
 #: The absolute ``$id`` of the schema of the contract, which carries its major version.
@@ -119,18 +120,6 @@ class RegistryReading:
         return self.text is not None
 
 
-class _Loader(yaml.SafeLoader):  # pylint: disable=too-many-ancestors
-    """A safe YAML loader reading each timestamp as the string that it writes."""
-
-
-def _timestamp(loader: yaml.SafeLoader, node: yaml.ScalarNode) -> str:
-    """Return a YAML timestamp as the string that it writes, such as ``2026-11-20``."""
-    return str(loader.construct_scalar(node))
-
-
-_Loader.add_constructor("tag:yaml.org,2002:timestamp", _timestamp)
-
-
 @cache
 def _validator() -> Draft202012Validator:
     """Return the validator of the contract, which resolves the addressing from the package data."""
@@ -163,8 +152,7 @@ def parse_registry(text: str, rel: str) -> RegistryReading:
     """Read the text of a registry, which the findings name ``rel``, as a file of the repository or
     a file of a selected state."""
     try:
-        # The loader derives from SafeLoader, so it constructs no Python object.
-        data = yaml.load(text, Loader=_Loader)
+        data = load_yaml(text)
     except yaml.YAMLError as error:
         first = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
         return RegistryReading(

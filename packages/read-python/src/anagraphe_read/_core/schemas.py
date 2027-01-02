@@ -38,6 +38,7 @@ from anagraphe_read._core.configuration import (
 )
 from anagraphe_read._core.issues import pointer
 from anagraphe_read._core.json_text import load_json
+from anagraphe_read._core.yaml_text import load_yaml
 
 #: The keywords whose subschemas describe the same value as their schema.
 COMPOSITIONS = ("allOf", "anyOf", "oneOf")
@@ -86,7 +87,7 @@ def parse_document(rel: str, text: str) -> Any:
     if rel.endswith(".toml"):
         return tomllib.loads(text)
     try:
-        return yaml.safe_load(text)
+        return load_yaml(text)
     except yaml.YAMLError as error:
         raise ValueError(str(error)) from error
 

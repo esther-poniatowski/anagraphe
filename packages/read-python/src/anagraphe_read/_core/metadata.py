@@ -40,6 +40,7 @@ import yaml
 from anagraphe_read._core.conditions import Condition, parse_condition
 from anagraphe_read._core.configuration import ConfigurationError, known_keys, mapping
 from anagraphe_read._core.json_text import load_json
+from anagraphe_read._core.yaml_text import compose_yaml, load_yaml
 
 #: The suffixes of a YAML document.
 YAML_SUFFIXES = (".yml", ".yaml")
@@ -75,9 +76,8 @@ def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     if end == -1:
         return ({}, text)
     try:
-        parsed = yaml.safe_load(text[4:end])
-    except (yaml.YAMLError, ValueError):
-        # A timestamp naming an impossible date, such as 2026-02-30, raises a ValueError.
+        parsed = load_yaml(text[4:end])
+    except yaml.YAMLError:
         parsed = None
     body = text[end + 4 :].lstrip("\n") if text[end + 4 : end + 5] == "\n" else text[end + 4 :]
     return (parsed if isinstance(parsed, dict) else {}, body)
@@ -101,9 +101,8 @@ def frontmatter_problem(text: str) -> str | None:
     if end == -1:
         return "the frontmatter opens on --- and never closes"
     try:
-        parsed = yaml.safe_load(text[4:end])
-    except (yaml.YAMLError, ValueError) as error:
-        # A timestamp naming an impossible date, such as 2026-02-30, raises a ValueError.
+        parsed = load_yaml(text[4:end])
+    except yaml.YAMLError as error:
         return f"the frontmatter is not valid YAML: {_first_line(error)}"
     if parsed is not None and not isinstance(parsed, dict):
         return "the frontmatter is not a mapping"
@@ -211,7 +210,7 @@ class Source:
             return [] if end == -1 else [(0, end + 4)]
         if self.kind is SourceKind.YAML:
             try:
-                root = yaml.compose(text, Loader=yaml.SafeLoader)
+                root = compose_yaml(text)
             except yaml.YAMLError:
                 return []
             spans: list[tuple[int, int]] = []
@@ -267,7 +266,7 @@ class Source:
         """Return the parsed document and None, or None and why the document does not parse."""
         try:
             if self.kind is SourceKind.YAML:
-                return yaml.safe_load(text), None
+                return load_yaml(text), None
             if self.kind is SourceKind.JSON:
                 return load_json(text), None
             return tomllib.loads(text), None

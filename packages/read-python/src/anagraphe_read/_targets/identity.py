@@ -36,6 +36,7 @@ from anagraphe_read._core.configuration import (
     mapping,
 )
 from anagraphe_read._core.git_state import origin_url
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._targets.kinds import IDENTITY_DISAGREEMENT, RETIRED_REPOSITORY_MANIFEST
 from anagraphe_read._targets.resource import matches
 
@@ -305,9 +306,8 @@ def _manifest_identity(path: Path) -> tuple[str | None, tuple[str, ...]]:
     """Return the identifier and the former identifiers that a retired manifest declares, read
     leniently: a value that is not an identifier is left out."""
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):
-        # ValueError covers an undecodable file and a timestamp naming an impossible date.
+        data = load_yaml(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
         return None, ()
     block = data.get("repository") if isinstance(data, dict) else None
     if not isinstance(block, dict):

@@ -3,9 +3,9 @@
  * `anagraphe:record-registry@1`: its reading, its validation, and the lookup of an identifier.
  *
  * A registry maps the identifier of each record to its path and its format, and keeps the
- * permanent list of the retired identifiers, each with its date and its optional successor. A YAML
- * date is read as the string that it writes. An invalid registry yields no entry, only its
- * defects. Python alone writes the registry.
+ * permanent list of the retired identifiers, each with its date and its optional successor. The
+ * core schema of YAML 1.2 holds no type of date, so a date reads as the string that it writes. An
+ * invalid registry yields no entry, only its defects. Python alone writes the registry.
  */
 import { universalNewlines } from "./documents/text.js";
 import { readYaml } from "./documents/yaml.js";
@@ -67,7 +67,7 @@ export interface RegistryReading {
  */
 export function readRegistry(text: string | null): RegistryReading {
   if (text === null) return { registry: null, problems: [], exists: false };
-  const reading = readYaml(universalNewlines(text), { timestamps: "string" });
+  const reading = readYaml(universalNewlines(text));
   if (!reading.ok) {
     return {
       registry: null,
@@ -75,7 +75,8 @@ export function readRegistry(text: string | null): RegistryReading {
       exists: true,
     };
   }
-  return { ...checkRegistry(reading.value, reading.nonStringKeys), exists: true };
+  const keys = reading.nonStringKeys.map((key) => key.pointer);
+  return { ...checkRegistry(reading.value, keys), exists: true };
 }
 
 /**

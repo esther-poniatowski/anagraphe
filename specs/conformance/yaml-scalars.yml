@@ -1,0 +1,420 @@
+# Conformance cases of the YAML scalars specification, docs/specification/yaml-scalars.md. Each
+# read side passes them through its functions reads_alike and scalar.
+#
+# A case of apart or of alike names one plain scalar by its text, with its reading under the YAML
+# 1.1 types of the type repository, https://yaml.org/type/, and of PyYAML, and under the core
+# schema of YAML 1.2. A reading states a type, one of null, bool, int, float, str, timestamp, merge
+# and value, and the value of that type. The value of a timestamp, a merge key and a default value
+# is the text itself, and a float whose text no base converts, such as 1.2.3, has no value. The key
+# alike states whether the two readings carry the same data, under the exemption of a valid day
+# and of a valid moment. The key written states the form in which a writer writes the text as a
+# string in every position: plain only when the two readings agree, the core schema reads the
+# plain text as that string, and the text has the six properties of a plain string.
+#
+# The cases of apart cover each row of the table of the specification, which the key row names.
+# The cases of alike cover each plain form that reads alike. The cases of plain cover each
+# property of a plain string that the specification lists, which the key condition names: the key
+# flow states the written form in every position, inside a flow collection included, and the key
+# block the written form in a block collection.
+
+apart:
+- id: boolean-on
+  row: boolean
+  text: 'on'
+  yaml11: {type: bool, value: true}
+  core: {type: str, value: 'on'}
+  alike: false
+  written: "'on'"
+- id: boolean-off-in-capitals
+  row: boolean
+  text: 'OFF'
+  yaml11: {type: bool, value: false}
+  core: {type: str, value: 'OFF'}
+  alike: false
+  written: "'OFF'"
+- id: boolean-y
+  row: boolean
+  text: 'y'
+  yaml11: {type: bool, value: true}
+  core: {type: str, value: 'y'}
+  alike: false
+  written: "'y'"
+- id: boolean-n-capitalized
+  row: boolean
+  text: 'N'
+  yaml11: {type: bool, value: false}
+  core: {type: str, value: 'N'}
+  alike: false
+  written: "'N'"
+- id: boolean-yes-capitalized
+  row: boolean
+  text: 'Yes'
+  yaml11: {type: bool, value: true}
+  core: {type: str, value: 'Yes'}
+  alike: false
+  written: "'Yes'"
+- id: boolean-no
+  row: boolean
+  text: 'no'
+  yaml11: {type: bool, value: false}
+  core: {type: str, value: 'no'}
+  alike: false
+  written: "'no'"
+- id: base-60-integer
+  row: base-60
+  text: '10:00'
+  yaml11: {type: int, value: 600}
+  core: {type: str, value: '10:00'}
+  alike: false
+  written: "'10:00'"
+- id: base-60-float
+  row: base-60
+  text: '1:30.5'
+  yaml11: {type: float, value: 90.5}
+  core: {type: str, value: '1:30.5'}
+  alike: false
+  written: "'1:30.5'"
+- id: leading-zero
+  row: leading-zero
+  text: '017'
+  yaml11: {type: int, value: 15}
+  core: {type: int, value: 17}
+  alike: false
+  written: "'017'"
+- id: octal-prefix
+  row: octal-prefix
+  text: '0o17'
+  yaml11: {type: str, value: '0o17'}
+  core: {type: int, value: 15}
+  alike: false
+  written: "'0o17'"
+- id: binary
+  row: binary-or-separator
+  text: '0b101'
+  yaml11: {type: int, value: 5}
+  core: {type: str, value: '0b101'}
+  alike: false
+  written: "'0b101'"
+- id: digit-separator
+  row: binary-or-separator
+  text: '1_000'
+  yaml11: {type: int, value: 1000}
+  core: {type: str, value: '1_000'}
+  alike: false
+  written: "'1_000'"
+- id: digit-separator-after-the-point
+  row: binary-or-separator
+  text: '1.5_0'
+  yaml11: {type: float, value: 1.5}
+  core: {type: str, value: '1.5_0'}
+  alike: false
+  written: "'1.5_0'"
+- id: exponent-without-point
+  row: exponent-without-point
+  text: '1e5'
+  yaml11: {type: str, value: '1e5'}
+  core: {type: float, value: 100000.0}
+  alike: false
+  written: "'1e5'"
+- id: several-points
+  row: several-points
+  text: '1.2.3'
+  yaml11: {type: float}
+  core: {type: str, value: '1.2.3'}
+  alike: false
+  written: "'1.2.3'"
+- id: merge-key
+  row: merge-or-value
+  text: '<<'
+  yaml11: {type: merge, value: '<<'}
+  core: {type: str, value: '<<'}
+  alike: false
+  written: "'<<'"
+- id: default-value
+  row: merge-or-value
+  text: '='
+  yaml11: {type: value, value: '='}
+  core: {type: str, value: '='}
+  alike: false
+  written: "'='"
+- id: moment-with-a-space
+  row: day-or-moment
+  text: '2026-12-31 10:00:00'
+  yaml11: {type: timestamp, value: '2026-12-31 10:00:00'}
+  core: {type: str, value: '2026-12-31 10:00:00'}
+  alike: false
+  written: "'2026-12-31 10:00:00'"
+- id: moment-in-utc
+  row: day-or-moment
+  text: '2026-12-31T10:00:00Z'
+  yaml11: {type: timestamp, value: '2026-12-31T10:00:00Z'}
+  core: {type: str, value: '2026-12-31T10:00:00Z'}
+  alike: false
+  written: "'2026-12-31T10:00:00Z'"
+- id: moment-with-a-fraction
+  row: day-or-moment
+  text: '2026-12-31T10:00:00.5+01:00'
+  yaml11: {type: timestamp, value: '2026-12-31T10:00:00.5+01:00'}
+  core: {type: str, value: '2026-12-31T10:00:00.5+01:00'}
+  alike: false
+  written: "'2026-12-31T10:00:00.5+01:00'"
+- id: impossible-day
+  row: day-or-moment
+  text: '2026-02-30'
+  yaml11: {type: timestamp, value: '2026-02-30'}
+  core: {type: str, value: '2026-02-30'}
+  alike: false
+  written: "'2026-02-30'"
+
+alike:
+- id: hexadecimal
+  text: '0x1F'
+  yaml11: {type: int, value: 31}
+  core: {type: int, value: 31}
+  alike: true
+  written: "'0x1F'"
+- id: infinity
+  text: '.inf'
+  yaml11: {type: float, value: .inf}
+  core: {type: float, value: .inf}
+  alike: true
+  written: "'.inf'"
+- id: negative-infinity
+  text: '-.inf'
+  yaml11: {type: float, value: -.inf}
+  core: {type: float, value: -.inf}
+  alike: true
+  written: "'-.inf'"
+- id: not-a-number
+  text: '.nan'
+  yaml11: {type: float, value: .nan}
+  core: {type: float, value: .nan}
+  alike: true
+  written: "'.nan'"
+- id: boolean-true
+  text: 'true'
+  yaml11: {type: bool, value: true}
+  core: {type: bool, value: true}
+  alike: true
+  written: "'true'"
+- id: boolean-false
+  text: 'false'
+  yaml11: {type: bool, value: false}
+  core: {type: bool, value: false}
+  alike: true
+  written: "'false'"
+- id: integer
+  text: '12'
+  yaml11: {type: int, value: 12}
+  core: {type: int, value: 12}
+  alike: true
+  written: "'12'"
+- id: float
+  text: '1.5'
+  yaml11: {type: float, value: 1.5}
+  core: {type: float, value: 1.5}
+  alike: true
+  written: "'1.5'"
+- id: float-with-an-exponent
+  text: '1.0e+5'
+  yaml11: {type: float, value: 100000.0}
+  core: {type: float, value: 100000.0}
+  alike: true
+  written: "'1.0e+5'"
+- id: null-word
+  text: 'null'
+  yaml11: {type: 'null', value: null}
+  core: {type: 'null', value: null}
+  alike: true
+  written: "'null'"
+- id: day
+  text: '2026-12-01'
+  yaml11: {type: timestamp, value: '2026-12-01'}
+  core: {type: str, value: '2026-12-01'}
+  alike: true
+  written: '2026-12-01'
+- id: moment-with-an-offset
+  text: '2026-12-31T10:00:00+01:00'
+  yaml11: {type: timestamp, value: '2026-12-31T10:00:00+01:00'}
+  core: {type: str, value: '2026-12-31T10:00:00+01:00'}
+  alike: true
+  written: '2026-12-31T10:00:00+01:00'
+- id: moment-without-an-offset
+  text: '2026-12-31T10:00:00'
+  yaml11: {type: timestamp, value: '2026-12-31T10:00:00'}
+  core: {type: str, value: '2026-12-31T10:00:00'}
+  alike: true
+  written: '2026-12-31T10:00:00'
+- id: word
+  text: lab
+  yaml11: {type: str, value: lab}
+  core: {type: str, value: lab}
+  alike: true
+  written: lab
+
+plain:
+- id: empty
+  condition: not-empty-nor-spaced
+  text: ''
+  flow: "''"
+  block: "''"
+- id: opening-space
+  condition: not-empty-nor-spaced
+  text: ' a'
+  flow: "' a'"
+  block: "' a'"
+- id: closing-space
+  condition: not-empty-nor-spaced
+  text: 'a '
+  flow: "'a '"
+  block: "'a '"
+- id: tab
+  condition: printable-characters
+  text: "a\tb"
+  flow: "'a\tb'"
+  block: "'a\tb'"
+- id: byte-order-mark
+  condition: printable-characters
+  text: "a\ufeffb"
+  flow: '"a\ufeffb"'
+  block: '"a\ufeffb"'
+- id: control-character
+  condition: printable-characters
+  text: "a\u0000b"
+  flow: '"a\u0000b"'
+  block: '"a\u0000b"'
+- id: letter-with-an-accent
+  condition: printable-characters
+  text: "\u00e9t\u00e9"
+  flow: "\u00e9t\u00e9"
+  block: "\u00e9t\u00e9"
+- id: line-feed
+  condition: no-line-break
+  text: "two\nlines"
+  flow: '"two\nlines"'
+  block: '"two\nlines"'
+- id: next-line
+  condition: no-line-break
+  text: "a\u0085b"
+  flow: '"a\u0085b"'
+  block: '"a\u0085b"'
+- id: line-separator
+  condition: no-line-break
+  text: "a\u2028b"
+  flow: '"a\u2028b"'
+  block: '"a\u2028b"'
+- id: opening-comment
+  condition: opening-indicator
+  text: '#a'
+  flow: "'#a'"
+  block: "'#a'"
+- id: opening-anchor
+  condition: opening-indicator
+  text: '&a'
+  flow: "'&a'"
+  block: "'&a'"
+- id: opening-single-quote
+  condition: opening-indicator
+  text: "'a'"
+  flow: "'''a'''"
+  block: "'''a'''"
+- id: opening-double-quote
+  condition: opening-indicator
+  text: '"a"'
+  flow: '''"a"'''
+  block: '''"a"'''
+- id: opening-directive
+  condition: opening-indicator
+  text: '%a'
+  flow: "'%a'"
+  block: "'%a'"
+- id: opening-bracket
+  condition: opening-indicator
+  text: '[a'
+  flow: "'[a'"
+  block: "'[a'"
+- id: document-start
+  condition: opening-indicator
+  text: '---'
+  flow: "'---'"
+  block: "'---'"
+- id: document-end
+  condition: opening-indicator
+  text: '...'
+  flow: "'...'"
+  block: "'...'"
+- id: two-dashes
+  condition: opening-indicator
+  text: '--x'
+  flow: '--x'
+  block: '--x'
+- id: dash-before-a-letter
+  condition: leading-indicator
+  text: '-a'
+  flow: '-a'
+  block: '-a'
+- id: dash-before-a-space
+  condition: leading-indicator
+  text: '- a'
+  flow: "'- a'"
+  block: "'- a'"
+- id: dash-alone
+  condition: leading-indicator
+  text: '-'
+  flow: "'-'"
+  block: "'-'"
+- id: question-mark-before-a-letter
+  condition: leading-indicator
+  text: '?a'
+  flow: "'?a'"
+  block: '?a'
+- id: colon-before-a-letter
+  condition: leading-indicator
+  text: ':a'
+  flow: "':a'"
+  block: ':a'
+- id: colon-before-a-space
+  condition: colon-or-hash
+  text: 'a: b'
+  flow: "'a: b'"
+  block: "'a: b'"
+- id: closing-colon
+  condition: colon-or-hash
+  text: 'a:'
+  flow: "'a:'"
+  block: "'a:'"
+- id: inner-colon
+  condition: colon-or-hash
+  text: 'a:b'
+  flow: 'a:b'
+  block: 'a:b'
+- id: hash-after-a-space
+  condition: colon-or-hash
+  text: 'a #b'
+  flow: "'a #b'"
+  block: "'a #b'"
+- id: inner-hash
+  condition: colon-or-hash
+  text: 'a#b'
+  flow: 'a#b'
+  block: 'a#b'
+- id: comma
+  condition: flow-collection
+  text: 'a, b'
+  flow: "'a, b'"
+  block: 'a, b'
+- id: inner-bracket
+  condition: flow-collection
+  text: 'a[b'
+  flow: "'a[b'"
+  block: 'a[b'
+- id: inner-brace
+  condition: flow-collection
+  text: 'a}b'
+  flow: "'a}b'"
+  block: 'a}b'
+- id: inner-question-mark
+  condition: flow-collection
+  text: 'a?b'
+  flow: "'a?b'"
+  block: 'a?b'

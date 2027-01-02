@@ -38,6 +38,7 @@ from hodegos import DiscoveryError, ErrorCode, discover
 
 from anagraphe_read._core.configuration import TOOL, ConfigurationError
 from anagraphe_read._core.git_state import default_remote_url, gitlinks, submodule_urls
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._resolution.configuration import ResolutionConfig, remote_problem
 from anagraphe_read._resolution.provider import (
     Blob,
@@ -391,9 +392,8 @@ def _read_at(
     name = found.configuration.path.relative_to(STATE_ROOT).as_posix()
     data = files.blobs[name]
     try:
-        parsed = yaml.safe_load(data.decode("utf-8"))
-    except (ValueError, yaml.YAMLError):
-        # ValueError covers bytes that are not UTF-8, and a timestamp naming an impossible date.
+        parsed = load_yaml(data.decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError):
         parsed = None
     if not isinstance(parsed, dict):
         return Unreadable(f"{name} cannot be parsed as a mapping")

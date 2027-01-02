@@ -6,7 +6,9 @@ repository with :func:`open_repository`, which locates and loads its ``anagraphe
 identity and builds its resolution context, then resolves the logical targets of its records,
 walks its records and reads the bindings of its texts through the returned :class:`RepositoryReader`.
 The functions of field paths, such as :func:`parse_field_path` and :func:`to_pointer`, convert the
-text naming one node of a document to and from a JSON Pointer, as every tool writes it.
+text naming one node of a document to and from a JSON Pointer, as every tool writes it. The
+functions of YAML, :func:`load_yaml`, :func:`reads_alike` and :func:`scalar`, read a YAML text by
+the core schema of YAML 1.2 and write a string that every reader reads alike.
 
 This module is the interface of the distribution, and every name of ``__all__`` is part of it. The
 subpackages and modules whose names open on an underscore are private: their names and their
@@ -29,6 +31,7 @@ from importlib.metadata import PackageNotFoundError, version
 from anagraphe_read._bindings.model import Binding, Merge, Role
 from anagraphe_read._configuration import Configuration
 from anagraphe_read._core.configuration import ConfigurationError
+from anagraphe_read._core.yaml_text import load_yaml, reads_alike, scalar
 from anagraphe_read._references.pointers import Mention, Pointer
 from anagraphe_read._repository import (
     RecordFile,
@@ -183,6 +186,11 @@ __all__ = [
     "pointer_tokens",
     "print_field_path",
     "to_pointer",
+    # The reading of YAML by the core schema of YAML 1.2, and the written form of a string, as
+    # `docs/specification/yaml-scalars.md` states.
+    "load_yaml",
+    "reads_alike",
+    "scalar",
     # The published specification.
     "ADDRESSING_ID",
     "IMPLEMENTED_SPECIFICATION",

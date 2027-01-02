@@ -18,6 +18,8 @@ from typing import Any, Mapping
 import yaml
 from hodegos import DiscoveryError, Tool, discover
 
+from anagraphe_read._core import yaml_text
+
 #: The convention of Anagraphe for Hodegos: the file ``anagraphe.yml`` and the variable
 #: ``ANAGRAPHE_ROOT``.
 TOOL = Tool("anagraphe", ("yml",))
@@ -113,11 +115,10 @@ def repository_path(root: Path, value: Any, field: str) -> Path:
 def load_yaml(path: Path) -> dict[str, Any]:
     """Load one YAML mapping from disk."""
     try:
-        parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except OSError as error:
+        parsed = yaml_text.load_yaml(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
         raise ConfigurationError(f"cannot read {path}: {error}") from error
-    except (yaml.YAMLError, ValueError) as error:
-        # A timestamp naming an impossible date, such as 2026-02-30, raises a ValueError.
+    except yaml.YAMLError as error:
         raise ConfigurationError(f"cannot parse {path}: {error}") from error
     if not isinstance(parsed, dict):
         raise ConfigurationError(f"{path} must contain a YAML mapping")

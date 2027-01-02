@@ -602,6 +602,22 @@ cases:
   issues:
   - [cite.yml, unknown-record, /cites/0]
   - [cite.yml, unknown-record, /source]
+- id: invalid-key
+  note: >-
+    The core schema of YAML 1.2 reads a plain true or 1 as a key that is not a string, which no
+    field path names, so the check reports it at its mapping; a plain on reads as a string, and
+    its target is checked.
+  files:
+    cite.yml: |
+      _schema: test:citing@1
+      true: {id: ghost}
+      by_role:
+        on: {id: ghost}
+        1: {id: ada}
+  issues:
+  - [cite.yml, invalid-key, '']
+  - [cite.yml, invalid-key, /by_role]
+  - [cite.yml, unknown-record, /by_role/on]
 - id: unknown-unit
   note: A heading is not a unit, and a unit of a YAML record is the identifier of a declared item.
   files:
@@ -1100,11 +1116,11 @@ cases:
   - [notes/broken.md, unreadable-record, '']
 - id: values-outside-the-standards
   note: >-
-    JSON under RFC 8259 holds no NaN or Infinity, and a YAML timestamp names a day of the calendar,
-    so a record holding either value cannot be read.
+    JSON under RFC 8259 holds no NaN or Infinity, so a record holding either value cannot be read.
+    The core schema of YAML 1.2 holds no type of date, so a record naming an impossible day, such
+    as 2026-02-30, is read, and holds the day as a string.
   files:
     data/constant.json: '{"metadata": {"id": "constant"}, "ratio": NaN}'
     notes/dated.md: "---\nid: dated\ncreated: 2026-02-30\n---\n"
   issues:
   - [data/constant.json, unreadable-record, '']
-  - [notes/dated.md, unreadable-record, '']

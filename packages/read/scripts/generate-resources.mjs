@@ -39,8 +39,13 @@ const SCHEMA_FILES = [
 function render() {
   const source = (file) => relative(REPOSITORY, join(SCHEMAS, file));
   const blocks = SCHEMA_FILES.map(([constant, file]) => {
-    // The schemas hold no scalar whose reading differs between YAML 1.1 and 1.2.
-    const schema = parse(readFileSync(join(SCHEMAS, file), "utf-8"), { version: "1.1" });
+    // The core schema of YAML 1.2, as the YAML scalars specification requires of every reader. The
+    // generator runs in Node without the sources of the package, so it reads the schemas through the
+    // core schema of the package yaml, whose patterns are those of readYaml.
+    const schema = parse(readFileSync(join(SCHEMAS, file), "utf-8"), {
+      version: "1.2",
+      schema: "core",
+    });
     return `/** The schema \`${source(file)}\`. */\nexport const ${constant} = ${JSON.stringify(schema, null, 2)} as const;\n`;
   });
   return [

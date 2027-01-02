@@ -10,8 +10,7 @@ from __future__ import annotations
 
 import datetime
 
-import yaml
-
+from anagraphe_read._core.yaml_text import dump_yaml
 from anagraphe_read._targets.registry.contract import REGISTRY_CONTRACT, RecordRegistry
 
 #: The first line of every registry written by Anagraphe.
@@ -24,8 +23,9 @@ def render(registry: RecordRegistry) -> str:
     """Return the written form of a registry, its mappings sorted by identifier.
 
     The identifiers are sorted by their characters, so that the order does not depend on the
-    locale of a writer. A scalar that YAML would read as another type than a string, such as
-    the identifier ``2024``, is quoted by the YAML writer.
+    locale of a writer. A string that YAML 1.1 or the core schema of YAML 1.2 would read as another
+    type, such as the identifier ``2024`` or ``no``, is quoted, as the YAML scalars specification
+    requires.
 
     Examples
     --------
@@ -63,7 +63,7 @@ def render(registry: RecordRegistry) -> str:
             for identifier, retirement in sorted(registry.retired.items())
         },
     }
-    body = yaml.safe_dump(
+    body = dump_yaml(
         document,
         default_flow_style=None,
         sort_keys=False,

@@ -16,8 +16,8 @@ from typing import Sequence
 
 import yaml
 
-#: The characters that open a scalar with a meaning other than a plain string.
-INDICATORS = frozenset("[]{},&*!|>'\"%@`#?:-")
+from anagraphe_read._core.yaml_text import compose_yaml, scalar
+
 #: The opening line of a frontmatter, and the token closing it.
 FRONTMATTER_OPENING = "---\n"
 FRONTMATTER_CLOSING = "\n---"
@@ -54,8 +54,7 @@ def apply_edits(text: str, edits: Sequence[Edit]) -> str:
 
 def compose(text: str) -> yaml.Node | None:
     """Return the node tree of one YAML document, None when the text holds no document."""
-    node: yaml.Node | None = yaml.compose(text, Loader=yaml.SafeLoader)
-    return node
+    return compose_yaml(text)
 
 
 def frontmatter_span(text: str) -> tuple[int, int] | None:
@@ -114,8 +113,9 @@ def node_at(root: yaml.Node | None, keys: Sequence[str | int]) -> yaml.Node | No
 def quoted(value: str, style: str | None) -> str:
     """Return a string scalar in the quoting style of the scalar that it replaces.
 
-    A plain scalar is written with double quotes when the value would otherwise read as another
-    type or as a mapping, as a link opening on ``[`` would.
+    A plain scalar is written with double quotes when the value cannot stay plain under the YAML
+    scalars specification: when it would read as another type under YAML 1.1 or under the core
+    schema of YAML 1.2, such as ``on``, or as a mapping, as a link opening on ``[`` would.
 
     Examples
     --------
@@ -131,14 +131,9 @@ def quoted(value: str, style: str | None) -> str:
 
 
 def _plain(value: str) -> bool:
-    """Whether a value reads back as the same string when written as a plain scalar."""
-    if not value or value[:1] in INDICATORS or ": " in value or " #" in value:
-        return False
-    try:
-        return bool(yaml.safe_load(value) == value)
-    except (yaml.YAMLError, ValueError):
-        # A value reading as an impossible date, such as 2026-02-30, raises a ValueError.
-        return False
+    """Whether a value stays plain: it reads back as the same string in a block and in a flow
+    collection, and it reads alike under YAML 1.1 and under the core schema of YAML 1.2."""
+    return scalar(value) == value
 
 
 def replace_scalar(node: yaml.ScalarNode, value: str, offset: int = 0) -> Edit:
@@ -198,13 +193,13 @@ def append_item(text: str, sequence: yaml.SequenceNode, value: str, offset: int 
     --------
     >>> text = "a: [x]\\nb: []\\nc:\\n  - x  # kept\\n"
     >>> root = compose(text)
-    >>> edits = [append_item(text, node_at(root, [key]), "y") for key in ("a", "b", "c")]
+    >>> edits = [append_item(text, node_at(root, [key]), "z") for key in ("a", "b", "c")]
     >>> print(apply_edits(text, edits), end="")
-    a: [x, y]
-    b: [y]
+    a: [x, z]
+    b: [z]
     c:
       - x  # kept
-      - y
+      - z
     """
     written = quoted(value, None)
     items = sequence.value
@@ -227,12 +222,12 @@ def add_entry(text: str, mapping: yaml.MappingNode, key: str, value: str, offset
     --------
     >>> text = "a: {x: 1}\\nb:\\n  x: 1\\n"
     >>> root = compose(text)
-    >>> edits = [add_entry(text, node_at(root, [name]), "y", "[2]") for name in ("a", "b")]
+    >>> edits = [add_entry(text, node_at(root, [name]), "z", "[2]") for name in ("a", "b")]
     >>> print(apply_edits(text, edits), end="")
-    a: {x: 1, y: [2]}
+    a: {x: 1, z: [2]}
     b:
       x: 1
-      y: [2]
+      z: [2]
     """
     entries = mapping.value
     entry = f"{quoted(key, None)}: {value}"

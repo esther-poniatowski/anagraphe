@@ -77,12 +77,14 @@ export {
 export { UNRESOLVED_REFERENCE, type SchemaProblem } from "./schema/walk.js";
 export {
   DUPLICATE_UNIT,
+  INVALID_KEY,
   UNKNOWN_FIELD_REFERENCE,
   UNKNOWN_UNIT_REFERENCE,
   formatOf,
   parseRecord,
   readRecord,
   type IdentifierReading,
+  type InvalidKey,
   type LocatedValue,
   type ParseOptions,
   type RecordFormat,
@@ -138,4 +140,10 @@ export {
   type Resolved,
   type UnitResolution,
 } from "./live-index.js";
-export { readYaml, type YamlOptions, type YamlReading } from "./documents/yaml.js";
+export {
+  readYaml,
+  type NonStringKey,
+  type YamlOptions,
+  type YamlReading,
+} from "./documents/yaml.js";
+export { readsAlike, scalar, type ScalarOptions } from "./documents/yaml-scalars.js";

@@ -4,7 +4,7 @@
  * and its body, whose block anchors name units.
  */
 import { UNIT_NAME } from "../resources.js";
-import { readYaml, type YamlReading } from "./yaml.js";
+import { readYaml, type NonStringKey } from "./yaml.js";
 
 /**
  * Returns a text with each `\r\n` and each `\r` read as `\n`, as Python reads a file in text mode,
@@ -14,21 +14,28 @@ export function universalNewlines(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
-/** The outcome of parsing a document: its value, or the first line of the reason of the failure. */
+/**
+ * The outcome of parsing a document: its value, with each key that YAML reads as no string, or the
+ * first line of the reason of the failure.
+ */
 export type DocumentReading =
-  { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: string };
+  | {
+      readonly ok: true;
+      readonly value: unknown;
+      readonly nonStringKeys: readonly NonStringKey[];
+    }
+  | { readonly ok: false; readonly error: string };
 
 /** Parses a document as JSON for a suffix `.json`, and as YAML otherwise. */
 export function readDocument(path: string, text: string): DocumentReading {
   if (path.endsWith(".json")) {
     try {
-      return { ok: true, value: JSON.parse(text) as unknown };
+      return { ok: true, value: JSON.parse(text) as unknown, nonStringKeys: [] };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }
   }
-  const reading: YamlReading = readYaml(text);
-  return reading.ok ? { ok: true, value: reading.value } : reading;
+  return readYaml(text);
 }
 
 /** The opening line of a frontmatter, and the token closing it. */
@@ -51,19 +58,21 @@ export function isMapping(value: unknown): value is Readonly<Record<string, unkn
 }
 
 /**
- * Returns the parsed frontmatter of a note and its body; an empty mapping when the note holds no
- * readable frontmatter.
+ * Returns the parsed frontmatter of a note, each key of it that YAML reads as no string, and its
+ * body; an empty mapping without keys when the note holds no readable frontmatter.
  */
 export function splitFrontmatter(text: string): {
   readonly data: Readonly<Record<string, unknown>>;
+  readonly nonStringKeys: readonly NonStringKey[];
   readonly body: string;
 } {
   const end = closing(text);
-  if (end === -1) return { data: {}, body: text };
+  if (end === -1) return { data: {}, nonStringKeys: [], body: text };
   const reading = readYaml(text.slice(OPENING.length, end));
   const rest = text.slice(end + CLOSING.length);
   const body = rest.startsWith("\n") ? rest.replace(/^\n+/, "") : rest;
-  return { data: reading.ok && isMapping(reading.value) ? reading.value : {}, body };
+  if (!reading.ok || !isMapping(reading.value)) return { data: {}, nonStringKeys: [], body };
+  return { data: reading.value, nonStringKeys: reading.nonStringKeys, body };
 }
 
 /** Returns why the frontmatter of a note cannot be read, `null` when it is absent or readable. */

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 
+from anagraphe_read._core.yaml_text import compose_yaml
 from anagraphe_read._targets.records import NOTE_SUFFIX
 
 #: The opening fence of a frontmatter, on the first line of a note.
@@ -29,7 +30,7 @@ def _root_node(rel: str, text: str) -> tuple[yaml.Node | None, int]:
             return None, 0
         text, offset = text[len(_FENCE) : end + 1], 1
     try:
-        return yaml.compose(text, Loader=yaml.SafeLoader), offset
+        return compose_yaml(text), offset
     except yaml.YAMLError:
         return None, 0
 

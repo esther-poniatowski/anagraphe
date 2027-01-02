@@ -14,7 +14,8 @@ left at the root, and the generation of the record registry refuses a repository
 identity. The keyword ``x-units`` adds two kinds: an invalid declaration, and a value naming no unit
 of the arrays that its field admits. ADR 0018 adds three kinds on the content of one record: a unit
 identifier held twice, and, for the keyword ``x-own-field``, an invalid declaration and a value
-naming no field of its record.
+naming no field of its record. The YAML scalars specification adds a key that is not a string, which
+no field path names, so that the check reports a field that it would otherwise skip.
 """
 
 from __future__ import annotations
@@ -73,6 +74,9 @@ UNBOUND_RECORD = "unbound-record"
 UNVERIFIED_TARGET = "unverified-target"
 #: A record whose frontmatter or document cannot be parsed, which leaves it unread.
 UNREADABLE_RECORD = "unreadable-record"
+#: A mapping of a record holding a key that is not a string, such as ``true`` or ``1``, which no
+#: field path names.
+INVALID_KEY = "invalid-key"
 #: A declared read side implementing other versions of the specification than this read side.
 READ_SIDE_MISMATCH = "read-side-mismatch"
 #: A declared read side whose file or pointer yields no mapping of strings to compare.
@@ -181,6 +185,10 @@ KINDS: tuple[IssueKind, ...] = (
     IssueKind(
         UNREADABLE_RECORD,
         "The frontmatter or the document of a record cannot be parsed, so it is unread.",
+    ),
+    IssueKind(
+        INVALID_KEY,
+        "A mapping of a record holds a key that is not a string, which no field path names.",
     ),
     IssueKind(
         READ_SIDE_MISMATCH,

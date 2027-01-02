@@ -34,7 +34,7 @@ requires-python = ">=3.12"
 # below names exactly; a commit of Anagraphe installs both distributions from that commit.
 # Hodegos and Merismos are required by the read distribution alone, which imports them.
 dependencies = [
-    "anagraphe-read==0.21.0",
+    "anagraphe-read==0.22.0",
     # The findings log is built and written by the writer of the findings profile of Elenchos.
     "elenchos-profile>=0.3,<1",
     "jsonschema>=4.23",

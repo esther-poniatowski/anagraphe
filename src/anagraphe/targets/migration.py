@@ -41,6 +41,7 @@ from anagraphe_read._core.published import schema
 from anagraphe_read._core.schemas import SchemaReader
 from anagraphe_read._targets.configuration import TargetConfig
 from anagraphe_read._targets.kinds import UNREADABLE_RECORD
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._targets.records import NOTE_SUFFIX, TOML_SUFFIX, Record, parse_record
 from anagraphe_read._targets.walk import RecordWalk
 
@@ -161,10 +162,10 @@ def read_plan(path: Path, rel: str) -> MigrationPlan:
         If the plan cannot be read or parsed, or is invalid.
     """
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = load_yaml(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as error:
         raise PlanError(f"the plan {rel} cannot be read: {error}") from error
-    except (yaml.YAMLError, ValueError) as error:
+    except yaml.YAMLError as error:
         first = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
         raise PlanError(f"the plan {rel} cannot be parsed: {first}") from error
     return check_plan(data, rel)

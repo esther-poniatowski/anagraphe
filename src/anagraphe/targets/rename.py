@@ -47,6 +47,7 @@ from anagraphe_read._core.files import TargetError
 from anagraphe_read._core.git_state import gitlinks, origin_url
 from anagraphe_read._core.issues import Issue, pointer
 from anagraphe_read._core.schemas import values_at
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._targets.identity import DeclaredIdentity, IdentitySource, derive_identity
 from anagraphe_read._targets.kinds import INVALID_RECORD_REGISTRY, UNREADABLE_RECORD
 from anagraphe_read._targets.model import InvalidTarget, Target
@@ -406,7 +407,7 @@ class RenameService:
                 change = self._edit_configuration(
                     str(item.config_rel), text, renamed, keyed, old, new
                 )
-            # A ValueError also reports a timestamp naming an impossible date.
+            # A ValueError also reports bytes that are not UTF-8.
             except (OSError, ValueError, yaml.YAMLError) as error:
                 return [
                     f"{item.at_root(str(item.config_rel))} cannot be rewritten in place: {error}"
@@ -441,7 +442,7 @@ class RenameService:
         document = compose(text)
         if not isinstance(document, yaml.MappingNode):
             raise Unrewritable("the file holds no mapping")
-        before = yaml.safe_load(text)
+        before = load_yaml(text)
         expected = copy.deepcopy(before)
         located: list[tuple[Edit, EditKind, str, str | None, str]] = []
         if keyed:
@@ -464,7 +465,7 @@ class RenameService:
             located.extend(_identity_edits(text, document, expected, old, new))
         edits = [entry[0] for entry in located]
         rewritten = apply_edits(text, edits)
-        if yaml.safe_load(rewritten) != expected:
+        if load_yaml(rewritten) != expected:
             raise Unrewritable("the rewritten file does not read as the file with its new values")
         ordered = sorted(located, key=lambda entry: entry[0].start)
         lines = _lines(text, [entry[0] for entry in ordered])

@@ -8,19 +8,13 @@
  * checker of `jsonschema` does.
  */
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
-import { isDay } from "./documents/yaml.js";
+import { isDate } from "./calendar.js";
 import { ADDRESSING_SCHEMA, RECORD_REGISTRY_SCHEMA } from "./generated/resources.js";
 
 /** One violation of a schema: the JSON Pointer of the violating value, and why. */
 export interface Violation {
   readonly pointer: string;
   readonly message: string;
-}
-
-/** A day of the calendar, as `datetime.date.fromisoformat` reads `YYYY-MM-DD`. */
-function isDate(text: string): boolean {
-  const parts = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(text);
-  return parts !== null && isDay(Number(parts[1]), Number(parts[2]), Number(parts[3]));
 }
 
 let validators: { readonly registry: ValidateFunction } | null = null;

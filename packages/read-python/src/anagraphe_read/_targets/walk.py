@@ -29,6 +29,7 @@ from anagraphe_read._targets.kinds import (
     DUPLICATE_IDENTIFIER,
     DUPLICATE_UNIT,
     INVALID_IDENTIFIER,
+    INVALID_KEY,
     MISSING_IDENTIFIER,
     UNKNOWN_FIELD_REFERENCE,
     UNKNOWN_UNIT_REFERENCE,
@@ -235,6 +236,62 @@ def unit_issues(record: Record) -> list[Issue]:
         )
         for place, unit in record.duplicate_units
     ]
+
+
+def key_issues(record: Record) -> list[Issue]:
+    """Return the issue of each key of a mapping of a readable record that is not a string, at the
+    mapping that holds it, in the order of the document.
+
+    The core schema of YAML 1.2 reads a plain key as a string unless the key writes a null, a
+    boolean or a number. A field path names a key by a string, so every walk of the fields of the
+    record would skip the value under such a key in silence; the check reports the key instead.
+
+    Examples
+    --------
+    >>> from anagraphe_read._targets.records import Record
+    >>> [(issue.locus, issue.detail) for issue in key_issues(Record("r.yml", {"a": [{True: 1}]}))]
+    [('/a/0', 'the key true is a boolean, not a string, so no field path names it')]
+    """
+    issues: list[Issue] = []
+    stack: list[tuple[tuple[str | int, ...], Any]] = [((), record.data)]
+    while stack:
+        keys, node = stack.pop()
+        children: list[tuple[tuple[str | int, ...], Any]] = []
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if not isinstance(key, str):
+                    issues.append(
+                        Issue(
+                            record.rel,
+                            None,
+                            INVALID_KEY,
+                            f"the key {_written(key)} is a {_type_name(key)}, not a string, so no "
+                            "field path names it",
+                            locus=pointer(*keys),
+                            discriminator=_written(key),
+                        )
+                    )
+                children.append(((*keys, str(key)), value))
+        elif isinstance(node, list):
+            children.extend(((*keys, index), item) for index, item in enumerate(node))
+        stack.extend(reversed(children))
+    return issues
+
+
+def _written(key: Any) -> str:
+    """Return a key that is not a string as the core schema of YAML 1.2 writes it."""
+    if key is None or isinstance(key, bool):
+        return {None: "null", True: "true", False: "false"}[key]
+    return repr(key) if isinstance(key, float) else str(key)
+
+
+def _type_name(key: Any) -> str:
+    """Return the name of the type of a key that is not a string."""
+    if key is None:
+        return "null"
+    if isinstance(key, bool):
+        return "boolean"
+    return "integer" if isinstance(key, int) else "float" if isinstance(key, float) else "value"
 
 
 def _elsewhere(place: str, places: list[str]) -> str:

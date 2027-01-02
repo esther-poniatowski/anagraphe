@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Iterable
 
+from anagraphe_read._core.yaml_text import scalar
 from anagraphe_read._targets.resource import matches
 
 #: The keys of a target, each with the identifier definition of its value.
@@ -111,12 +112,21 @@ class Target:
     def __str__(self) -> str:
         """Return the target in the flow form of its mapping, as a record writes it.
 
+        Each identifier is written by the rule of the YAML scalars specification, so an identifier
+        that YAML 1.1 reads as another type, such as ``no``, is quoted.
+
         Examples
         --------
         >>> str(Target("lab", "smith2024"))
         '{repository: lab, id: smith2024}'
+        >>> str(Target(None, "no")), str(Target(None, "2024"))
+        ("{id: 'no'}", "{id: '2024'}")
         """
-        return "{" + ", ".join(f"{key}: {value}" for key, value in self.as_mapping().items()) + "}"
+        return (
+            "{"
+            + ", ".join(f"{key}: {scalar(value)}" for key, value in self.as_mapping().items())
+            + "}"
+        )
 
     def as_mapping(self) -> dict[str, str]:
         """Return the written form of the target, without its absent keys."""

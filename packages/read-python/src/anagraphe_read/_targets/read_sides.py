@@ -25,6 +25,7 @@ import yaml
 
 from anagraphe_read._core.issues import Issue
 from anagraphe_read._core.json_text import load_json
+from anagraphe_read._core.yaml_text import load_yaml
 from anagraphe_read._targets.configuration import ReadSide
 from anagraphe_read._targets.field_paths import PointerError, from_pointer, match_nodes
 from anagraphe_read._targets.kinds import READ_SIDE_MISMATCH, UNREADABLE_READ_SIDE
@@ -73,9 +74,9 @@ def read_declaration(side: ReadSide) -> Mapping[str, str]:
     except (OSError, UnicodeDecodeError) as error:
         raise Unreadable(f"the file {side.rel} cannot be read: {error}") from error
     try:
-        document = load_json(text) if side.rel.endswith(".json") else yaml.safe_load(text)
+        document = load_json(text) if side.rel.endswith(".json") else load_yaml(text)
     except (yaml.YAMLError, ValueError) as error:
-        # A JSON or YAML error, or a YAML timestamp naming an impossible date.
+        # A YAML error, or a JSON error, which the reading of JSON raises as a ValueError.
         raise Unreadable(f"the file {side.rel} cannot be parsed: {error}") from error
     try:
         found = match_nodes(from_pointer(side.pointer, document), document)

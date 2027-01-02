@@ -38,6 +38,7 @@ from typing import Any, Mapping, Sequence
 import yaml
 
 from anagraphe_read._core.configuration import ConfigurationError
+from anagraphe_read._core.yaml_text import load_yaml
 
 #: The built-in type of an index outside every location, declaring no loaded type, when the
 #: repository sets no default type: the mode ``registry``, no control file, no frontmatter schema.
@@ -80,7 +81,7 @@ def load_type_schemas(folder: Path) -> dict[str, dict[str, Any]]:
     schemas: dict[str, dict[str, Any]] = {}
     for path in sorted(folder.glob("*.schema.yaml")):
         try:
-            parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
+            parsed = load_yaml(path.read_text(encoding="utf-8"))
         except OSError as error:
             raise ConfigurationError(f"cannot read index-type schema {path}: {error}") from error
         except yaml.YAMLError as error:

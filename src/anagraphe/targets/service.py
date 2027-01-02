@@ -16,6 +16,10 @@ each selected record, the check reports its identifier, then each value of its t
 3. a target of the same repository names a record of the repository, then a unit of that record,
    and its record satisfies each ``x-target-contract`` of the field.
 
+A key of a mapping of a record that is not a string, such as a plain ``true`` or ``1`` under the
+core schema of YAML 1.2, is reported as ``invalid-key``, since no field path names it and every
+walk of the fields would skip its value.
+
 A record that the condition ``targets.records.required`` selects must name a contract under the
 binding key; otherwise it is reported as ``unbound-record``. No schema is then known for it, so
 every rule that a schema declares would skip it in silence.
@@ -74,6 +78,7 @@ from anagraphe_read._targets.walk import (
     RecordWalk,
     field_reference_issues,
     identifier_issues,
+    key_issues,
     unit_issues,
     unit_reference_issues,
 )
@@ -168,12 +173,13 @@ class TargetChecker:
         return Report(len(selected), tuple(located))
 
     def check_record(self, record: Record) -> list[Issue]:
-        """Return the issues of one record: its contract, its identifier, its units, its references
-        to its own units and fields, then its targets."""
+        """Return the issues of one record: its contract, its keys that are not strings, its
+        identifier, its units, its references to its own units and fields, then its targets."""
         if record.problem is not None:
             return [Issue(record.rel, None, UNREADABLE_RECORD, record.problem)]
         issues = [
             *self._binding_issues(record),
+            *key_issues(record),
             *identifier_issues(record, self.walk.table),
             *unit_issues(record),
             *unit_reference_issues(record),

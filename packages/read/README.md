@@ -1,6 +1,6 @@
 # @anagraphe/read
 
-The package `@anagraphe/read` reads the addressing of Anagraphe in TypeScript, as the Python read side of Anagraphe reads it. The package serves a host without Python, such as the Obsidian plugin Ekphrasis on mobile. The package passes the conformance cases of `specs/conformance/targets.yml`, `specs/conformance/identity.yml`, `specs/conformance/record-registry.yml` and `specs/conformance/field-paths.yml`, and Python alone writes the record registry.
+The package `@anagraphe/read` reads the addressing of Anagraphe in TypeScript, as the Python read side of Anagraphe reads it. The package serves a host without Python, such as the Obsidian plugin Ekphrasis on mobile. The package passes the conformance cases of `specs/conformance/targets.yml`, `specs/conformance/identity.yml`, `specs/conformance/record-registry.yml`, `specs/conformance/field-paths.yml` and `specs/conformance/yaml-scalars.yml`, and Python alone writes the record registry.
 
 ## Installation
 
@@ -118,16 +118,18 @@ The functions, the class and the constants are grouped by reading:
 | identity of a repository | `deriveIdentity`, `readDeclaredIdentity`, `remoteName`, `IdentityError`, `RETIRED_MANIFEST_FILE` |
 | record registry | `readRegistry`, `checkRegistry`, `lookup`, `follow`, `REGISTRY_FILE`, `FORMER_REGISTRY_FILE` |
 | live index | `RepositoryIndex` |
-| key paths and YAML | `valuesAt`, `pointer`, `readYaml` |
+| key paths and YAML | `valuesAt`, `pointer`, `readYaml`, `readsAlike`, `scalar` |
 | field paths | `parseFieldPath`, `parseFieldPathPattern`, `printFieldPath`, `isFieldPath`, `isFieldPathPattern`, `toPointer`, `fromPointer`, `pointerTokens`, `matchNodes`, `expand`, `ANY_ITEM`, `ANY_KEY`, `FieldPathError`, `PointerError` |
 | resources | `ADDRESSING_ID`, `TARGET_REFERENCE`, `REPOSITORY_CONTRACT`, `REGISTRY_CONTRACT`, `REGISTRY_ID`, `matches`, `IMPLEMENTED_SPECIFICATION` |
-| kinds of problem | `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `INVALID_OWN_FIELD_DECLARATION`, `DUPLICATE_UNIT`, `UNKNOWN_UNIT_REFERENCE`, `UNKNOWN_FIELD_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
+| kinds of problem | `INVALID_KEY`, `INVALID_IDENTIFIER_DECLARATION`, `INVALID_TARGET_CONTRACT`, `INVALID_UNITS_DECLARATION`, `INVALID_OWN_FIELD_DECLARATION`, `DUPLICATE_UNIT`, `UNKNOWN_UNIT_REFERENCE`, `UNKNOWN_FIELD_REFERENCE`, `UNRESOLVED_REFERENCE`, `UNREADABLE_SCHEMA`, `IDENTITY_DISAGREEMENT` |
 
 The schema keyword `x-units` declares a field whose values name units of the same record, as the [logical targets specification](../../docs/specification/logical-targets.md#references-to-units-of-the-same-record) states. Each entry names an array whose items declare `x-identifier`, or an object that declares `x-identifier` and forms a single unit. The declarations returned by `readDeclarations` list each valid declaration under `references`, each entry with `single` set for an object, and record each invalid declaration as a problem of kind `INVALID_UNITS_DECLARATION`, located at the keyword. The reading returned by `readRecord` lists under `unknownUnitReferences` each string of such a field that names no unit admitted by the field, the finding `UNKNOWN_UNIT_REFERENCE`, located at the string. The `path` of an entry is a field-path pattern, since an entry may hold the wildcard `[*]`.
 
 The schema keyword `x-own-field` declares a field whose values are [field paths of the same record](../../docs/specification/logical-targets.md#references-to-fields-of-the-same-record). The declarations list each such field under `ownFields`, and the reading lists under `unknownFieldReferences` each string that names no field of the record, the finding `UNKNOWN_FIELD_REFERENCE`. The reading also lists under `duplicateUnits` each unit identifier that two units of the record hold, the finding `DUPLICATE_UNIT`.
 
-The [logical targets specification](../../docs/specification/logical-targets.md), the [record registry specification](../../docs/specification/record-registry.md) and the [field paths specification](../../docs/specification/field-paths.md) state each reading. The function `readYaml` reads a YAML text as PyYAML reads it, so that a scalar such as `y`, `09` or `1e3` remains a string, as on the Python read side. The constant `IMPLEMENTED_SPECIFICATION` declares the implemented versions, as the [versioning rules](../../docs/specification/logical-targets.md#versioning) state.
+The reading lists under `invalidKeys` each key of a mapping of the record that is not a string, such as a plain `true` or `1`, the finding `INVALID_KEY`, located at the mapping holding the key. No field path names such a key, so the other readings skip its value.
+
+The [logical targets specification](../../docs/specification/logical-targets.md), the [record registry specification](../../docs/specification/record-registry.md) and the [field paths specification](../../docs/specification/field-paths.md) state each reading. The function `readYaml` reads a YAML text by the core schema of YAML 1.2, as the [YAML scalars specification](../../docs/specification/yaml-scalars.md) requires and as the Python read side reads it: a scalar such as `yes` or `on` remains a string, and a day or a moment reads as a string. The function `readsAlike` decides whether a plain scalar reads alike under YAML 1.1 and under the core schema, and the function `scalar` returns the written form of a string, quoted unless it stays plain; its option `flow: false` leaves plain a string that only a flow collection would read apart, such as `a, b`. `formatTarget` writes each identifier of a target through `scalar`. The constant `IMPLEMENTED_SPECIFICATION` declares the implemented versions, as the [versioning rules](../../docs/specification/logical-targets.md#versioning) state.
 
 ## Development
 

@@ -17,7 +17,7 @@ from functools import cache
 from importlib.resources import files
 from typing import Any
 
-import yaml
+from anagraphe_read._core.yaml_text import load_yaml
 
 #: The package file of the resource of the addressing.
 ADDRESSING_FILE = "addressing.v1.schema.yml"
@@ -37,7 +37,7 @@ def schema(name: str) -> dict[str, Any]:
     True
     """
     text = files("anagraphe_read").joinpath("data", "schemas", name).read_text(encoding="utf-8")
-    parsed = yaml.safe_load(text)
+    parsed = load_yaml(text)
     assert isinstance(parsed, dict)
     return parsed
 

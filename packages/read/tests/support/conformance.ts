@@ -22,7 +22,7 @@ import { MemoryFiles, RegistrySchemas, memoryIndex, kleisisRegistry } from "./me
 /** One finding: its file, its kind and its JSON Pointer. */
 export type Finding = [file: string, kind: string, locus: string];
 
-/** Reads a suite of conformance cases, as PyYAML reads it. */
+/** Reads a suite of conformance cases by the core schema of YAML 1.2. */
 export function suite(name: string): Record<string, unknown> {
   const path = fileURLToPath(new URL(`../../../../specs/conformance/${name}`, import.meta.url));
   const reading = readYaml(readFileSync(path, "utf-8"));
@@ -104,12 +104,16 @@ async function schemaFindings(files: MemoryFiles, registry: string): Promise<Fin
 }
 
 /**
- * Returns the findings of one record: its reading, its identifier, its units, its references to its
- * own units and fields, then its targets.
+ * Returns the findings of one record: its reading, its keys that are not strings, its identifier,
+ * its units, its references to its own units and fields, then its targets.
  */
 function recordFindings(index: RepositoryIndex, record: RecordReading): Finding[] {
   if (record.problem !== null) return [[record.path, "unreadable-record", ""]];
-  const issues: Finding[] = [];
+  const issues: Finding[] = record.invalidKeys.map(({ pointer: at }) => [
+    record.path,
+    "invalid-key",
+    at,
+  ]);
   const { identifier } = record;
   if (identifier.status === "missing" || identifier.status === "invalid") {
     issues.push([record.path, `${identifier.status}-identifier`, identifier.pointer]);

@@ -1,45 +1,156 @@
 /**
- * The reading of a YAML text as the Python read side reads it, through `yaml.safe_load` of PyYAML.
+ * The reading of a YAML text by the core schema of YAML 1.2, as the YAML scalars specification
+ * `docs/specification/yaml-scalars.md` requires of every reader of Anagraphe.
  *
- * PyYAML follows YAML 1.1 with its own implicit resolvers, which the YAML 1.1 schema of the
- * package `yaml` does not reproduce: that schema reads `y` as a boolean, `09` and `1e3` as
- * numbers, whereas PyYAML reads the three as strings. The plain scalars are therefore resolved
- * here by the patterns and the constructors of PyYAML, in the order of its resolvers: null,
- * boolean, float, integer, timestamp and `=`, which PyYAML refuses to construct.
- *
- * A timestamp is read as a `Date`, as PyYAML constructs a date, or as the string that it writes
- * when the caller asks for it, as the record registry reads its dates. A day absent from the
- * calendar fails a reading of dates, where PyYAML raises.
- *
- * A merge key `<<` is expanded here as PyYAML expands it, rather than by the package `yaml`, since
- * the two order the keys of the result differently: PyYAML moves the merged pairs before the own
- * pairs of the mapping, the pairs of the last source of a list first, and each key keeps the
- * position of its first occurrence while its last value wins.
+ * The core schema resolves each plain scalar to a null, a boolean, an integer, a float or a string,
+ * by the patterns of section 10.3.2 of YAML 1.2.2 below, which the Python read side applies too.
+ * The schema holds no type of date, so a day and a moment read as strings, and no merge key, so a
+ * plain `<<` reads as a string. An explicit tag of the core schema, such as `!!int`, admits only a
+ * text of its pattern. The reading refuses an explicit tag outside the core schema, such as `!!set`
+ * or `!!timestamp`, and the name of an anchor or an alias that PyYAML reads apart, as in `&a:`.
  */
-import {
-  isAlias,
-  isMap,
-  isScalar,
-  isSeq,
-  parseDocument,
-  Scalar,
-  visit,
-  type Document,
-  type Pair,
-  type ScalarTag,
-  type Tags,
-  type YAMLMap,
-} from "yaml";
+import { isAlias, parseDocument, visit, type Document, type ScalarTag, type Tags } from "yaml";
 
-/** How a reading returns its timestamps and its integers. */
+// The plain scalars of the core schema, section 10.3.2 of YAML 1.2.2. Without the flag `m`, `$`
+// admits the end of the text alone, as `\Z` of Python does.
+const CORE_NULL = /^(?:null|Null|NULL|~|)$/;
+const CORE_BOOL = /^(?:true|True|TRUE|false|False|FALSE)$/;
+const CORE_INT = /^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$/;
+const CORE_FLOAT =
+  /^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$/;
+
+/** The type and the value of a plain scalar under the core schema of YAML 1.2. */
+export type CoreReading =
+  | { readonly type: "null"; readonly value: null }
+  | { readonly type: "bool"; readonly value: boolean }
+  | { readonly type: "int"; readonly value: bigint }
+  | { readonly type: "float"; readonly value: number }
+  | { readonly type: "str"; readonly value: string };
+
+/** Returns the value of an integer of the core schema, `0o17` and `0x1F` included. */
+function coreInt(text: string): bigint {
+  // BigInt reads a signed decimal integer, and the prefixes 0o and 0x, as the core schema does.
+  return BigInt(text);
+}
+
+/** Returns the value of a float of the core schema. */
+function coreFloat(text: string): number {
+  const lowered = text.toLowerCase();
+  if (lowered.endsWith(".inf")) return text.startsWith("-") ? -Infinity : Infinity;
+  if (lowered === ".nan") return NaN;
+  return Number(text);
+}
+
+/**
+ * Returns the type and the value of a plain scalar under the core schema of YAML 1.2; an integer
+ * as a `bigint`, so that its value stays exact.
+ */
+export function coreReading(text: string): CoreReading {
+  if (CORE_NULL.test(text)) return { type: "null", value: null };
+  if (CORE_BOOL.test(text)) return { type: "bool", value: text.toLowerCase() === "true" };
+  if (CORE_INT.test(text)) return { type: "int", value: coreInt(text) };
+  if (CORE_FLOAT.test(text)) return { type: "float", value: coreFloat(text) };
+  return { type: "str", value: text };
+}
+
+/**
+ * The tags of one type of the core schema: the implicit tag, which resolves a plain scalar of its
+ * pattern, then the explicit tag, which refuses a text outside the pattern. The package `yaml`
+ * selects the explicit tag for a scalar that names the tag.
+ */
+function coreTags(
+  type: string,
+  name: string,
+  pattern: RegExp,
+  construct: (text: string) => unknown,
+): ScalarTag[] {
+  const tag = `tag:yaml.org,2002:${type}`;
+  return [
+    { tag, default: true, test: pattern, resolve: construct },
+    {
+      tag,
+      resolve: (text, onError) => {
+        if (pattern.test(text)) return construct(text);
+        onError(`${JSON.stringify(text)} is no ${name} of the core schema of YAML 1.2`);
+        return text;
+      },
+    },
+  ];
+}
+
+/** The scalar tags of the reading: the four types of the core schema. */
+const CORE_SCALARS: readonly ScalarTag[] = [
+  ...coreTags("null", "null", CORE_NULL, () => null),
+  ...coreTags("bool", "boolean", CORE_BOOL, (text) => text.toLowerCase() === "true"),
+  ...coreTags("int", "integer", CORE_INT, coreInt),
+  ...coreTags("float", "float", CORE_FLOAT, coreFloat),
+];
+
+/** The prefix of the tags of YAML, which a file writes `!!`. */
+const YAML_TAG_PREFIX = "tag:yaml.org,2002:";
+
+/**
+ * The explicit tags that the reading admits: the seven tags of the core schema, and the
+ * non-specific tag `!`, which names a string.
+ */
+const CORE_TAGS = new Set([
+  ...["null", "bool", "int", "float", "str", "seq", "map"].map((name) => YAML_TAG_PREFIX + name),
+  "!",
+]);
+
+/** The name of an anchor or an alias that PyYAML and the grammar of YAML 1.2 read alike. */
+const PORTABLE_NAME = /^[0-9A-Za-z_-]+$/;
+
+/**
+ * Returns the reason to refuse a parsed document, undefined when none: the first explicit tag
+ * outside the core schema, or the first name of an anchor or an alias outside
+ * {@link PORTABLE_NAME}, in the order of the document.
+ */
+function refusal(document: Document): string | undefined {
+  let reason: string | undefined;
+  visit(document, {
+    Node(_key, node) {
+      if (isAlias(node)) {
+        if (!PORTABLE_NAME.test(node.source))
+          reason = `the alias name ${node.source} is not portable`;
+      } else if (node.tag !== undefined && !CORE_TAGS.has(node.tag)) {
+        const shown = node.tag.startsWith(YAML_TAG_PREFIX)
+          ? `!!${node.tag.slice(YAML_TAG_PREFIX.length)}`
+          : node.tag;
+        reason = `the tag ${shown} lies outside the core schema of YAML 1.2`;
+      } else if (node.anchor !== undefined && !PORTABLE_NAME.test(node.anchor)) {
+        reason = `the anchor name ${node.anchor} is not portable`;
+      }
+      return reason === undefined ? undefined : visit.BREAK;
+    },
+  });
+  return reason;
+}
+
+/**
+ * The tags of the core schema of the package `yaml` kept beside {@link CORE_SCALARS}: the
+ * collections and the strings. The package resolves the other explicit tags of YAML, such as
+ * `!!binary` or `!!set`, among its known tags.
+ */
+const KEPT = new Set(["map", "seq", "str"].map((name) => `tag:yaml.org,2002:${name}`));
+
+/** How a reading returns its integers. */
 export interface YamlOptions {
-  /** A timestamp as a `Date`, by default, or as the string that it writes. */
-  readonly timestamps?: "date" | "string";
   /**
    * An integer as a `number`, by default, or as a `bigint`, so that a caller tells the integer
    * `1` from the float `1.0`, as Python does.
    */
   readonly integers?: "number" | "bigint";
+}
+
+/** A key of a mapping that the core schema reads as no string. */
+export interface NonStringKey {
+  /** The JSON Pointer of the mapping holding the key. */
+  readonly pointer: string;
+  /** The key as the core schema writes it, such as `true`, `1` or `1.5`. */
+  readonly written: string;
+  /** The type of the key. */
+  readonly type: "null" | "boolean" | "integer" | "float";
 }
 
 /** The outcome of reading a YAML text. */
@@ -48,193 +159,56 @@ export type YamlReading =
       readonly ok: true;
       readonly value: unknown;
       /**
-       * The JSON Pointers of the mappings holding a key that YAML reads as no string, such as
-       * `2024:`; each key is converted to the string that Python writes for it.
+       * Each key that the core schema reads as no string, such as `2024:` or `true:`, in the order
+       * of the document: the keys of a mapping, then those of its values. Each key is converted to
+       * the string that Python writes for it.
        */
-      readonly nonStringKeys: readonly string[];
+      readonly nonStringKeys: readonly NonStringKey[];
     }
   | { readonly ok: false; readonly error: string };
-
-const NULL = /^(?:~|null|Null|NULL|)$/;
-const BOOL = /^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$/;
-const FLOAT =
-  /^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$/;
-const INT =
-  /^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$/;
-const TIMESTAMP =
-  /^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]|[0-9][0-9][0-9][0-9]-[0-9][0-9]?-[0-9][0-9]?(?:[Tt]|[ \t]+)[0-9][0-9]?:[0-9][0-9]:[0-9][0-9](?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$/;
-const TIMESTAMP_PARTS =
-  /^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:(?:[Tt]|[ \t]+)([0-9]{1,2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]*))?(?:[ \t]*(Z|([-+])([0-9]{1,2})(?::([0-9]{2}))?))?)?$/;
-
-/** Returns the signed digits of a number, with its underscores removed, as PyYAML reads them. */
-function signed(text: string): [sign: number, digits: string] {
-  const value = text.replace(/_/g, "");
-  if (value.startsWith("-")) return [-1, value.slice(1)];
-  return [1, value.startsWith("+") ? value.slice(1) : value];
-}
-
-/** Returns the value of sexagesimal digits `a:b:c`, the parts read by `read`. */
-function sexagesimal(digits: string, read: (part: string) => number): number {
-  return digits.split(":").reduce((total, part) => total * 60 + read(part), 0);
-}
-
-/** Reads an integer as `construct_yaml_int` of PyYAML. */
-function integer(text: string): number {
-  const [sign, digits] = signed(text);
-  if (digits === "0") return 0;
-  if (digits.startsWith("0b")) return sign * parseInt(digits.slice(2), 2);
-  if (digits.startsWith("0x")) return sign * parseInt(digits.slice(2), 16);
-  if (digits.includes(":")) return sign * sexagesimal(digits, (part) => parseInt(part, 10));
-  if (digits.startsWith("0")) return sign * parseInt(digits, 8);
-  return sign * parseInt(digits, 10);
-}
-
-/** Reads a float as `construct_yaml_float` of PyYAML. */
-function float(text: string): number {
-  const [sign, digits] = signed(text.toLowerCase());
-  if (digits === ".inf") return sign * Infinity;
-  if (digits === ".nan") return NaN;
-  if (digits.includes(":")) return sign * sexagesimal(digits, Number);
-  return sign * Number(digits);
-}
-
-/** Whether a day exists in the proleptic Gregorian calendar, as `datetime.date` requires. */
-export function isDay(year: number, month: number, day: number): boolean {
-  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return year >= 1 && day >= 1 && day <= (days[month - 1] ?? 0);
-}
-
-/**
- * Reads a timestamp as `construct_yaml_timestamp` of PyYAML, `null` when PyYAML raises for a
- * date, a time or an offset out of range.
- */
-function timestamp(text: string): Date | null {
-  const parts = TIMESTAMP_PARTS.exec(text);
-  if (parts === null) return null;
-  const [, y, mo, d, h, mi, s, fraction, zone, zoneSign, zoneHour, zoneMinute] = parts;
-  const [year, month, day] = [Number(y), Number(mo), Number(d)];
-  if (!isDay(year, month, day)) return null;
-  if (h === undefined) return new Date(Date.UTC(year, month - 1, day));
-  const [hour, minute, second] = [Number(h), Number(mi), Number(s)];
-  if (hour > 23 || minute > 59 || second > 59) return null;
-  const offset =
-    zone === undefined || zone === "Z"
-      ? 0
-      : (zoneSign === "-" ? -1 : 1) * (Number(zoneHour) * 60 + Number(zoneMinute ?? "0"));
-  if (Math.abs(offset) >= 24 * 60) return null;
-  const milliseconds = Math.floor(Number(`0.${(fraction ?? "").slice(0, 6) || "0"}`) * 1000);
-  return new Date(
-    Date.UTC(year, month - 1, day, hour, minute, second, milliseconds) - offset * 60_000,
-  );
-}
-
-/** A scalar tag resolved by a pattern of PyYAML. */
-function scalarTag(
-  tag: string,
-  test: RegExp,
-  resolve: (text: string, onError: (message: string) => void) => unknown,
-): ScalarTag {
-  return { tag: `tag:yaml.org,2002:${tag}`, default: true, test, resolve };
-}
-
-/** The scalar tags of PyYAML, for a reading that returns its values as `options` asks. */
-function pythonScalars(options: YamlOptions): ScalarTag[] {
-  return [
-    scalarTag("null", NULL, () => null),
-    scalarTag("bool", BOOL, (text) => ["yes", "true", "on"].includes(text.toLowerCase())),
-    scalarTag("float", FLOAT, float),
-    scalarTag("int", INT, (text) =>
-      options.integers === "bigint" ? BigInt(integer(text)) : integer(text),
-    ),
-    scalarTag("timestamp", TIMESTAMP, (text, onError) => {
-      if (options.timestamps === "string") return text;
-      const value = timestamp(text);
-      if (value === null) onError(`the timestamp ${text} names no moment of the calendar`);
-      return value;
-    }),
-    scalarTag("value", /^=$/, (_, onError) => {
-      onError("the plain scalar = has no constructor in a safe reading");
-      return "=";
-    }),
-  ];
-}
-
-/**
- * The tags of the YAML 1.1 schema kept beside the scalars of PyYAML: collections and strings. The
- * tag `merge` is left out, since {@link expandMerges} expands the merge keys.
- */
-const KEPT = new Set(
-  ["map", "seq", "str", "binary", "omap", "pairs", "set"].map(
-    (name) => `tag:yaml.org,2002:${name}`,
-  ),
-);
 
 /** Raised for a key that is a mapping or a sequence, which PyYAML refuses as unhashable. */
 class UnhashableKey extends Error {}
 
-/** Raised for a merge whose value is no mapping and no list of mappings, which PyYAML refuses. */
-class InvalidMerge extends Error {}
-
-/** Whether a key is the merge key: the plain scalar `<<`, which a quoted `'<<'` is not. */
-function isMergeKey(key: unknown): boolean {
-  return isScalar(key) && key.type === Scalar.PLAIN && key.value === "<<";
-}
-
-/** Returns the mapping that a merge names, an alias resolved, or `null` when it is no mapping. */
-function mergedMapping(node: unknown, document: Document): YAMLMap | null {
-  const resolved: unknown = isAlias(node) ? node.resolve(document) : node;
-  return isMap(resolved) ? resolved : null;
-}
-
 /**
- * Replaces the merge keys of a mapping by the pairs that they merge, placed before its own pairs,
- * as the method `flatten_mapping` of PyYAML does; a merged mapping is expanded first.
+ * Returns a float as `repr` of Python writes it: the shortest digits, in positional notation with
+ * a point for an exponent from -4 to 15, and in scientific notation with a signed exponent of at
+ * least two digits otherwise.
  */
-function expandMapping(map: YAMLMap, document: Document, expanded: Set<YAMLMap>): void {
-  if (expanded.has(map)) return;
-  expanded.add(map);
-  const merged: Pair[] = [];
-  const own: Pair[] = [];
-  for (const pair of map.items) {
-    if (!isMergeKey(pair.key)) {
-      own.push(pair);
-      continue;
-    }
-    const sources = isSeq(pair.value)
-      ? pair.value.items.map((item) => mergedMapping(item, document))
-      : [mergedMapping(pair.value, document)];
-    if (sources.some((source) => source === null)) {
-      throw new InvalidMerge("expected a mapping or list of mappings for merging");
-    }
-    // PyYAML extends the merged pairs by the sources of a list in reverse order.
-    for (const source of (sources as YAMLMap[]).reverse()) {
-      expandMapping(source, document, expanded);
-      merged.push(...source.items);
-    }
+function pythonFloat(value: number): string {
+  if (Number.isNaN(value)) return "nan";
+  if (!Number.isFinite(value)) return value > 0 ? "inf" : "-inf";
+  if (value === 0) return Object.is(value, -0) ? "-0.0" : "0.0";
+  const [mantissa = "", power = "0"] = value.toExponential().split("e");
+  const exponent = Number(power);
+  const digits = mantissa.replace("-", "").replace(".", "");
+  const sign = value < 0 ? "-" : "";
+  if (exponent < -4 || exponent >= 16) {
+    const body = digits.length > 1 ? `${digits[0]}.${digits.slice(1)}` : digits;
+    const magnitude = String(Math.abs(exponent)).padStart(2, "0");
+    return `${sign}${body}e${exponent < 0 ? "-" : "+"}${magnitude}`;
   }
-  if (own.length < map.items.length) map.items = [...merged, ...own];
+  if (exponent < 0) return `${sign}0.${"0".repeat(-exponent - 1)}${digits}`;
+  const whole = digits.slice(0, exponent + 1).padEnd(exponent + 1, "0");
+  return `${sign}${whole}.${digits.slice(exponent + 1) || "0"}`;
 }
 
-/** Expands every merge key of a document, as PyYAML does before it constructs a mapping. */
-function expandMerges(document: Document): void {
-  const expanded = new Set<YAMLMap>();
-  visit(document, {
-    Map(_, map) {
-      expandMapping(map, document, expanded);
-    },
-  });
-}
-
-/** Returns the string that Python writes for a scalar key of a mapping. */
+/** Returns the string that Python writes for a scalar key of a mapping, `str` of the key. */
 function pythonKey(key: unknown): string {
   if (key === true) return "True";
   if (key === false) return "False";
   if (key === null || key === undefined) return "None";
-  if (key instanceof Date) return key.toISOString();
-  if (typeof key === "string" || typeof key === "number" || typeof key === "bigint") {
-    return String(key);
-  }
+  if (typeof key === "string" || typeof key === "bigint") return String(key);
+  if (typeof key === "number") return pythonFloat(key);
+  throw new UnhashableKey("found unhashable key");
+}
+
+/** Returns a key that is no string as the core schema writes it, with its type. */
+function nonStringKey(key: unknown, at: string): NonStringKey {
+  if (key === null || key === undefined) return { pointer: at, written: "null", type: "null" };
+  if (typeof key === "boolean") return { pointer: at, written: String(key), type: "boolean" };
+  if (typeof key === "bigint") return { pointer: at, written: String(key), type: "integer" };
+  if (typeof key === "number") return { pointer: at, written: pythonFloat(key), type: "float" };
   throw new UnhashableKey("found unhashable key");
 }
 
@@ -243,20 +217,27 @@ function token(key: string): string {
   return key.replace(/~/g, "~0").replace(/\//g, "~1");
 }
 
-/** Converts the maps of a value into objects, recording the mappings holding a non-string key. */
-function plain(value: unknown, at: string, nonStringKeys: string[]): unknown {
+/**
+ * Converts the maps of a value into objects and its integers as `options` asks, recording each
+ * key that is no string, the keys of a mapping before those of its values.
+ */
+function plain(
+  value: unknown,
+  at: string,
+  nonStringKeys: NonStringKey[],
+  options: YamlOptions,
+): unknown {
   if (value instanceof Map) {
-    const object: Record<string, unknown> = {};
-    let recorded = false;
+    const entries: [string, unknown][] = [];
     for (const [key, item] of value as Map<unknown, unknown>) {
-      if (typeof key !== "string" && !recorded) {
-        nonStringKeys.push(at);
-        recorded = true;
-      }
-      const name = pythonKey(key);
+      if (typeof key !== "string") nonStringKeys.push(nonStringKey(key, at));
+      entries.push([pythonKey(key), item]);
+    }
+    const object: Record<string, unknown> = {};
+    for (const [name, item] of entries) {
       // A key such as __proto__ stays an own key, as in a Python mapping.
       Object.defineProperty(object, name, {
-        value: plain(item, `${at}/${token(name)}`, nonStringKeys),
+        value: plain(item, `${at}/${token(name)}`, nonStringKeys, options),
         enumerable: true,
         writable: true,
         configurable: true,
@@ -265,34 +246,42 @@ function plain(value: unknown, at: string, nonStringKeys: string[]): unknown {
     return object;
   }
   if (Array.isArray(value)) {
-    return value.map((item: unknown, index) => plain(item, `${at}/${index}`, nonStringKeys));
+    return value.map((item: unknown, index) =>
+      plain(item, `${at}/${index}`, nonStringKeys, options),
+    );
   }
+  if (typeof value === "bigint" && options.integers !== "bigint") return Number(value);
   return value;
 }
 
 /**
- * Reads a YAML text as `yaml.safe_load` of PyYAML reads it: an empty text reads as `null`, and a
- * text holding several documents fails.
+ * Reads a YAML text by the core schema of YAML 1.2, as the Python read side reads it: an empty
+ * text reads as `null`, a text holding several documents fails, and of two equal keys the last
+ * value is kept. A text fails too when it holds an explicit tag outside the core schema, or the
+ * name of an anchor or an alias with a character other than a letter, a digit, `-` or `_`.
  */
 export function readYaml(text: string, options: YamlOptions = {}): YamlReading {
   const document = parseDocument(text, {
-    version: "1.1",
+    version: "1.2",
+    schema: "core",
     uniqueKeys: false,
     customTags: (tags: Tags): Tags => [
-      // The base tags of the YAML 1.1 schema are objects; a name would select a tag by name.
+      // The base tags of the core schema are objects; a name would select a tag by name.
       ...tags.filter((tag) => typeof tag !== "string" && KEPT.has(tag.tag)),
-      ...pythonScalars(options),
+      ...CORE_SCALARS,
     ],
   });
   const [error] = document.errors;
   if (error !== undefined) return { ok: false, error: error.message.split("\n")[0] ?? "" };
-  const nonStringKeys: string[] = [];
+  const refused = refusal(document);
+  if (refused !== undefined) return { ok: false, error: refused };
+  const nonStringKeys: NonStringKey[] = [];
   try {
-    expandMerges(document);
-    const value = plain(document.toJS({ mapAsMap: true }), "", nonStringKeys);
+    const value = plain(document.toJS({ mapAsMap: true }), "", nonStringKeys, options);
     return { ok: true, value, nonStringKeys };
   } catch (error) {
-    if (error instanceof UnhashableKey || error instanceof InvalidMerge) {
+    // The package yaml raises a ReferenceError for an alias without anchor, where PyYAML raises.
+    if (error instanceof UnhashableKey || error instanceof ReferenceError) {
       return { ok: false, error: error.message };
     }
     throw error;

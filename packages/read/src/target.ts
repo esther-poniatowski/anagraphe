@@ -8,6 +8,7 @@
  * itself.
  */
 import { isMapping } from "./documents/text.js";
+import { scalar } from "./documents/yaml-scalars.js";
 import { CONTRACT_ENTRY, matches, type IdentifierDefinition } from "./resources.js";
 
 /** Why a value is not a logical target, in the order of the checks. */
@@ -107,9 +108,15 @@ export function sameTarget(a: Target, b: Target, repository: string | null): boo
   return COMPONENTS.every(([key]) => left[key] === right[key]);
 }
 
-/** Returns a target in the flow form of its mapping, as a record writes it. */
+/**
+ * Returns a target in the flow form of its mapping, as a record writes it. Each identifier is
+ * written by {@link scalar}, so an identifier that YAML 1.1 reads as another type, such as `no`,
+ * is quoted: `{id: 'no'}`.
+ */
 export function formatTarget(target: Target): string {
-  const entries = Object.entries(written(target)).map(([key, value]) => `${key}: ${String(value)}`);
+  const entries = Object.entries(written(target)).map(
+    ([key, value]) => `${key}: ${scalar(String(value))}`,
+  );
   return `{${entries.join(", ")}}`;
 }
 

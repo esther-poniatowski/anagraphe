@@ -208,6 +208,7 @@ To find the identifiers, the command `anagraphe targets check` reads every Markd
 | `unbound-target` | error | the field declares `x-target-contract`, and the record of its target declares no contract |
 | `unbound-record` | error | a record selected by `records.required` names no contract under the binding key, so no rule of a schema applies to it; reported at that key |
 | `unreadable-record` | error | the frontmatter or the document of a record cannot be parsed |
+| `invalid-key` | error | a mapping of a record holds a key that is not a string, such as a plain `true` or `1`, and no field path can name the key; reported at the mapping holding the key |
 | `unresolved-schema-reference` | error | a `$ref` of a schema names no readable node of the repository |
 | `unreadable-schema` | error | the schema of a contract of the registry cannot be read |
 

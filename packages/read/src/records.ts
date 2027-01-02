@@ -23,6 +23,11 @@
  * A field whose schema declares `x-own-field` names fields of the same record in the same way: each
  * string is a field path, and the reading keeps apart each string that names no field, as
  * {@link UNKNOWN_FIELD_REFERENCE}.
+ *
+ * The core schema of YAML 1.2 reads a plain key as a string unless the key writes a null, a
+ * boolean or a number, such as `true` or `1`. A field path names a key by a string, so every walk
+ * of the fields of the record would skip the value under such a key; the reading keeps apart each
+ * such key, as {@link INVALID_KEY}, at the mapping holding it.
  */
 import {
   blockAnchors,
@@ -35,6 +40,7 @@ import {
 import { FieldPathError, matchNodes, parseFieldPath } from "./field-path.js";
 import { pointer, valueAt, valuesAt, type KeyPath } from "./key-path.js";
 import { builtInSource, defaultIdentifier, type MetadataSource } from "./metadata.js";
+import type { NonStringKey } from "./documents/yaml.js";
 import { matches } from "./resources.js";
 import type { Declarations, UnitList, UnitReference } from "./schema/declarations.js";
 
@@ -46,6 +52,9 @@ export const DUPLICATE_UNIT = "duplicate-unit";
 
 /** The kind of problem of a value of a field declaring `x-own-field` that names no field. */
 export const UNKNOWN_FIELD_REFERENCE = "unknown-field-reference";
+
+/** The kind of problem of a key of a mapping of a record that is not a string. */
+export const INVALID_KEY = "invalid-key";
 
 /** The format of the file of a record, read from its suffix. */
 export type RecordFormat = "markdown" | "yaml" | "json" | "toml";
@@ -85,6 +94,8 @@ export interface RecordSource {
   readonly data: Readonly<Record<string, unknown>>;
   /** The body of a note after its frontmatter; empty for a document. */
   readonly body: string;
+  /** Each key of {@link RecordSource.data} that YAML reads as no string, in the order of the text. */
+  readonly nonStringKeys: readonly NonStringKey[];
   /** The metadata source of the file, which gives its default identifier. */
   readonly metadata: MetadataSource;
   /** Why the record cannot be read; `null` when it can. */
@@ -108,6 +119,7 @@ export function parseRecord(
     path,
     format,
     data: {},
+    nonStringKeys: [],
     body: "",
     metadata,
     problem,
@@ -115,10 +127,11 @@ export function parseRecord(
   if (format === "markdown") {
     const problem = frontmatterProblem(text);
     if (problem !== null) return unreadable(problem);
-    const { data, body } = splitFrontmatter(text);
-    return { path, format, data, body, metadata, problem: null };
+    const { data, nonStringKeys, body } = splitFrontmatter(text);
+    return { path, format, data, nonStringKeys, body, metadata, problem: null };
   }
   let value: unknown;
+  let nonStringKeys: readonly NonStringKey[] = [];
   if (format === "toml") {
     if (options.toml === undefined)
       return unreadable("the document cannot be parsed: the host supplies no TOML parser");
@@ -133,11 +146,14 @@ export function parseRecord(
     if (!reading.ok)
       return unreadable(`the document cannot be parsed: ${reading.error || "no detail"}`);
     value = reading.value;
+    nonStringKeys = reading.nonStringKeys;
   }
+  const mapping = isMapping(value);
   return {
     path,
     format,
     data: isMapping(value) ? value : {},
+    nonStringKeys: mapping ? nonStringKeys : [],
     body: "",
     metadata,
     problem: null,
@@ -158,6 +174,19 @@ export type IdentifierReading =
 export interface LocatedValue {
   readonly pointer: string;
   readonly value: unknown;
+}
+
+/**
+ * A key of a mapping of a record that is not a string, which no field path names, reported at the
+ * mapping holding it, as the function `key_issues` of the Python read side reports it.
+ */
+export interface InvalidKey {
+  /** The JSON Pointer of the mapping holding the key. */
+  readonly pointer: string;
+  /** The key as the core schema of YAML 1.2 writes it, which tells two keys of one mapping apart. */
+  readonly discriminator: string;
+  /** Why the key is a problem, such as `the key true is a boolean, not a string, ...`. */
+  readonly detail: string;
 }
 
 /** One record, read for its identifier, its contracts and its units. */
@@ -189,6 +218,8 @@ export interface RecordReading {
   readonly unknownUnitReferences: readonly LocatedValue[];
   /** Each string of a field declaring `x-own-field` that names no field of the record. */
   readonly unknownFieldReferences: readonly LocatedValue[];
+  /** Each key of a mapping of the record that is not a string, in the order of the document. */
+  readonly invalidKeys: readonly InvalidKey[];
   /** Why the record cannot be read; `null` when it can. */
   readonly problem: string | null;
 }
@@ -253,7 +284,17 @@ export function readRecord(
           strings(source.data, path).filter(({ value }) => !namesField(source.data, value)),
         )
       : [],
+    invalidKeys: readable ? source.nonStringKeys.map(invalidKey) : [],
     problem: source.problem,
+  };
+}
+
+/** Returns the problem of a key of a record that is not a string. */
+function invalidKey(key: NonStringKey): InvalidKey {
+  return {
+    pointer: key.pointer,
+    discriminator: key.written,
+    detail: `the key ${key.written} is a ${key.type}, not a string, so no field path names it`,
   };
 }
 

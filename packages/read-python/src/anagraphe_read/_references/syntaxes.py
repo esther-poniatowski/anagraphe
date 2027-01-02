@@ -58,6 +58,7 @@ from anagraphe_read._core.schemas import (
 
 from anagraphe_read._core.links import VALUE_LINK, VALUE_WIKILINK
 from anagraphe_read._core.regions import CODE_KIND, markdown_regions
+from anagraphe_read._core.yaml_text import compose_all_yaml, compose_yaml
 from anagraphe_read._references.model import (
     CODE,
     LATEX,
@@ -270,7 +271,7 @@ class FieldSyntax:
             yield from self._plain(rel, text)
             return
         try:
-            documents = list(yaml.compose_all(text, Loader=yaml.SafeLoader))
+            documents = list(compose_all_yaml(text))
         except yaml.YAMLError as error:
             raise ExtractionError(f"cannot parse the record: {error}") from error
         for document in documents:
@@ -419,7 +420,7 @@ class RecordPaths:
                 return []
             offset, source = 4, text[4:end]
         try:
-            root = yaml.compose(source, Loader=yaml.SafeLoader)
+            root = compose_yaml(source)
         except yaml.YAMLError:
             return []
         if not isinstance(root, yaml.MappingNode):
