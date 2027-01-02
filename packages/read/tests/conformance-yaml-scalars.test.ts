@@ -7,23 +7,29 @@
  */
 import { describe, expect, it } from "vitest";
 import { coreReading, readYaml } from "../src/documents/yaml.js";
-import { UNDEFINED, readsAlike, scalar, yaml11Reading } from "../src/documents/yaml-scalars.js";
+import {
+  pyyamlReading,
+  readsAlike,
+  repositoryReading,
+  scalar,
+} from "../src/documents/yaml-scalars.js";
 import { formatTarget } from "../src/target.js";
 import { suite } from "./support/conformance.js";
 
 const SUITE = suite("yaml-scalars.yml");
 
-/** A reading of a case: a type, and the value of that type, absent for a float without value. */
+/** A reading of a case: a type, and the value of that type. */
 interface CaseReading {
   readonly type: string;
-  readonly value?: unknown;
+  readonly value: unknown;
 }
 
 interface ScalarCase {
   readonly id: string;
   readonly row?: string;
   readonly text: string;
-  readonly yaml11: CaseReading;
+  readonly repository: CaseReading;
+  readonly pyyaml: CaseReading;
   readonly core: CaseReading;
   readonly alike: boolean;
   readonly written: string;
@@ -51,7 +57,7 @@ const ROWS = [
   "octal-prefix",
   "binary-or-separator",
   "exponent-without-point",
-  "several-points",
+  "sign-before-the-point",
   "merge-or-value",
   "day-or-moment",
 ];
@@ -78,6 +84,8 @@ const FORMS_READING_ALIKE = [
   "float",
   "day",
   "moment-with-an-offset",
+  "lone-point",
+  "several-points",
 ];
 
 /** The type of a key that is no string, as the reading names it, for each type of the core schema. */
@@ -88,9 +96,8 @@ const KEY_TYPES: Readonly<Record<string, string>> = {
   float: "float",
 };
 
-/** Returns the expected value of a reading: an integer as a `bigint`, a float without value undefined. */
+/** Returns the expected value of a reading, an integer as a `bigint`. */
 function expectedValue(reading: CaseReading): unknown {
-  if (!("value" in reading)) return UNDEFINED;
   return reading.type === "int" ? BigInt(reading.value as number) : reading.value;
 }
 
@@ -112,10 +119,14 @@ describe.each(CASES)("the case $id", (check) => {
     expect(readsAlike(check.text)).toBe(check.alike);
   });
 
-  it("states the readings under YAML 1.1 and under the core schema", () => {
-    expect(yaml11Reading(check.text)).toEqual({
-      type: check.yaml11.type,
-      value: expectedValue(check.yaml11),
+  it("states the reading of each source of YAML 1.1 and of the core schema", () => {
+    expect(repositoryReading(check.text)).toEqual({
+      type: check.repository.type,
+      value: expectedValue(check.repository),
+    });
+    expect(pyyamlReading(check.text)).toEqual({
+      type: check.pyyaml.type,
+      value: expectedValue(check.pyyaml),
     });
     expect(coreReading(check.text)).toEqual({
       type: check.core.type,
@@ -131,7 +142,9 @@ describe.each(CASES)("the case $id", (check) => {
 
   it("is read by the core schema, as a value and as a key", () => {
     const reading = readYaml(`v: ${check.text}\n`, { integers: "bigint" });
-    expect(reading.ok && reading.value).toEqual({ v: expectedValue(check.core) });
+    expect(reading.ok && reading.value).toEqual({
+      v: expectedValue(check.core),
+    });
     const key = readYaml(`${check.text}: v\n`);
     expect(key.ok && key.nonStringKeys.map(({ type }) => type)).toEqual(
       check.core.type === "str" ? [] : [KEY_TYPES[check.core.type]],
@@ -189,6 +202,9 @@ describe.each(["no", "on", "y", "2024", "1e5", "0o17"])("a target naming %s", (i
   it("reads back as its mapping", () => {
     const written = formatTarget({ repository: "lab", id: identifier });
     const reading = readYaml(written);
-    expect(reading.ok && reading.value).toEqual({ repository: "lab", id: identifier });
+    expect(reading.ok && reading.value).toEqual({
+      repository: "lab",
+      id: identifier,
+    });
   });
 });

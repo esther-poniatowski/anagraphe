@@ -10,12 +10,12 @@ string through :func:`scalar` or :func:`dump_yaml`, which leave a string plain o
 :func:`reads_alike` holds for it.
 
 The specification ``docs/specification/yaml-scalars.md`` states the rule of reading, the rule of
-writing and its exemption. The reading of YAML 1.1 below joins the types of the type repository
-(https://yaml.org/type/) and those of PyYAML, since each source types forms that the other reads
-as strings: PyYAML omits the booleans ``y`` and ``n`` and reads ``1.2.3`` as a string, whereas the
-repository omits the floats with ``_`` after the point, such as ``1.5_0``. The written form of a
-string follows the conditions of the specification on its characters, with no parser, so that
-both read sides write each string alike.
+writing and its exemption. YAML 1.1 has two sources of types, the type repository
+(https://yaml.org/type/) and PyYAML, and a plain scalar reads alike only when the core schema gives
+it the reading of each source: PyYAML omits the booleans ``y`` and ``n`` of the repository and reads
+``-.5`` as a string, whereas the repository omits the floats with ``_`` after the point, such as
+``1.5_0``. The written form of a string follows the conditions of the specification on its
+characters, with no parser, so that both read sides write each string alike.
 """
 
 from __future__ import annotations
@@ -66,6 +66,10 @@ _Y11_NULL = re.compile(r"(?:~|null|Null|NULL|)\Z")
 _Y11_BOOL = re.compile(
     r"(?:y|Y|yes|Yes|YES|n|N|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)\Z"
 )
+# The booleans of PyYAML, which omits the letters of the repository.
+_PYYAML_BOOL = re.compile(
+    r"(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)\Z"
+)
 _Y11_TRUE = frozenset({"y", "yes", "true", "on"})
 _Y11_INT_BASE_2 = re.compile(r"[-+]?0b[0-1_]+\Z")
 _Y11_INT_BASE_8 = re.compile(r"[-+]?0[0-7_]+\Z")
@@ -76,10 +80,11 @@ _Y11_FLOAT_BASE_10 = re.compile(r"[-+]?(?:[0-9][0-9_]*)?\.[0-9.]*(?:[eE][-+][0-9
 _Y11_FLOAT_BASE_60 = re.compile(r"[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*\Z")
 _Y11_FLOAT_INF = re.compile(r"[-+]?\.(?:inf|Inf|INF)\Z")
 _Y11_FLOAT_NAN = re.compile(r"\.(?:nan|NaN|NAN)\Z")
-# The floats of base 10 that PyYAML reads and the repository does not: digits separated by ``_``
-# after the point, such as ``1.5_0``.
+# The floats of base 10 of PyYAML, whose pattern differs from that of the repository: ``_`` may
+# separate digits after the point, as in ``1.5_0``, and a point without a digit before it takes no
+# sign and precedes a digit, so that ``-.5`` and ``._0`` are strings.
 _PYYAML_FLOAT_BASE_10 = re.compile(
-    r"(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9_]+(?:[eE][-+][0-9]+)?)\Z"
+    r"(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?)\Z"
 )
 _Y11_TIMESTAMP = re.compile(
     r"(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
@@ -111,18 +116,6 @@ _FLOW_INDICATORS = frozenset(",[]{}?")
 _NAME_CONTINUATIONS = frozenset("?:%@`")
 
 
-class _Undefined:
-    """The value of a YAML 1.1 scalar whose type the repository gives and whose text no base
-    converts, such as the float ``1.2.3``."""
-
-    def __repr__(self) -> str:
-        return "undefined"
-
-
-#: The value of a YAML 1.1 float whose text no base converts.
-UNDEFINED = _Undefined()
-
-
 def core_reading(text: str) -> tuple[str, Any]:
     """Return the tag and the value of a plain scalar under the core schema of YAML 1.2.
 
@@ -144,40 +137,64 @@ def core_reading(text: str) -> tuple[str, Any]:
     return STR_TAG, text
 
 
-def yaml11_reading(text: str) -> tuple[str, Any]:
+def repository_reading(text: str) -> tuple[str, Any]:
     """Return the tag and the value of a plain scalar under the YAML 1.1 types of the type
-    repository and of PyYAML, a timestamp, a merge key and a default value included.
+    repository, a timestamp, a merge key and a default value included.
 
-    The value follows the base of the pattern: the octal ``017`` is 15, the base-60 ``10:00`` is
-    600, and ``_`` separates digits, also after the point as in ``1.5_0``. A float whose text no
-    base converts, such as ``1.2.3``, has an undefined value; a timestamp has its text as value.
+    The value follows the base of the pattern: the octal ``017`` is 15 and the base-60 ``10:00`` is
+    600. A form of the float pattern that names no number, such as ``.`` or ``1.2.3``, reads as a
+    string, as PyYAML reads it. A timestamp has its text as value.
 
     Examples
     --------
-    >>> yaml11_reading("y"), yaml11_reading("017")
+    >>> repository_reading("y"), repository_reading("017")
     (('tag:yaml.org,2002:bool', True), ('tag:yaml.org,2002:int', 15))
-    >>> yaml11_reading("10:00")
-    ('tag:yaml.org,2002:int', 600)
-    >>> yaml11_reading("1.2.3"), yaml11_reading("<<")
-    (('tag:yaml.org,2002:float', undefined), ('tag:yaml.org,2002:merge', '<<'))
-    >>> yaml11_reading("1.5_0")
-    ('tag:yaml.org,2002:float', 1.5)
+    >>> repository_reading("10:00"), repository_reading("-.5")
+    (('tag:yaml.org,2002:int', 600), ('tag:yaml.org,2002:float', -0.5))
+    >>> repository_reading("1.2.3"), repository_reading("1.5_0")
+    (('tag:yaml.org,2002:str', '1.2.3'), ('tag:yaml.org,2002:str', '1.5_0'))
     """
+    return _yaml11_reading(text, _Y11_BOOL, _Y11_FLOAT_BASE_10)
+
+
+def pyyaml_reading(text: str) -> tuple[str, Any]:
+    """Return the tag and the value of a plain scalar under the YAML 1.1 types of PyYAML, a
+    timestamp, a merge key and a default value included.
+
+    PyYAML omits the booleans ``y`` and ``n``, reads ``_`` between digits after the point, and
+    reads a point without a digit before it only without a sign and before a digit.
+
+    Examples
+    --------
+    >>> pyyaml_reading("y"), pyyaml_reading("1.5_0")
+    (('tag:yaml.org,2002:str', 'y'), ('tag:yaml.org,2002:float', 1.5))
+    >>> pyyaml_reading("-.5"), pyyaml_reading("<<")
+    (('tag:yaml.org,2002:str', '-.5'), ('tag:yaml.org,2002:merge', '<<'))
+    """
+    return _yaml11_reading(text, _PYYAML_BOOL, _PYYAML_FLOAT_BASE_10)
+
+
+def _yaml11_reading(
+    text: str, booleans: re.Pattern[str], floats: re.Pattern[str]
+) -> tuple[str, Any]:
+    """Return the reading of a plain scalar under one source of the YAML 1.1 types, which differ in
+    their booleans and their floats of base 10; a float that names no number reads as a string."""
     if _Y11_NULL.match(text):
         return NULL_TAG, None
-    if _Y11_BOOL.match(text):
+    if booleans.match(text):
         return BOOL_TAG, text.lower() in _Y11_TRUE
     integer = _yaml11_int(text)
     if integer is not None:
         return INT_TAG, integer
     if (
-        _Y11_FLOAT_BASE_10.match(text)
+        floats.match(text)
         or _Y11_FLOAT_BASE_60.match(text)
         or _Y11_FLOAT_INF.match(text)
         or _Y11_FLOAT_NAN.match(text)
-        or _PYYAML_FLOAT_BASE_10.match(text)
     ):
-        return FLOAT_TAG, _yaml11_float(text)
+        value = _yaml11_float(text)
+        if value is not None:
+            return FLOAT_TAG, value
     if _Y11_TIMESTAMP.match(text):
         return TIMESTAMP_TAG, text
     if text == "<<":
@@ -188,13 +205,14 @@ def yaml11_reading(text: str) -> tuple[str, Any]:
 
 
 def reads_alike(text: str) -> bool:
-    """Return whether a plain scalar reads as the same type and value under the YAML 1.1 types and
-    under the core schema of YAML 1.2, as the YAML scalars specification states.
+    """Return whether a plain scalar reads as the same type and value under the core schema of YAML
+    1.2 and under each source of the YAML 1.1 types, as the YAML scalars specification states.
 
-    The YAML 1.1 side joins the types of the type repository and those of PyYAML, so ``y`` reads
-    as a boolean and ``1.5_0`` as a float. A day ``YYYY-MM-DD``, and a moment ``YYYY-MM-DDThh:mm:ss`` with a
-    numeric offset ``+hh:mm`` or ``-hh:mm`` or none, read alike when they name a valid date, by the
-    exemption of the specification. Any other timestamp of YAML 1.1 reads apart.
+    The two sources are the type repository and PyYAML, so ``y`` reads apart by the repository,
+    and ``1.5_0`` and ``-.5`` read apart by PyYAML. A day ``YYYY-MM-DD``, and a moment
+    ``YYYY-MM-DDThh:mm:ss`` with a numeric offset ``+hh:mm`` or ``-hh:mm`` or none, read alike when
+    they name a valid date, by the exemption of the specification. Any other timestamp of YAML 1.1
+    reads apart.
 
     Parameters
     ----------
@@ -210,17 +228,27 @@ def reads_alike(text: str) -> bool:
     --------
     >>> [reads_alike(text) for text in ("on", "n", "10:00", "017", "0o17", "1_000", "1e5")]
     [False, False, False, False, False, False, False]
-    >>> [reads_alike(text) for text in ("1.2.3", "1.5_0", "<<", "=", "2026-12-31 10:00:00")]
+    >>> [reads_alike(text) for text in ("-.5", "1.5_0", "<<", "=", "2026-12-31 10:00:00")]
     [False, False, False, False, False]
     >>> [reads_alike(text) for text in ("0x1F", ".inf", ".nan", "true", "12", "1.5", "lab")]
     [True, True, True, True, True, True, True]
+    >>> [reads_alike(text) for text in (".", "..", "1.2.3")]
+    [True, True, True]
     >>> reads_alike("2026-12-01"), reads_alike("2026-12-31T10:00:00+01:00")
     (True, True)
     >>> reads_alike("2026-12-31T10:00:00Z"), reads_alike("2026-02-30")
     (False, False)
     """
-    old_tag, old_value = yaml11_reading(text)
-    new_tag, new_value = core_reading(text)
+    core = core_reading(text)
+    return all(
+        _same(reading, core, text) for reading in (repository_reading(text), pyyaml_reading(text))
+    )
+
+
+def _same(reading: tuple[str, Any], core: tuple[str, Any], text: str) -> bool:
+    """Return whether the reading of one source of the YAML 1.1 types carries the data of the
+    reading of the core schema, under the exemption of a valid day and of a valid moment."""
+    (old_tag, old_value), (new_tag, new_value) = reading, core
     if old_tag == TIMESTAMP_TAG:
         return new_tag == STR_TAG and _exempt(text)
     if old_tag != new_tag:
@@ -510,8 +538,8 @@ def _yaml11_int(text: str) -> int | None:
     return None
 
 
-def _yaml11_float(text: str) -> float | _Undefined:
-    """Return the value of a float of the YAML 1.1 types; undefined when no base converts it."""
+def _yaml11_float(text: str) -> float | None:
+    """Return the value of a float of the YAML 1.1 types; None when the text names no number."""
     if _Y11_FLOAT_NAN.match(text):
         return math.nan
     if _Y11_FLOAT_INF.match(text):
@@ -523,7 +551,7 @@ def _yaml11_float(text: str) -> float | _Undefined:
     try:
         return sign * float(body.replace("_", ""))
     except ValueError:
-        return UNDEFINED
+        return None
 
 
 def _sexagesimal(parts: list[str]) -> int:

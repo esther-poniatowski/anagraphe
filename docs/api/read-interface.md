@@ -1310,13 +1310,14 @@ Return the data of one YAML document, each plain scalar read by the core schema 
 
 ### anagraphe_read.reads_alike(text)
 
-Return whether a plain scalar reads as the same type and value under the YAML 1.1 types and
-under the core schema of YAML 1.2, as the YAML scalars specification states.
+Return whether a plain scalar reads as the same type and value under the core schema of YAML
+1.2 and under each source of the YAML 1.1 types, as the YAML scalars specification states.
 
-The YAML 1.1 side joins the types of the type repository and those of PyYAML, so `y` reads
-as a boolean and `1.5_0` as a float. A day `YYYY-MM-DD`, and a moment `YYYY-MM-DDThh:mm:ss` with a
-numeric offset `+hh:mm` or `-hh:mm` or none, read alike when they name a valid date, by the
-exemption of the specification. Any other timestamp of YAML 1.1 reads apart.
+The two sources are the type repository and PyYAML, so `y` reads apart by the repository,
+and `1.5_0` and `-.5` read apart by PyYAML. A day `YYYY-MM-DD`, and a moment
+`YYYY-MM-DDThh:mm:ss` with a numeric offset `+hh:mm` or `-hh:mm` or none, read alike when
+they name a valid date, by the exemption of the specification. Any other timestamp of YAML 1.1
+reads apart.
 
 * **Parameters:**
   **text** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The text of one plain scalar, as a file writes it without quotes.
@@ -1330,10 +1331,12 @@ exemption of the specification. Any other timestamp of YAML 1.1 reads apart.
 ```pycon
 >>> [reads_alike(text) for text in ("on", "n", "10:00", "017", "0o17", "1_000", "1e5")]
 [False, False, False, False, False, False, False]
->>> [reads_alike(text) for text in ("1.2.3", "1.5_0", "<<", "=", "2026-12-31 10:00:00")]
+>>> [reads_alike(text) for text in ("-.5", "1.5_0", "<<", "=", "2026-12-31 10:00:00")]
 [False, False, False, False, False]
 >>> [reads_alike(text) for text in ("0x1F", ".inf", ".nan", "true", "12", "1.5", "lab")]
 [True, True, True, True, True, True, True]
+>>> [reads_alike(text) for text in (".", "..", "1.2.3")]
+[True, True, True]
 >>> reads_alike("2026-12-01"), reads_alike("2026-12-31T10:00:00+01:00")
 (True, True)
 >>> reads_alike("2026-12-31T10:00:00Z"), reads_alike("2026-02-30")

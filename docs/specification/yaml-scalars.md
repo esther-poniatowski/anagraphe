@@ -29,7 +29,7 @@ The readers of the two versions build different data from any other tag and from
 
 A writer writes a key or a value plain only when a reader of YAML 1.1 and a reader of YAML 1.2 give it the same value. The characters of the plain string must also keep it one plain scalar in both readers. The writer quotes every other string, and both readers read the quoted string as the same string.
 
-The reader of YAML 1.2 applies the core schema. The reader of YAML 1.1 applies both the types of the [type repository](https://yaml.org/type/) and the types of PyYAML. Some forms have a type in one source and read as strings in the other. For example, PyYAML reads the booleans `y` and `n` of the repository as strings. Conversely, the repository reads `1.5_0` as a string, and PyYAML reads it as the float 1.5.
+The reader of YAML 1.2 applies the core schema. YAML 1.1 has two sources of types: the [type repository](https://yaml.org/type/) and PyYAML. A plain scalar reads alike only when the core schema gives it the value of each source. For example, the repository reads `y` as a boolean, whereas PyYAML reads it as a string. Conversely, PyYAML reads `1.5_0` as the float 1.5. PyYAML also reads `-.5` as a string, whereas the core schema reads it as a float. The float pattern of the repository also matches forms that name no number, such as `.` and `1.2.3`. Such a form counts as a string under the repository, as PyYAML reads it.
 
 An indicator ends a plain scalar in some positions, and PyYAML refuses a tab that YAML 1.2 admits. As a result, a plain string has six properties. Each plain string:
 
@@ -65,7 +65,7 @@ The readers of the two versions give different values to the following classes o
 | `0o17` | string | octal integer 15 | `'0o17'`, or `15` for the number |
 | `0b101`, or digits separated by `_`, such as `1_000` or `1.5_0` | integer or float | string | `'1_000'`, or `1000` for the number |
 | an exponent without a point, such as `1e5` | string | float | `'1e5'`, or `1.0e+5` for the number |
-| several points, such as `1.2.3` | float | string | `'1.2.3'` |
+| a signed number with no digit before its point, such as `-.5` | string, in PyYAML | float | `'-.5'`, or `-0.5` for the number |
 | `<<` and `=` | merge key and default value | string | `'<<'` and `'='` |
 | a day or a moment outside the two exempt forms, or an impossible day, such as `2026-12-31 10:00:00` or `2026-02-30` | timestamp | string | `'2026-12-31 10:00:00'` |
 
@@ -73,7 +73,8 @@ The two readers read the following forms alike, so these forms stay plain:
 
 - a hexadecimal integer, such as `0x1F`;
 - an infinity `.inf` and the value `.nan`;
-- the booleans `true` and `false`.
+- the booleans `true` and `false`;
+- a form of the float pattern of the repository that names no number, such as `.` or `1.2.3`.
 
 ## Conformance
 

@@ -12,6 +12,7 @@ the writer of a document and the written form of a target.
 from __future__ import annotations
 
 import datetime
+import itertools
 import math
 import random
 from pathlib import Path
@@ -22,11 +23,11 @@ import yaml
 
 from anagraphe_read import Target, load_yaml, reads_alike, scalar
 from anagraphe_read._core.yaml_text import (
-    UNDEFINED,
     compose_yaml,
     core_reading,
     dump_yaml,
-    yaml11_reading,
+    pyyaml_reading,
+    repository_reading,
 )
 
 PROJECT = Path(__file__).resolve().parents[3]
@@ -44,7 +45,7 @@ ROWS = frozenset(
         "octal-prefix",
         "binary-or-separator",
         "exponent-without-point",
-        "several-points",
+        "sign-before-the-point",
         "merge-or-value",
         "day-or-moment",
     }
@@ -61,6 +62,8 @@ ALIKE = frozenset(
         "float",
         "day",
         "moment-with-an-offset",
+        "lone-point",
+        "several-points",
     }
 )
 #: The conditions of the specification on the characters of a plain string, each with a case.
@@ -80,8 +83,8 @@ PYTHON_TYPES = {"null": type(None), "bool": bool, "int": int, "float": float, "s
 
 
 def _reading(written: dict[str, Any]) -> tuple[str, Any]:
-    """Return the tag and the value of a reading of a case; a float without value is undefined."""
-    return f"tag:yaml.org,2002:{written['type']}", written.get("value", UNDEFINED)
+    """Return the tag and the value of a reading of a case."""
+    return f"tag:yaml.org,2002:{written['type']}", written["value"]
 
 
 def _same(found: Any, expected: Any) -> bool:
@@ -102,16 +105,62 @@ def test_every_row_and_every_form_reading_alike_has_a_case() -> None:
 
 @pytest.mark.parametrize("case_id", sorted(CASES))
 def test_case_conforms(case_id: str) -> None:
-    """The function reads_alike gives the result that a conformance case fixes."""
+    """The function reads_alike, and the reading of each source, give the results that a
+    conformance case fixes."""
     case = CASES[case_id]
     assert reads_alike(case["text"]) is case["alike"]
-    tag, value = yaml11_reading(case["text"])
-    expected_tag, expected_value = _reading(case["yaml11"])
-    assert tag == expected_tag
-    assert value is UNDEFINED if expected_value is UNDEFINED else _same(value, expected_value)
-    tag, value = core_reading(case["text"])
-    expected_tag, expected_value = _reading(case["core"])
-    assert (tag, _same(value, expected_value)) == (expected_tag, True)
+    for key, read in (
+        ("repository", repository_reading),
+        ("pyyaml", pyyaml_reading),
+        ("core", core_reading),
+    ):
+        tag, value = read(case["text"])
+        expected_tag, expected_value = _reading(case[key])
+        assert (key, tag, _same(value, expected_value)) == (key, expected_tag, True)
+
+
+#: The characters of the numeric forms on which the reading of PyYAML is compared with PyYAML.
+NUMERIC = "-+.05_eE:xob"
+
+
+def test_the_pyyaml_reading_is_that_of_pyyaml_on_every_short_numeric_form() -> None:
+    """On every form of up to four numeric characters, the reading of PyYAML gives the type and the
+    value that PyYAML gives, and a form on which PyYAML fails reads as no string."""
+    differ = []
+    for length in range(1, 5):
+        for characters in itertools.product(NUMERIC, repeat=length):
+            text = "".join(characters)
+            if text.endswith(":") or text[:1] in "-?:" and text[1:2] in ("", " "):
+                continue
+            tag, value = pyyaml_reading(text)
+            try:
+                found = yaml.safe_load(f"- {text}\n")[0]
+            except (yaml.YAMLError, ValueError):
+                # PyYAML fails on a form such as 0x_, whose pattern it admits and whose digits no
+                # base converts; a reading other than a string keeps the form quoted.
+                if tag == "tag:yaml.org,2002:str":
+                    differ.append(text)
+                continue
+            if tag == "tag:yaml.org,2002:timestamp":
+                continue
+            if not _same(found, value):
+                differ.append(text)
+    assert not differ
+
+
+#: The types of a reading whose value PyYAML constructs as the same Python value.
+CONSTRUCTED = frozenset({"null", "bool", "int", "float", "str"})
+
+
+@pytest.mark.parametrize(
+    "case_id", sorted(key for key, case in CASES.items() if case["pyyaml"]["type"] in CONSTRUCTED)
+)
+def test_the_pyyaml_reading_of_a_case_is_the_value_of_pyyaml(case_id: str) -> None:
+    """PyYAML reads the text of a case as the value that its key pyyaml states, so the reading of
+    PyYAML in the cases follows the library itself."""
+    case = CASES[case_id]
+    found = yaml.safe_load(f"- {case['text']}\n")[0]
+    assert _same(found, _reading(case["pyyaml"])[1])
 
 
 @pytest.mark.parametrize("case_id", sorted(CASES))
@@ -268,11 +317,14 @@ def test_an_explicit_tag_within_its_type_reads_its_value() -> None:
 
 
 def test_the_writer_quotes_each_string_reading_apart() -> None:
-    """The dumper quotes each string that reads apart and keeps a day plain."""
-    document = {"n": ["y", "0o17", "1e5", "1.2.3", "lab"], "on": datetime.date(2026, 12, 1)}
+    """The dumper quotes each string that reads apart, and keeps plain a day and a string that
+    both sources of YAML 1.1 read as a string, such as 1.2.3."""
+    texts = ["y", "0o17", "1e5", "-.5", "1.2.3", "lab"]
+    document = {"n": texts, "on": datetime.date(2026, 12, 1)}
     written = dump_yaml(document, default_flow_style=None, sort_keys=False)
-    assert written == "'n': ['y', '0o17', '1e5', '1.2.3', lab]\n'on': 2026-12-01\n"
-    assert load_yaml(written) == {"n": ["y", "0o17", "1e5", "1.2.3", "lab"], "on": "2026-12-01"}
+    assert written == "'n': ['y', '0o17', '1e5', '-.5', 1.2.3, lab]\n'on': 2026-12-01\n"
+    assert load_yaml(written) == {"n": texts, "on": "2026-12-01"}
+    assert yaml.safe_load(written)["n"] == texts
 
 
 def test_the_writer_refuses_a_moment() -> None:
