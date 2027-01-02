@@ -312,7 +312,7 @@ class CoreLoader(yaml.SafeLoader):  # pylint: disable=too-many-ancestors
     as in ``&a:``. A scalar under the non-specific tag ``!`` reads as a string, as YAML 1.2 reads it.
     """
 
-    yaml_implicit_resolvers: dict[str, list[tuple[str, re.Pattern[str]]]] = {}
+    yaml_implicit_resolvers: dict[str | None, list[tuple[str, re.Pattern[str]]]] = {}
 
     def compose_scalar_node(self, anchor: Any) -> yaml.ScalarNode:
         """Return the next scalar node, the non-specific tag ``!`` read as ``!!str``.
@@ -327,10 +327,11 @@ class CoreLoader(yaml.SafeLoader):  # pylint: disable=too-many-ancestors
         node: yaml.ScalarNode = super().compose_scalar_node(anchor)
         return node
 
-    def compose_node(self, parent: yaml.Node | None, index: Any) -> yaml.Node | None:
+    def compose_node(self, parent: yaml.Node | None, index: Any) -> yaml.Node:
         """Return the next node, refused when its tag lies outside the core schema."""
         node = super().compose_node(parent, index)
-        if node is not None and node.tag not in CORE_TAGS:
+        assert node is not None
+        if node.tag not in CORE_TAGS:
             prefix = "tag:yaml.org,2002:"
             shown = "!!" + node.tag[len(prefix) :] if node.tag.startswith(prefix) else node.tag
             raise yaml.composer.ComposerError(
