@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Fixed
+
+- Forms that use `addressing.v1` display lowercase labels and link each field description to its specification.
+
 ### Changed (unanalyzed targets)
 
 - **Breaking.** In `anagraphe-read` 0.21.0, `open_repository()` returns a `RepositoryReader`. Import `RepositoryReader` in place of `Repository`.
@@ -40,10 +44,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `anagraphe move` reads the pattern of a bare path and the readings of a target from `anagraphe-read`. The mentions read the same definitions, and the move rewrites the same paths.
 - A bare token without a slash counts as a path only when the text after its last dot holds a letter, for `anagraphe move` as for the mentions. Therefore, a number such as `1.5` names no file, although an SVG drawing may hold millions of them.
 - The syntax `markdown` parses a text only when the text holds `](`, and the syntax `wikilink` parses a text only when the text holds `[[`. Merismos finds a link of each syntax only at its marker.
-
-### Fixed
-
-- The nine titles in `addressing.v1` now start with lowercase letters. Forms that inherit these titles display labels such as "repository identifier" and "logical target".
 
 ## [0.23.1] - 2026-12-24
 
