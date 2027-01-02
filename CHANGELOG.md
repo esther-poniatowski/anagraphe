@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Fixed
+
+- Forms that use `addressing.v1` display lowercase labels and link each field description to its specification.
+
 ### Changed (unanalyzed targets)
 
 - **Breaking.** In `anagraphe-read` 0.21.0, `open_repository()` returns a `RepositoryReader`. Import `RepositoryReader` in place of `Repository`.
