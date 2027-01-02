@@ -13,7 +13,9 @@ repository with [`open_repository()`](#anagraphe_read.open_repository), which lo
 identity and builds its resolution context, then resolves the logical targets of its records,
 walks its records and reads the bindings of its texts through the returned [`RepositoryReader`](#anagraphe_read.RepositoryReader).
 The functions of field paths, such as [`parse_field_path()`](#anagraphe_read.parse_field_path) and [`to_pointer()`](#anagraphe_read.to_pointer), convert the
-text naming one node of a document to and from a JSON Pointer, as every tool writes it.
+text naming one node of a document to and from a JSON Pointer, as every tool writes it. The
+functions of YAML, [`load_yaml()`](#anagraphe_read.load_yaml), [`reads_alike()`](#anagraphe_read.reads_alike) and [`scalar()`](#anagraphe_read.scalar), read a YAML text by
+the core schema of YAML 1.2 and write a string that every reader reads alike.
 
 This module is the interface of the distribution, and every name of `__all__` is part of it. The
 subpackages and modules whose names open on an underscore are private: their names and their
@@ -1278,6 +1280,102 @@ Return the JSON Pointer of a field path, converted segment by segment.
 '/items/2/name'
 >>> to_pointer(('a/b', 'c~1d', ''))
 '/a~1b/c~01d/'
+```
+
+<a id="anagraphe_read.load_yaml"></a>
+
+### anagraphe_read.load_yaml(text)
+
+Return the data of one YAML document, each plain scalar read by the core schema of YAML 1.2.
+
+* **Parameters:**
+  **text** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The text of the document.
+* **Returns:**
+  The data: None, a boolean, an integer, a float, a string, a list or a dictionary.
+* **Return type:**
+  Any
+* **Raises:**
+  **yaml.YAMLError** – If the text is not one YAML document, an explicit tag lies outside the core schema or names
+      a value outside its type, or the name of an anchor or an alias holds a character that
+      PyYAML and YAML 1.2 read apart.
+
+### Examples
+
+```pycon
+>>> load_yaml("a: on\nb: 2026-12-01\nc: 0o17\nd: 017\ne: true\n")
+{'a': 'on', 'b': '2026-12-01', 'c': 15, 'd': 17, 'e': True}
+```
+
+<a id="anagraphe_read.reads_alike"></a>
+
+### anagraphe_read.reads_alike(text)
+
+Return whether a plain scalar reads as the same type and value under the YAML 1.1 types and
+under the core schema of YAML 1.2, as the YAML scalars specification states.
+
+The YAML 1.1 side joins the types of the type repository and those of PyYAML, so `y` reads
+as a boolean and `1.5_0` as a float. A day `YYYY-MM-DD`, and a moment `YYYY-MM-DDThh:mm:ss` with a
+numeric offset `+hh:mm` or `-hh:mm` or none, read alike when they name a valid date, by the
+exemption of the specification. Any other timestamp of YAML 1.1 reads apart.
+
+* **Parameters:**
+  **text** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The text of one plain scalar, as a file writes it without quotes.
+* **Returns:**
+  True when a writer may write the string plain, as far as its type is concerned.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+### Examples
+
+```pycon
+>>> [reads_alike(text) for text in ("on", "n", "10:00", "017", "0o17", "1_000", "1e5")]
+[False, False, False, False, False, False, False]
+>>> [reads_alike(text) for text in ("1.2.3", "1.5_0", "<<", "=", "2026-12-31 10:00:00")]
+[False, False, False, False, False]
+>>> [reads_alike(text) for text in ("0x1F", ".inf", ".nan", "true", "12", "1.5", "lab")]
+[True, True, True, True, True, True, True]
+>>> reads_alike("2026-12-01"), reads_alike("2026-12-31T10:00:00+01:00")
+(True, True)
+>>> reads_alike("2026-12-31T10:00:00Z"), reads_alike("2026-02-30")
+(False, False)
+```
+
+<a id="anagraphe_read.scalar"></a>
+
+### anagraphe_read.scalar(text, \*, flow=True)
+
+Return the written form of a string, as a key or a value of a YAML file.
+
+The string stays plain when the core schema reads it as a string, when [`reads_alike()`](#anagraphe_read.reads_alike)
+holds for it, and when its characters meet the conditions of the specification on a plain
+string, those of a flow collection included unless `flow` is false. Otherwise, it is written
+in single quotes, or in double quotes with the escapes of JSON when it holds a line break, a
+byte order mark or a character outside the printable set of YAML.
+
+* **Parameters:**
+  * **text** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – The string to write.
+  * **flow** ([*bool*](https://docs.python.org/3/builtins/functions.html#bool)) – Whether the string may be written inside a flow collection, between brackets or braces.
+    The default holds in every position; a writer of block collections only passes false, so
+    that a comma or a bracket does not quote the string.
+* **Returns:**
+  The text of the scalar, which every reader of YAML 1.1 or of the core schema reads as the
+  string.
+* **Return type:**
+  [str](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### Examples
+
+```pycon
+>>> scalar("lab"), scalar("on"), scalar("017"), scalar("a, b"), scalar("'a'")
+('lab', "'on'", "'017'", "'a, b'", "'''a'''")
+>>> print(scalar("two\nlines"))
+"two\nlines"
+>>> scalar("2026-12-01"), scalar("")
+('2026-12-01', "''")
+>>> scalar("a, b", flow=False), scalar("[x]", flow=False), scalar("on", flow=False)
+('a, b', "'[x]'", "'on'")
+>>> scalar("?x", flow=False), scalar("?x"), scalar("a:b"), scalar("a: b")
+('?x', "'?x'", 'a:b', "'a: b'")
 ```
 
 <a id="anagraphe_read.addressing_schema"></a>

@@ -147,3 +147,37 @@ def setup(app):
         return None
 
     app.connect("autodoc-process-signature", drop_enum_signature)
+
+
+    # Sphinx prints a set, a frozenset and a dict in sorted order, but a dataclass through its own
+    # repr and a mapping proxy through repr(), so that a set nested in either follows the hash
+    # seed of the run, and two builds of one source order it differently. Print a dataclass whose
+    # repr is the generated one field by field, and a mapping proxy as the dict that it wraps,
+    # through the same function, so that every nested set is printed in sorted order.
+
+    import dataclasses
+    import types
+
+    from sphinx.util import inspect as sphinx_inspect
+
+    describe = sphinx_inspect.object_description
+
+    def sorted_description(obj, *, _seen=frozenset()):
+        if id(obj) in _seen:
+            return describe(obj, _seen=_seen)
+        seen = _seen | {id(obj)}
+        if isinstance(obj, types.MappingProxyType):
+            return f"mappingproxy({sorted_description(dict(obj), _seen=seen)})"
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            shown = [field for field in dataclasses.fields(obj) if field.repr]
+            name = type(obj).__qualname__
+            generated = ", ".join(f"{field.name}={getattr(obj, field.name)!r}" for field in shown)
+            if repr(obj) == f"{name}({generated})":
+                values = ", ".join(
+                    f"{field.name}={sorted_description(getattr(obj, field.name), _seen=seen)}"
+                    for field in shown
+                )
+                return f"{name}({values})"
+        return describe(obj, _seen=_seen)
+
+    sphinx_inspect.object_description = sorted_description

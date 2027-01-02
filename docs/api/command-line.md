@@ -203,15 +203,24 @@ The form of the bindings printed by `bindings show`, and of the plan of
 
 <a id="anagraphe.cli.CATALOGUES"></a>
 
-### anagraphe.cli.CATALOGUES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IssueKind, ...]]* *= {'bindings': (IssueKind(kind='unbound-text', description='A text that the repository requires to be bound for a role is bound to no value.', blocking=True, note=False), IssueKind(kind='invalid-binding', description='A binding names no value, or a value that is not a non-empty string.', blocking=True, note=False), IssueKind(kind='unreadable-binding-source', description='The frontmatter or the record holding a binding cannot be parsed.', blocking=True, note=False), IssueKind(kind='invalid-schema-binding', description='A schema mark x-binds names no role, or sits where a field has no key path.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False)), 'exclusions': (IssueKind(kind='locally-excluded', description='A rule of .git/info/exclude, which no commit records, excludes a file from every check.', blocking=False, note=True),), 'indexes': (IssueKind(kind='stale-block', description='A generated region differs from its rendering.', blocking=True, note=False), IssueKind(kind='unreadable-metadata', description='The metadata of a file cannot be parsed.', blocking=True, note=False), IssueKind(kind='ungenerated-index', description='An index that must be generated holds no region of groups.', blocking=True, note=False), IssueKind(kind='index-type', description='An index declares an unknown or invalid index type.', blocking=True, note=False), IssueKind(kind='index-schema', description='The metadata of an index breaks the schema of its type.', blocking=True, note=False), IssueKind(kind='undeclared-index-key', description='An index holds a key that neither its type nor the metadata schema declares.', blocking=True, note=False), IssueKind(kind='unordered-keys', description='The keys of a frontmatter stand out of the order of the metadata schema.', blocking=True, note=False), IssueKind(kind='malformed-block', description='A marker of a generated region is malformed.', blocking=True, note=False), IssueKind(kind='malformed-groups', description='The declaration of the groups of an index is malformed.', blocking=True, note=False), IssueKind(kind='index-prose', description='An index holds prose outside its slots.', blocking=False, note=False), IssueKind(kind='retired-key', description='A file declares a retired key.', blocking=True, note=False), IssueKind(kind='migration-key', description='A file declares a retired key tolerated by a declared migration class.', blocking=False, note=False), IssueKind(kind='unmigrated-member', description='A member declares no entry field, so no group lists it yet.', blocking=False, note=False), IssueKind(kind='unplaced-member', description='No group of its index holds a member.', blocking=True, note=False), IssueKind(kind='unknown-file', description='The key files of an index names no file of its folder.', blocking=True, note=False), IssueKind(kind='mixed-modes', description='A group stands under the heading of a group of another mode.', blocking=True, note=False), IssueKind(kind='nest-cycle', description='A member closes a cycle of the nesting key of its group.', blocking=True, note=False), IssueKind(kind='ignored-order', description='An order declared for a group is ignored.', blocking=True, note=False), IssueKind(kind='undeclared-value', description='A value lies outside the declared values of its key.', blocking=True, note=False), IssueKind(kind='unranked-value', description='A member holds a value that the order of its group does not rank.', blocking=False, note=False), IssueKind(kind='missing-sequence', description='A sequence group has neither a sequence nor a build manifest.', blocking=True, note=False), IssueKind(kind='invalid-link', description='A link declared in the metadata names no file, or is malformed.', blocking=True, note=False), IssueKind(kind='unsequenced-member', description='The sequence of its group does not list a member.', blocking=False, note=False), IssueKind(kind='invalid-context-relation', description='A context relation is malformed or undeclared.', blocking=True, note=False), IssueKind(kind='invalid-external', description='The key external names a member of the collection.', blocking=True, note=False), IssueKind(kind='unarchived-superseded', description='A file declares superseded_by without an archived status.', blocking=True, note=False), IssueKind(kind='missing-alias', description='A listed file declares no title.', blocking=True, note=False), IssueKind(kind='title-mismatch', description='The heading of a note differs from its title.', blocking=True, note=False), IssueKind(kind='index-location', description='The field index of a file names another index than its own.', blocking=True, note=False), IssueKind(kind='missing-description', description='A group displays a description that a member does not declare.', blocking=False, note=False), IssueKind(kind='unknown-task', description='The field blocked_by names no declared task.', blocking=True, note=False), IssueKind(kind='finished-blocker', description='The field blocked_by names a closed task.', blocking=False, note=False), IssueKind(kind='undeclared-field-key', description='The metadata schema declares no key bound to a field of the index protocol.', blocking=False, note=False), IssueKind(kind='duplicate-member', description='Groups name one member twice.', blocking=True, note=False), IssueKind(kind='unknown-filter-key', description='A filter of a group names a key that no member declares.', blocking=True, note=False)), 'migration': (IssueKind(kind='pending-migration', description='A record names a contract that the migration plan replaces.', blocking=True, note=False), IssueKind(kind='unmigratable-record', description='The binding key of a record cannot be rewritten in place.', blocking=True, note=False), IssueKind(kind='unreadable-record', description='A record cannot be read, so whether it names a migrated contract is unknown.', blocking=True, note=False)), 'records': (IssueKind(kind='invalid-record-registry', description='The record registry cannot be parsed, or violates anagraphe:record-registry@1.', blocking=True, note=False), IssueKind(kind='stale-registry', description='The registry is absent, or differs from the generation in its entries, its repository or its written form.', blocking=True, note=False), IssueKind(kind='vanished-identifier', description='An identifier of records names no record of the walk, and is not retired.', blocking=True, note=False), IssueKind(kind='reused-identifier', description='A record holds a retired identifier.', blocking=True, note=False), IssueKind(kind='unknown-successor', description='replaced_by names neither a record nor a retired identifier.', blocking=True, note=False)), 'references': (IssueKind(kind='foreign-scheme', description='A target carries a URL scheme outside the declared schemes.', blocking=True, note=False), IssueKind(kind='link-format', description='A pointer is written in a syntax that its convention leaves out.', blocking=True, note=False), IssueKind(kind='heading-fragment', description='A fragment names a heading, where only block anchors are admitted.', blocking=True, note=False), IssueKind(kind='broken', description='The path of a strict syntax names no file.', blocking=True, note=False), IssueKind(kind='unevaluated-search-path', description='A LaTeX graphic names no file, while its main document hides a folder of the search.', blocking=True, note=False), IssueKind(kind='ambiguous-link', description='The end of a path names several files.', blocking=True, note=False), IssueKind(kind='outside-repository', description='The path of a target names a file outside the repository.', blocking=True, note=False), IssueKind(kind='convention', description='A path names its file only under a path style left out by its convention.', blocking=True, note=False), IssueKind(kind='broken-anchor', description='A fragment names no block anchor of the cited file.', blocking=True, note=False), IssueKind(kind='unlinkable-target', description='A pointer cites a file that the declared rules forbid to cite.', blocking=True, note=False), IssueKind(kind='raw-anchor', description='A block anchor token is written in the prose, where a link is due.', blocking=True, note=False), IssueKind(kind='unreadable-file', description='A document read by a syntax of keys cannot be parsed.', blocking=True, note=False), IssueKind(kind='invalid-path-declaration', description='A schema mark x-path names no path style, or sits where a field has no key path.', blocking=True, note=False)), 'targets': (IssueKind(kind='invalid-target', description='A target field holds a value that is not a logical target.', blocking=True, note=False), IssueKind(kind='invalid-identifier-declaration', description='x-identifier is not a dotted path of property names, or names no property of its schema.', blocking=True, note=False), IssueKind(kind='invalid-target-contract', description='x-target-contract is not a non-empty list of contract identifiers.', blocking=True, note=False), IssueKind(kind='invalid-units-declaration', description='x-units is not a non-empty list of field paths, each naming an array of the record whose items declare x-identifier, or an object that declares it.', blocking=True, note=False), IssueKind(kind='invalid-own-field-declaration', description='x-own-field holds a value other than true.', blocking=True, note=False), IssueKind(kind='missing-identifier', description='A record holds no value at the identifier field of its contract.', blocking=True, note=False), IssueKind(kind='invalid-identifier', description='An identifier lies outside the pattern of record-id, a unit identifier outside the pattern of unit-id, or two key paths of a metadata source hold two identifiers.', blocking=True, note=False), IssueKind(kind='duplicate-identifier', description='Two records of the repository hold one identifier.', blocking=True, note=False), IssueKind(kind='duplicate-unit', description='Two units of one record hold one identifier.', blocking=True, note=False), IssueKind(kind='identity-disagreement', description='Without an override, the remote name and the folder name derive two identifiers.', blocking=False, note=False), IssueKind(kind='retired-repository-manifest', description='repository.yml is left at the root; the section repository of anagraphe.yml replaces it.', blocking=False, note=False), IssueKind(kind='unidentified-repository', description='The repository has no identity, which the record registry names under repository.', blocking=True, note=False), IssueKind(kind='unknown-record', description='No record of its repository holds the identifier of a target.', blocking=True, note=False), IssueKind(kind='renamed-target', description='A target names an identifier retired by a rename; the check follows it to the successor.', blocking=False, note=False), IssueKind(kind='retired-target', description='A target names an identifier retired without a successor that reaches a record.', blocking=True, note=False), IssueKind(kind='unknown-unit', description='The record of a target holds no unit of its identifier.', blocking=True, note=False), IssueKind(kind='ambiguous-unit', description='Two units of the record of a target hold its identifier.', blocking=True, note=False), IssueKind(kind='unknown-unit-reference', description='A value of a field declaring x-units names no unit that the field admits.', blocking=True, note=False), IssueKind(kind='unknown-field-reference', description='A value of a field declaring x-own-field names no field of its record.', blocking=True, note=False), IssueKind(kind='target-contract-mismatch', description='The contract of the record of a target matches no entry of x-target-contract.', blocking=True, note=False), IssueKind(kind='unbound-target', description='The field declares x-target-contract, and the record of its target declares no contract.', blocking=True, note=False), IssueKind(kind='unbound-record', description='A record selected by the condition targets.records.required names no contract.', blocking=True, note=False), IssueKind(kind='unverified-target', description='A target into another repository stays unverified: its state holds no registry, or the schemas of the contract of its record are not held here.', blocking=False, note=True), IssueKind(kind='unreadable-record', description='The frontmatter or the document of a record cannot be parsed, so it is unread.', blocking=True, note=False), IssueKind(kind='read-side-mismatch', description='A declared read side implements other versions of the specification than Anagraphe.', blocking=True, note=False), IssueKind(kind='unreadable-read-side', description='The file or the pointer of a declared read side yields no mapping of strings.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False), IssueKind(kind='invalid-record-registry', description='The record registry of a selected state of another repository violates its contract.', blocking=True, note=False), IssueKind(kind='renamed-repository', description='A target names a retired repository identifier; the resolver follows it to the successor.', blocking=False, note=False), IssueKind(kind='unknown-repository', description='The resolution context selects no state of a named repository.', blocking=True, note=False), IssueKind(kind='invalid-target-repository', description='A selected state has no identity or another identity, or its configuration is invalid.', blocking=True, note=False), IssueKind(kind='linked-target-path', description='The registered path of a record of another repository names a symbolic link.', blocking=True, note=False), IssueKind(kind='escaping-target-path', description='The registered path of a record of another repository leaves its state.', blocking=True, note=False), IssueKind(kind='stale-target-registry', description='The registered path of a record of another repository names no file, or a record of another identifier.', blocking=True, note=False), IssueKind(kind='invalid-target-state', description='The bytes of a selected state fail the verification of the provider.', blocking=True, note=False), IssueKind(kind='unreadable-target-state', description='A selected state is absent from the machine, or its access is denied.', blocking=False, note=False))}*
+### anagraphe.cli.CATALOGUES *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[IssueKind, ...]]* *= {'bindings': (IssueKind(kind='unbound-text', description='A text that the repository requires to be bound for a role is bound to no value.', blocking=True, note=False), IssueKind(kind='invalid-binding', description='A binding names no value, or a value that is not a non-empty string.', blocking=True, note=False), IssueKind(kind='unreadable-binding-source', description='The frontmatter or the record holding a binding cannot be parsed.', blocking=True, note=False), IssueKind(kind='invalid-schema-binding', description='A schema mark x-binds names no role, or sits where a field has no key path.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False)), 'exclusions': (IssueKind(kind='locally-excluded', description='A rule of .git/info/exclude, which no commit records, excludes a file from every check.', blocking=False, note=True),), 'indexes': (IssueKind(kind='stale-block', description='A generated region differs from its rendering.', blocking=True, note=False), IssueKind(kind='unreadable-metadata', description='The metadata of a file cannot be parsed.', blocking=True, note=False), IssueKind(kind='ungenerated-index', description='An index that must be generated holds no region of groups.', blocking=True, note=False), IssueKind(kind='index-type', description='An index declares an unknown or invalid index type.', blocking=True, note=False), IssueKind(kind='index-schema', description='The metadata of an index breaks the schema of its type.', blocking=True, note=False), IssueKind(kind='undeclared-index-key', description='An index holds a key that neither its type nor the metadata schema declares.', blocking=True, note=False), IssueKind(kind='unordered-keys', description='The keys of a frontmatter stand out of the order of the metadata schema.', blocking=True, note=False), IssueKind(kind='malformed-block', description='A marker of a generated region is malformed.', blocking=True, note=False), IssueKind(kind='malformed-groups', description='The declaration of the groups of an index is malformed.', blocking=True, note=False), IssueKind(kind='index-prose', description='An index holds prose outside its slots.', blocking=False, note=False), IssueKind(kind='retired-key', description='A file declares a retired key.', blocking=True, note=False), IssueKind(kind='migration-key', description='A file declares a retired key tolerated by a declared migration class.', blocking=False, note=False), IssueKind(kind='unmigrated-member', description='A member declares no entry field, so no group lists it yet.', blocking=False, note=False), IssueKind(kind='unplaced-member', description='No group of its index holds a member.', blocking=True, note=False), IssueKind(kind='unknown-file', description='The key files of an index names no file of its folder.', blocking=True, note=False), IssueKind(kind='mixed-modes', description='A group stands under the heading of a group of another mode.', blocking=True, note=False), IssueKind(kind='nest-cycle', description='A member closes a cycle of the nesting key of its group.', blocking=True, note=False), IssueKind(kind='ignored-order', description='An order declared for a group is ignored.', blocking=True, note=False), IssueKind(kind='undeclared-value', description='A value lies outside the declared values of its key.', blocking=True, note=False), IssueKind(kind='unranked-value', description='A member holds a value that the order of its group does not rank.', blocking=False, note=False), IssueKind(kind='missing-sequence', description='A sequence group has neither a sequence nor a build manifest.', blocking=True, note=False), IssueKind(kind='invalid-link', description='A link declared in the metadata names no file, or is malformed.', blocking=True, note=False), IssueKind(kind='unsequenced-member', description='The sequence of its group does not list a member.', blocking=False, note=False), IssueKind(kind='invalid-context-relation', description='A context relation is malformed or undeclared.', blocking=True, note=False), IssueKind(kind='invalid-external', description='The key external names a member of the collection.', blocking=True, note=False), IssueKind(kind='unarchived-superseded', description='A file declares superseded_by without an archived status.', blocking=True, note=False), IssueKind(kind='missing-alias', description='A listed file declares no title.', blocking=True, note=False), IssueKind(kind='title-mismatch', description='The heading of a note differs from its title.', blocking=True, note=False), IssueKind(kind='index-location', description='The field index of a file names another index than its own.', blocking=True, note=False), IssueKind(kind='missing-description', description='A group displays a description that a member does not declare.', blocking=False, note=False), IssueKind(kind='unknown-task', description='The field blocked_by names no declared task.', blocking=True, note=False), IssueKind(kind='finished-blocker', description='The field blocked_by names a closed task.', blocking=False, note=False), IssueKind(kind='undeclared-field-key', description='The metadata schema declares no key bound to a field of the index protocol.', blocking=False, note=False), IssueKind(kind='duplicate-member', description='Groups name one member twice.', blocking=True, note=False), IssueKind(kind='unknown-filter-key', description='A filter of a group names a key that no member declares.', blocking=True, note=False)), 'migration': (IssueKind(kind='pending-migration', description='A record names a contract that the migration plan replaces.', blocking=True, note=False), IssueKind(kind='unmigratable-record', description='The binding key of a record cannot be rewritten in place.', blocking=True, note=False), IssueKind(kind='unreadable-record', description='A record cannot be read, so whether it names a migrated contract is unknown.', blocking=True, note=False)), 'records': (IssueKind(kind='invalid-record-registry', description='The record registry cannot be parsed, or violates anagraphe:record-registry@1.', blocking=True, note=False), IssueKind(kind='stale-registry', description='The registry is absent, or differs from the generation in its entries, its repository or its written form.', blocking=True, note=False), IssueKind(kind='vanished-identifier', description='An identifier of records names no record of the walk, and is not retired.', blocking=True, note=False), IssueKind(kind='reused-identifier', description='A record holds a retired identifier.', blocking=True, note=False), IssueKind(kind='unknown-successor', description='replaced_by names neither a record nor a retired identifier.', blocking=True, note=False)), 'references': (IssueKind(kind='foreign-scheme', description='A target carries a URL scheme outside the declared schemes.', blocking=True, note=False), IssueKind(kind='link-format', description='A pointer is written in a syntax that its convention leaves out.', blocking=True, note=False), IssueKind(kind='heading-fragment', description='A fragment names a heading, where only block anchors are admitted.', blocking=True, note=False), IssueKind(kind='broken', description='The path of a strict syntax names no file.', blocking=True, note=False), IssueKind(kind='unevaluated-search-path', description='A LaTeX graphic names no file, while its main document hides a folder of the search.', blocking=True, note=False), IssueKind(kind='ambiguous-link', description='The end of a path names several files.', blocking=True, note=False), IssueKind(kind='outside-repository', description='The path of a target names a file outside the repository.', blocking=True, note=False), IssueKind(kind='convention', description='A path names its file only under a path style left out by its convention.', blocking=True, note=False), IssueKind(kind='broken-anchor', description='A fragment names no block anchor of the cited file.', blocking=True, note=False), IssueKind(kind='unlinkable-target', description='A pointer cites a file that the declared rules forbid to cite.', blocking=True, note=False), IssueKind(kind='raw-anchor', description='A block anchor token is written in the prose, where a link is due.', blocking=True, note=False), IssueKind(kind='unreadable-file', description='A document read by a syntax of keys cannot be parsed.', blocking=True, note=False), IssueKind(kind='invalid-path-declaration', description='A schema mark x-path names no path style, or sits where a field has no key path.', blocking=True, note=False)), 'targets': (IssueKind(kind='invalid-target', description='A target field holds a value that is not a logical target.', blocking=True, note=False), IssueKind(kind='invalid-identifier-declaration', description='x-identifier is not a dotted path of property names, or names no property of its schema.', blocking=True, note=False), IssueKind(kind='invalid-target-contract', description='x-target-contract is not a non-empty list of contract identifiers.', blocking=True, note=False), IssueKind(kind='invalid-units-declaration', description='x-units is not a non-empty list of field paths, each naming an array of the record whose items declare x-identifier, or an object that declares it.', blocking=True, note=False), IssueKind(kind='invalid-own-field-declaration', description='x-own-field holds a value other than true.', blocking=True, note=False), IssueKind(kind='missing-identifier', description='A record holds no value at the identifier field of its contract.', blocking=True, note=False), IssueKind(kind='invalid-identifier', description='An identifier lies outside the pattern of record-id, a unit identifier outside the pattern of unit-id, or two key paths of a metadata source hold two identifiers.', blocking=True, note=False), IssueKind(kind='duplicate-identifier', description='Two records of the repository hold one identifier.', blocking=True, note=False), IssueKind(kind='duplicate-unit', description='Two units of one record hold one identifier.', blocking=True, note=False), IssueKind(kind='identity-disagreement', description='Without an override, the remote name and the folder name derive two identifiers.', blocking=False, note=False), IssueKind(kind='retired-repository-manifest', description='repository.yml is left at the root; the section repository of anagraphe.yml replaces it.', blocking=False, note=False), IssueKind(kind='unidentified-repository', description='The repository has no identity, which the record registry names under repository.', blocking=True, note=False), IssueKind(kind='unknown-record', description='No record of its repository holds the identifier of a target.', blocking=True, note=False), IssueKind(kind='renamed-target', description='A target names an identifier retired by a rename; the check follows it to the successor.', blocking=False, note=False), IssueKind(kind='retired-target', description='A target names an identifier retired without a successor that reaches a record.', blocking=True, note=False), IssueKind(kind='unknown-unit', description='The record of a target holds no unit of its identifier.', blocking=True, note=False), IssueKind(kind='ambiguous-unit', description='Two units of the record of a target hold its identifier.', blocking=True, note=False), IssueKind(kind='unknown-unit-reference', description='A value of a field declaring x-units names no unit that the field admits.', blocking=True, note=False), IssueKind(kind='unknown-field-reference', description='A value of a field declaring x-own-field names no field of its record.', blocking=True, note=False), IssueKind(kind='target-contract-mismatch', description='The contract of the record of a target matches no entry of x-target-contract.', blocking=True, note=False), IssueKind(kind='unbound-target', description='The field declares x-target-contract, and the record of its target declares no contract.', blocking=True, note=False), IssueKind(kind='unbound-record', description='A record selected by the condition targets.records.required names no contract.', blocking=True, note=False), IssueKind(kind='unverified-target', description='A target into another repository stays unverified: its state holds no registry, or the schemas of the contract of its record are not held here.', blocking=False, note=True), IssueKind(kind='unreadable-record', description='The frontmatter or the document of a record cannot be parsed, so it is unread.', blocking=True, note=False), IssueKind(kind='invalid-key', description='A mapping of a record holds a key that is not a string, which no field path names.', blocking=True, note=False), IssueKind(kind='read-side-mismatch', description='A declared read side implements other versions of the specification than Anagraphe.', blocking=True, note=False), IssueKind(kind='unreadable-read-side', description='The file or the pointer of a declared read side yields no mapping of strings.', blocking=True, note=False), IssueKind(kind='unresolved-schema-reference', description='A $ref of a schema names no readable schema node in the repository.', blocking=True, note=False), IssueKind(kind='unreadable-schema', description='A schema named by the registry cannot be read.', blocking=True, note=False), IssueKind(kind='invalid-record-registry', description='The record registry of a selected state of another repository violates its contract.', blocking=True, note=False), IssueKind(kind='renamed-repository', description='A target names a retired repository identifier; the resolver follows it to the successor.', blocking=False, note=False), IssueKind(kind='unknown-repository', description='The resolution context selects no state of a named repository.', blocking=True, note=False), IssueKind(kind='invalid-target-repository', description='A selected state has no identity or another identity, or its configuration is invalid.', blocking=True, note=False), IssueKind(kind='linked-target-path', description='The registered path of a record of another repository names a symbolic link.', blocking=True, note=False), IssueKind(kind='escaping-target-path', description='The registered path of a record of another repository leaves its state.', blocking=True, note=False), IssueKind(kind='stale-target-registry', description='The registered path of a record of another repository names no file, or a record of another identifier.', blocking=True, note=False), IssueKind(kind='invalid-target-state', description='The bytes of a selected state fail the verification of the provider.', blocking=True, note=False), IssueKind(kind='unreadable-target-state', description='A selected state is absent from the machine, or its access is denied.', blocking=False, note=False))}*
 
 Every section of the configuration, with every kind of issue that it can report.
 
-<a id="anagraphe.cli.UNANALYZED"></a>
+<a id="anagraphe.cli.TARGET_REASONS"></a>
 
-### anagraphe.cli.UNANALYZED *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]]* *= {'bindings': frozenset({'unreadable-binding-source', 'unreadable-schema'}), 'exclusions': frozenset({}), 'indexes': frozenset({'unreadable-metadata'}), 'migration': frozenset({'unreadable-record'}), 'records': frozenset({'invalid-record-registry'}), 'references': frozenset({'unreadable-file'}), 'targets': frozenset({'unreadable-record', 'unreadable-schema'})}*
+### anagraphe.cli.TARGET_REASONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]]* *= {'bindings': {'unreadable-binding-source': 'unreadable-source'}, 'indexes': {'unreadable-metadata': 'unreadable-metadata'}, 'migration': {'unreadable-record': 'unreadable-record'}, 'references': {'unreadable-file': 'unreadable-file'}, 'targets': {'unreadable-record': 'unreadable-record'}}*
 
-The kinds of each section reporting a file left unanalyzed, which makes a run incomplete.
+The reason of each kind of a section that reports a file of the tree left unanalyzed. The
+findings log reports such a file under the rule `target/<reason>`, and the run stays complete.
+
+<a id="anagraphe.cli.INVALID_INPUTS"></a>
+
+### anagraphe.cli.INVALID_INPUTS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [frozenset](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]]* *= {'bindings': frozenset({'unreadable-schema'}), 'records': frozenset({'invalid-record-registry'}), 'targets': frozenset({'unreadable-schema'})}*
+
+The kinds of each section reporting an invalid input that the configuration declares, a schema
+or the record registry. Such an input leaves unchecked every target that depends on it, so it
+makes the run incomplete.
 
 <a id="anagraphe.cli.Findings"></a>
 
@@ -254,8 +263,9 @@ Record the report of a section whose check ran to its end.
 
 Write the log under sarif, failed with the reason `stopped` when it is given.
 
-A file that a section could not parse leaves its pointers or its fields unchecked, so it also
-makes the run incomplete.
+An invalid schema or record registry leaves unchecked the targets that depend on it, so it
+also makes the run incomplete. A file that a section could not parse keeps the run complete,
+and its result takes the rule `target/<reason>`.
 
 <a id="anagraphe.cli.check"></a>
 
@@ -630,12 +640,6 @@ located by the marks of the parser instead. An insertion takes the style of its 
 collection gains an item after a comma, and a block collection gains a line at the indentation of
 its first entry.
 
-<a id="anagraphe.core.structured.INDICATORS"></a>
-
-### anagraphe.core.structured.INDICATORS *= frozenset({'!', '"', '#', '%', '&', "'", '\*', ',', '-', ':', '>', '?', '@', '[', ']', '\`', '{', '|', '}'})*
-
-The characters that open a scalar with a meaning other than a plain string.
-
 <a id="anagraphe.core.structured.FRONTMATTER_OPENING"></a>
 
 ### anagraphe.core.structured.FRONTMATTER_OPENING *= '---\\n'*
@@ -725,8 +729,9 @@ of a sequence; None when a step is absent.
 
 Return a string scalar in the quoting style of the scalar that it replaces.
 
-A plain scalar is written with double quotes when the value would otherwise read as another
-type or as a mapping, as a link opening on `[` would.
+A plain scalar is written with double quotes when the value cannot stay plain under the YAML
+scalars specification: when it would read as another type under YAML 1.1 or under the core
+schema of YAML 1.2, such as `on`, or as a mapping, as a link opening on `[` would.
 
 ### Examples
 
@@ -776,13 +781,13 @@ after the line of its last item, at the indentation of its first dash.
 ```pycon
 >>> text = "a: [x]\nb: []\nc:\n  - x  # kept\n"
 >>> root = compose(text)
->>> edits = [append_item(text, node_at(root, [key]), "y") for key in ("a", "b", "c")]
+>>> edits = [append_item(text, node_at(root, [key]), "z") for key in ("a", "b", "c")]
 >>> print(apply_edits(text, edits), end="")
-a: [x, y]
-b: [y]
+a: [x, z]
+b: [z]
 c:
   - x  # kept
-  - y
+  - z
 ```
 
 <a id="anagraphe.core.structured.add_entry"></a>
@@ -800,12 +805,12 @@ indentation of its first key.
 ```pycon
 >>> text = "a: {x: 1}\nb:\n  x: 1\n"
 >>> root = compose(text)
->>> edits = [add_entry(text, node_at(root, [name]), "y", "[2]") for name in ("a", "b")]
+>>> edits = [add_entry(text, node_at(root, [name]), "z", "[2]") for name in ("a", "b")]
 >>> print(apply_edits(text, edits), end="")
-a: {x: 1, y: [2]}
+a: {x: 1, z: [2]}
 b:
   x: 1
-  y: [2]
+  z: [2]
 ```
 
 <a id="module-anagraphe.core.writes"></a>
@@ -835,15 +840,25 @@ location `path:<file>#<locus>`. The physical location holds the line of an issue
 and no region for an issue of the whole file or of a key of the metadata. The gate builds the identity of
 each result and writes its suppressions; a producer writes neither.
 
+A file of the tree that a section cannot parse yields a result of the rule `target/<reason>`,
+which the profile reserves for a target left unanalyzed, and the other files keep their results.
+Two sections that report one file for one reason yield one result.
+
 The run holds one invocation, which states whether the analysis ran to its end. A run that stopped,
-or that could not read a file, declares a failed invocation with one notification of level
-`error` stating why. A run whose analysis never began, such as a run with an invalid
+such as on an invalid schema or record registry, declares a failed invocation with one notification
+of level `error` stating why. A run whose analysis never began, such as a run with an invalid
 configuration, omits `results`. The writer of `elenchos_profile` builds the log in the canonical
 form of the profile.
 
+<a id="anagraphe.core.sarif.TARGET_NAMESPACE"></a>
+
+### anagraphe.core.sarif.TARGET_NAMESPACE *= 'target'*
+
+The leading component that the profile reserves for the rules of a target left unanalyzed.
+
 <a id="anagraphe.core.sarif.Section"></a>
 
-### *class* anagraphe.core.sarif.Section(name, kinds, issues=())
+### *class* anagraphe.core.sarif.Section(name, kinds, issues=(), targets=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -861,17 +876,31 @@ The issues reported by one section of the configuration, and every kind it can r
 
 #### issues *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[Issue, ...]* *= ()*
 
+<a id="anagraphe.core.sarif.Section.targets"></a>
+
+#### targets *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The reason of each kind that reports a file of the tree left unanalyzed, whose rule is then
+`target/<reason>`.
+
 <a id="anagraphe.core.sarif.Section.rule_id"></a>
 
 #### rule_id(kind)
 
-Return the identifier of the rule of a kind, `<section>/<kind>`.
+Return the identifier of the rule of a kind.
+
+The identifier is `target/<reason>` for a kind that reports a file left unanalyzed, and
+`<section>/<kind>` for any other kind.
 
 ### Examples
 
 ```pycon
 >>> Section("references", ()).rule_id("broken")
 'references/broken'
+>>> Section("bindings", (), targets={"unreadable-binding-source": "unreadable-source"}).rule_id(
+...     "unreadable-binding-source"
+... )
+'target/unreadable-source'
 ```
 
 <a id="anagraphe.core.sarif.sarif_log"></a>
@@ -881,7 +910,9 @@ Return the identifier of the rule of a kind, `<section>/<kind>`.
 Return the log of one run of anagraphe of `version`, with one result per issue.
 
 `sections` lists every section that the command can check, so that the driver declares all
-their rules, including the sections that the run did not reach. `stopped` states why the run
+their rules, including the sections that the run did not reach. A rule `target/<reason>`
+shared by two sections is declared once, with the description of the first section, and a file
+left unanalyzed for one reason by two sections yields the result of the first section. `stopped` states why the run
 is incomplete, and is `None` for a complete run. `began` is false when the analysis never
 began, and the run then omits `results`. The log takes the canonical form of the profile,
 which `elenchos_profile.log_text` writes as text.
@@ -992,7 +1023,7 @@ the keys of a condition on a file, and the declared keys.
 
 <a id="anagraphe.indexes.configuration.DEFAULT_MEMBERS"></a>
 
-### anagraphe.indexes.configuration.DEFAULT_MEMBERS *= (MemberRule(condition=Condition(patterns=(), types=frozenset({'yaml', 'yml', 'md'}), filters=()), keys=frozenset()),)*
+### anagraphe.indexes.configuration.DEFAULT_MEMBERS *= (MemberRule(condition=Condition(patterns=(), types=frozenset({'md', 'yaml', 'yml'}), filters=()), keys=frozenset({})),)*
 
 its Markdown notes and its YAML records.
 
@@ -1001,7 +1032,7 @@ its Markdown notes and its YAML records.
 
 <a id="anagraphe.indexes.configuration.IndexConfig"></a>
 
-### *class* anagraphe.indexes.configuration.IndexConfig(entry_point, reading, exemptions, task_states, sequences, value_sets=<factory>, generated_areas=frozenset({}), archived_statuses=(), unlisted_roles=frozenset({}), control_files=(), migrations=(), inspect_git=True, members=(MemberRule(condition=Condition(patterns=(), types=frozenset({'yaml', 'yml', 'md'}), filters=()), keys=frozenset()), ), metadata=None, identifiers=None, warnings=(), closure=None, key_order=())
+### *class* anagraphe.indexes.configuration.IndexConfig(entry_point, reading, exemptions, task_states, sequences, value_sets=<factory>, generated_areas=frozenset({}), archived_statuses=(), unlisted_roles=frozenset({}), control_files=(), migrations=(), inspect_git=True, members=(MemberRule(condition=Condition(patterns=(), types=frozenset({'md', 'yaml', 'yml'}), filters=()), keys=frozenset({})), ), metadata=None, identifiers=None, warnings=(), closure=None, key_order=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1080,7 +1111,7 @@ The files tolerating a retired key until a declared migration.
 
 <a id="anagraphe.indexes.configuration.IndexConfig.members"></a>
 
-#### members *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[MemberRule](#anagraphe.indexes.configuration.MemberRule), ...]* *= (MemberRule(condition=Condition(patterns=(), types=frozenset({'yaml', 'yml', 'md'}), filters=()), keys=frozenset()),)*
+#### members *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[MemberRule](#anagraphe.indexes.configuration.MemberRule), ...]* *= (MemberRule(condition=Condition(patterns=(), types=frozenset({'md', 'yaml', 'yml'}), filters=()), keys=frozenset({})),)*
 
 The rules selecting the files that an index lists; one holding rule suffices.
 
@@ -1558,7 +1589,7 @@ The names of the control files that the control block lists, in their order.
 
 <a id="anagraphe.indexes.types.PLAIN_TYPE"></a>
 
-### anagraphe.indexes.types.PLAIN_TYPE *= IndexType(name='plain', version=1, default_mode='registry', keys=frozenset(), expected=())*
+### anagraphe.indexes.types.PLAIN_TYPE *= IndexType(name='plain', version=1, default_mode='registry', keys=frozenset({}), expected=())*
 
 the mode registry, no key, no control file and no frontmatter schema.
 
@@ -3091,7 +3122,7 @@ The keys of one entry of `unlinkable`.
 
 <a id="anagraphe.references.configuration.ReferenceConfig"></a>
 
-### *class* anagraphe.references.configuration.ReferenceConfig(exemptions=Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset(), local=frozenset()), schemes=frozenset({'http', 'https', 'mailto'}), fragments=Fragments.BLOCK, syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None), conventions=Conventions(rules=(), metadata=None), unlinkable=(), build_products=BuildProducts(patterns=()), ignored=frozenset({}), metadata=None)
+### *class* anagraphe.references.configuration.ReferenceConfig(exemptions=Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset({}), local=frozenset({})), schemes=frozenset({'http', 'https', 'mailto'}), fragments=Fragments.BLOCK, syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'cls', 'sty', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'md', 'toml', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None), conventions=Conventions(rules=(), metadata=None), unlinkable=(), build_products=BuildProducts(patterns=()), ignored=frozenset({}), metadata=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3099,7 +3130,7 @@ The resolved declaration of the references of one repository.
 
 <a id="anagraphe.references.configuration.ReferenceConfig.exemptions"></a>
 
-#### exemptions *: Exemptions* *= Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset(), local=frozenset())*
+#### exemptions *: Exemptions* *= Exemptions(patterns=(), filters=(), metadata=None, ignored=frozenset({}), local=frozenset({}))*
 
 <a id="anagraphe.references.configuration.ReferenceConfig.schemes"></a>
 
@@ -3113,7 +3144,7 @@ The URL schemes resolved outside the repository, in lowercase.
 
 <a id="anagraphe.references.configuration.ReferenceConfig.syntaxes"></a>
 
-#### syntaxes *: Syntaxes* *= Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None)*
+#### syntaxes *: Syntaxes* *= Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'cls', 'sty', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'md', 'toml', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None)*
 
 <a id="anagraphe.references.configuration.ReferenceConfig.conventions"></a>
 
@@ -3270,7 +3301,7 @@ False
 
 <a id="anagraphe.references.rules.Subject"></a>
 
-### *class* anagraphe.references.rules.Subject(reference, target, resolution, convention=Convention(formats=None, styles=(Style(kind=<StyleKind.RELATIVE: 'relative'>, folder=''), ), strict=None))
+### *class* anagraphe.references.rules.Subject(reference, target, resolution, convention=Convention(formats=None, styles=(Style(kind=StyleKind.RELATIVE, folder=''),), strict=None))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3292,7 +3323,7 @@ None for a target carrying a URL scheme, which resolves outside the repository.
 
 <a id="anagraphe.references.rules.Subject.convention"></a>
 
-#### convention *: Convention* *= Convention(formats=None, styles=(Style(kind=<StyleKind.RELATIVE: 'relative'>, folder=''),), strict=None)*
+#### convention *: Convention* *= Convention(formats=None, styles=(Style(kind=StyleKind.RELATIVE, folder=''),), strict=None)*
 
 The link formats and the path styles that the reference admits.
 
@@ -3809,7 +3840,7 @@ The rewrite of one pointer: its holder before the move, its line, and its two sp
 
 <a id="anagraphe.references.rewrite.PointerRewriter"></a>
 
-### *class* anagraphe.references.rewrite.PointerRewriter(relocation, exists, syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'sty', 'tex', 'cls'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'toml', 'md', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None), before=None, after=None, bases=(), documents=None)
+### *class* anagraphe.references.rewrite.PointerRewriter(relocation, exists, syntaxes=Syntaxes(items=(MarkdownLinks(name='markdown', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=True, encoded=True, enabled=True), WikiLinks(name='wikilink', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=('.md',), reports_unresolved=True, encoded=False, enabled=True), CodePaths(name='code', condition=Condition(patterns=(), types=frozenset({'md'}), filters=()), omit=(), reports_unresolved=False, encoded=False, enabled=True), PatternSyntax(name='latex', condition=Condition(patterns=(), types=frozenset({'cls', 'sty', 'tex'}), filters=()), pattern=re.compile('\\\\\\\\(?:input|include|subfile|includegraphics|includepdf|lstinputlisting|addbibresource)(?:\\\\[[^\\\\]]\*\\\\])?\\\\{(?P<target>[^{}\\\\\\\\#\\\\n]+)\\\\}'), omit=('.tex', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg', '.bib'), reports_unresolved=True, encoded=False, comment='%', enabled=True), RecordPaths(name='record-path', condition=Condition(patterns=(), types=frozenset({'json', 'md', 'toml', 'yaml', 'yml'}), filters=()), omit=(), reports_unresolved=True, encoded=False, enabled=True, schemas=None)), metadata=None), before=None, after=None, bases=(), documents=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3886,6 +3917,10 @@ each selected record, the check reports its identifier, then each value of its t
    of the same repository;
 3. a target of the same repository names a record of the repository, then a unit of that record,
    and its record satisfies each `x-target-contract` of the field.
+
+A key of a mapping of a record that is not a string, such as a plain `true` or `1` under the
+core schema of YAML 1.2, is reported as `invalid-key`, since no field path names it and every
+walk of the fields would skip its value.
 
 A record that the condition `targets.records.required` selects must name a contract under the
 binding key; otherwise it is reported as `unbound-record`. No schema is then known for it, so
@@ -3993,8 +4028,8 @@ Check the records below the given targets, the whole repository without a target
 
 #### check_record(record)
 
-Return the issues of one record: its contract, its identifier, its units, its references
-to its own units and fields, then its targets.
+Return the issues of one record: its contract, its keys that are not strings, its
+identifier, its units, its references to its own units and fields, then its targets.
 
 <a id="module-anagraphe.targets.migration"></a>
 
@@ -4061,7 +4096,7 @@ Every kind of issue that the migration can report.
 
 ### anagraphe.targets.migration.UNANALYZED *= frozenset({'unreadable-record'})*
 
-The kinds reporting a record left unanalyzed, which makes a run incomplete.
+The kinds reporting a record left unanalyzed, whose result the findings log places under `target/`.
 
 <a id="anagraphe.targets.migration.PlanError"></a>
 
@@ -4465,8 +4500,9 @@ The first line of every registry written by Anagraphe.
 Return the written form of a registry, its mappings sorted by identifier.
 
 The identifiers are sorted by their characters, so that the order does not depend on the
-locale of a writer. A scalar that YAML would read as another type than a string, such as
-the identifier `2024`, is quoted by the YAML writer.
+locale of a writer. A string that YAML 1.1 or the core schema of YAML 1.2 would read as another
+type, such as the identifier `2024` or `no`, is quoted, as the YAML scalars specification
+requires.
 
 ### Examples
 
